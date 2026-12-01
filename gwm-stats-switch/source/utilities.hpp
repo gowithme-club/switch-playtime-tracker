@@ -126,12 +126,14 @@ void updateTimeOffset(int64_t newOffset);
 /// the same `Date` header as `g_timeOffset`.
 void updateClockAnchors(int64_t serverUtc);
 
-/// Real time of a journal entry from its three timestamps: the network clock
+/// Real time of a journal entry from its three timestamps. For an entry written
+/// since the steady clock last restarted (`currentSteady`): the network clock
 /// when it has not been adjusted since (checked against the steady clock), else
-/// the steady clock, else the user clock with today's offset. `steadyNow` is
-/// the steady clock now, in the journal's own scale. Returns 0 when nothing is
-/// known yet.
-s64 journalRealTime(u64 user, u64 network, u64 steady, u64 steadyNow);
+/// the steady clock, else the user clock with today's offset. For an older one
+/// the steady timestamp counts from another zero, so: its network time, else
+/// its user time, as written. `steadyNow` is the steady clock now, in the
+/// journal's own scale. Returns 0 when nothing places the entry.
+s64 journalRealTime(u64 user, u64 network, u64 steady, u64 steadyNow, bool currentSteady);
 
 /// The steady clock now, in seconds, or 0 when it cannot be read.
 u64 getSteadyNowSec();

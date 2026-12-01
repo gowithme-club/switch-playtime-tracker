@@ -616,7 +616,25 @@ void updateClockAnchors(int64_t serverUtc) {
     g_anchorsKnown = true;
 }
 
-s64 journalRealTime(u64 user, u64 network, u64 steady, u64 steadyNow) {
+// The day the Switch went on sale: nothing a journal holds is older, so a clock
+// reading earlier than this one is a reset clock, not a time.
+static const s64 SWITCH_RELEASE_EPOCH = 1488499200;  // 2017-03-03T00:00:00Z
+
+s64 journalRealTime(u64 user, u64 network, u64 steady, u64 steadyNow, bool currentSteady) {
+    // Written before the steady clock last restarted — a flat battery resets it
+    // and the date with it — so its steady timestamp counts from another zero
+    // and today's anchors say nothing about it. Placed by today's, it put a
+    // 2023 launch in the last weeks (2026-12-01). The network clock is synced
+    // time; on a console whose journal spanned eight such restarts it never
+    // sat more than a day from the user clock, and where it is missing the
+    // user clock is what is left.
+    if (!currentSteady) {
+        const s64 latest = (s64)getCorrectedNowSec() + 3600;
+        if ((s64)network >= SWITCH_RELEASE_EPOCH && (s64)network <= latest) return (s64)network;
+        if ((s64)user >= SWITCH_RELEASE_EPOCH && (s64)user <= latest) return (s64)user;
+        return 0;
+    }
+
     if (g_anchorsKnown && steady != 0) {
         if (network != 0 &&
             llabs((int64_t)network - (int64_t)steady - g_networkMinusSteady) <= CLOCK_CONSISTENCY_SEC) {

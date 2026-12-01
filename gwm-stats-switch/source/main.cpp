@@ -25,6 +25,7 @@
 #include "logging.hpp"
 #include "notify.hpp"
 #include "play_journal.hpp"
+#include "journal_dump.hpp"
 #include "probe.hpp"
 #include "utilities.hpp"
 #include "version.hpp"
@@ -267,6 +268,8 @@ int main(int argc, char* argv[]) {
     while (true) {
         bool forceHeartbeat = false;
         bool sessionJustNamed = false;
+
+        dumpJournalIfAsked();
 
         // Just woke up: the network stack needs a moment, and the game that was
         // running is still running.

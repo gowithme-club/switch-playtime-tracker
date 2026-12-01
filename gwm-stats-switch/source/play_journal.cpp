@@ -3,25 +3,42 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <iterator>
 #include <vector>
 
 #include "logging.hpp"
 #include "utilities.hpp"
 
 #define PDM_READ_WINDOW 32
+
+// The most events one slice carries, for the heap's sake (see the notes on the
+// memory budget). A launch that runs past it — a game kept suspended for days,
+// put to sleep and woken dozens of times — goes out in parts cut at a focus
+// loss (splitSession), never not at all. Up to 1.0.1 such a launch was dropped
+// without a word: the person's longest stretches of play were the ones missing.
 #define MAX_EVENTS_PER_SESSION 128
 
 // How far before the server's watermark the scan starts, in seconds and then in
 // entries. Both are slack, for the same reason: a session is opened by a launch
 // entry that comes before the exit the watermark is compared against, so
 // starting exactly at the watermark would meet closing entries with no session
-// open and drop them. Fourteen days covers a game left running — or asleep,
-// which logs no exit at all — across a fortnight; the extra entries cover the
-// user clock being moved backwards, which is the one thing that can put the
-// journal briefly out of order.
+// open and drop them. Fourteen days covers most games left running — or asleep,
+// which logs no exit at all; a launch older than that is found by walking back
+// to it (backUpToOpenLaunch). The extra entries cover the user clock being
+// moved backwards, which is the one thing that can put the journal briefly out
+// of order.
 #define SCAN_START_LOOKBACK_SEC (14 * 24 * 60 * 60)
 #define SCAN_START_MARGIN_ENTRIES 64
 #define PDM_PROBE_WINDOW 4
+
+// How far back, in reads of PDM_READ_WINDOW entries, the scan looks for the
+// launch still open where it starts: thousands of entries, weeks of a game
+// kept suspended. Past it the scan starts where the bisection put it, and says so.
+#define BACKTRACK_MAX_READS 256
+
+// A steady timestamp lower than the one before it by more than this marks a
+// restart of the steady clock; within one run it never goes down at all.
+#define STEADY_RESTART_SLACK_SEC 60
 
 // Titles whose launches the journal cannot attribute, already written to the
 // log once, so the same line is not put on the SD card on every heartbeat for
@@ -126,6 +143,80 @@ static bool appletEventType(u8 raw, PlayJournalEventType* out) {
 // the tail can be found by bisection instead: about a dozen probes rather than
 // hundreds of sequential reads. Returning 0 is always safe — it is the old
 // behaviour — so every probe that cannot answer falls back to it.
+static bool applicationEventType(const PdmPlayEvent& raw, PlayJournalEventType* out) {
+    if (raw.play_event_type != PdmPlayEventType_Applet) return false;
+    if (raw.event_data.applet.applet_id != AppletId_application ||
+        raw.event_data.applet.log_policy != PdmPlayLogPolicy_All) {
+        return false;
+    }
+    return appletEventType(raw.event_data.applet.event_type, out);
+}
+
+// The scan reads a launch only from its launch entry: whatever comes before the
+// first launch it meets is skipped. Started in the middle of a launch older than
+// the lookback, it would lose that launch's every remaining part, so it starts
+// at the launch still open there, if there is one. Usually a read or two.
+static s32 backUpToOpenLaunch(s32 start, PdmPlayEvent* buffer) {
+    s32 position = start;
+
+    for (int reads = 0; position > 0; reads++) {
+        if (reads == BACKTRACK_MAX_READS) {
+            writeToLog("[Journal] No launch within %d entries before entry %d; the scan starts there.",
+                       BACKTRACK_MAX_READS * PDM_READ_WINDOW, start);
+            return start;
+        }
+
+        const s32 from = position > PDM_READ_WINDOW ? position - PDM_READ_WINDOW : 0;
+        s32 count = 0;
+        memset(buffer, 0, sizeof(PdmPlayEvent) * PDM_READ_WINDOW);
+        if (R_FAILED(pdmqryQueryPlayEvent(from, buffer, position - from, &count)) || count <= 0) return start;
+
+        for (s32 i = count - 1; i >= 0; i--) {
+            PlayJournalEventType type;
+            if (!applicationEventType(buffer[i], &type)) continue;
+            if (type == PlayJournalEventType::Exit) return start;
+            if (type == PlayJournalEventType::Launch) return from + i;
+        }
+
+        position = from;
+    }
+
+    return 0;
+}
+
+// The first entry written since the steady clock last restarted. Within one run
+// of the steady clock its timestamps never go down (35,680 entries checked), so
+// the newest drop is where the current run began. Found once per start of the
+// module, reading back from the end: the clock restarts only with the console.
+static s32 g_steadyRunStart = -1;
+
+static s32 findSteadyRunStart(s32 total, PdmPlayEvent* buffer) {
+    u64 later = 0;
+    bool haveLater = false;
+
+    for (s32 position = total; position > 0;) {
+        const s32 from = position > PDM_READ_WINDOW ? position - PDM_READ_WINDOW : 0;
+        s32 count = 0;
+        memset(buffer, 0, sizeof(PdmPlayEvent) * PDM_READ_WINDOW);
+        if (R_FAILED(pdmqryQueryPlayEvent(from, buffer, position - from, &count)) || count <= 0) return -1;
+
+        for (s32 i = count - 1; i >= 0; i--) {
+            const u64 steady = buffer[i].timestamp_steady;
+            if (haveLater && steady > later + STEADY_RESTART_SLACK_SEC) return from + i + 1;
+            later = steady;
+            haveLater = true;
+        }
+
+        position = from;
+    }
+
+    return 0;
+}
+
+static bool inCurrentSteadyRun(s32 entryIndex) {
+    return g_steadyRunStart >= 0 && entryIndex >= g_steadyRunStart;
+}
+
 static s32 findScanStart(s32 total, s64 watermarkEpoch, u64 steadyNow) {
     // Nothing on the server yet: the oldest sessions are the ones owed, and the
     // scan stops on its own after maxSessions of them. Starting at zero is both
@@ -151,7 +242,7 @@ static s32 findScanStart(s32 total, s64 watermarkEpoch, u64 steadyNow) {
         for (s32 i = 0; i < count && timestamp == 0; i++) {
             if (probe[i].timestamp_user == 0) continue;
             timestamp = journalRealTime(probe[i].timestamp_user, probe[i].timestamp_network,
-                                        probe[i].timestamp_steady, steadyNow);
+                                        probe[i].timestamp_steady, steadyNow, inCurrentSteadyRun(middle + i));
         }
         if (timestamp == 0) return 0;
 
@@ -169,15 +260,29 @@ static s32 findScanStart(s32 total, s64 watermarkEpoch, u64 steadyNow) {
 
 struct PendingSession {
     bool active = false;
-    bool overflow = false;
     bool hasAccountLogin = false;
     s32 launchIndex = -1;
     u64 launchTimestamp = 0;
     u64 lastBoundaryTimestamp = 0;
     u64 lastBoundaryNetwork = 0;
     u64 lastBoundarySteady = 0;
+    s32 lastBoundaryEntry = -1;
+    /// How many events end at the last boundary: where splitSession cuts.
+    size_t lastBoundaryEnd = 0;
+    /// A later part of a split launch: its first event still has to be preceded
+    /// by a launch and by the profiles the launch named (splitSession).
+    bool needsLaunch = false;
+    bool isContinuation = false;
+    std::vector<std::string> carriedAccounts;
     PlayJournalSession value;
 };
+
+static bool hasFocus(const PlayJournalSession& session) {
+    for (const PlayJournalEvent& event : session.events) {
+        if (event.type == PlayJournalEventType::InFocus) return true;
+    }
+    return false;
+}
 
 static void startSession(PendingSession* session, u64 titleId, s32 entryIndex, const PdmPlayEvent& raw) {
     *session = PendingSession{};
@@ -199,11 +304,18 @@ static void startSession(PendingSession* session, u64 titleId, s32 entryIndex, c
         {PlayJournalEventType::Launch, raw.timestamp_user, raw.timestamp_steady, std::string()});
 }
 
-static void appendEvent(PendingSession* session, const PlayJournalEvent& event, u64 network) {
-    if (session->overflow) return;
-    if (session->value.events.size() >= MAX_EVENTS_PER_SESSION) {
-        session->overflow = true;
-        return;
+static void appendEvent(PendingSession* session, const PlayJournalEvent& event, u64 network, s32 entryIndex) {
+    // A later part opens on the first moment it has, so its first row starts
+    // where play resumed rather than where the previous part was cut.
+    if (session->needsLaunch) {
+        session->needsLaunch = false;
+        session->value.events.push_back(
+            {PlayJournalEventType::Launch, event.clockTimestamp, event.steadyTimestamp, std::string()});
+        for (const std::string& account : session->carriedAccounts) {
+            session->value.events.push_back(
+                {PlayJournalEventType::AccountLogin, event.clockTimestamp, event.steadyTimestamp, account});
+        }
+        session->carriedAccounts.clear();
     }
 
     session->value.events.push_back(event);
@@ -211,6 +323,8 @@ static void appendEvent(PendingSession* session, const PlayJournalEvent& event, 
         session->lastBoundaryTimestamp = event.clockTimestamp;
         session->lastBoundaryNetwork = network;
         session->lastBoundarySteady = event.steadyTimestamp;
+        session->lastBoundaryEntry = entryIndex;
+        session->lastBoundaryEnd = session->value.events.size();
     }
     if (event.type == PlayJournalEventType::AccountLogin && !event.account.empty()) {
         session->hasAccountLogin = true;
@@ -219,7 +333,15 @@ static void appendEvent(PendingSession* session, const PlayJournalEvent& event, 
 
 static void finishSession(const IngestConfig& cfg, PendingSession* session, s64 watermark, u64 steadyNow,
                           std::vector<PlayJournalSession>* out, bool* batchFull) {
-    if (!session->active || session->overflow || session->lastBoundaryTimestamp == 0) {
+    if (!session->active || session->lastBoundaryTimestamp == 0) {
+        *session = PendingSession{};
+        return;
+    }
+
+    // The last part of a split launch can hold nothing but its close: the game
+    // sat in HOME after the cut and was closed. With no focus in it the server
+    // would store it as one row from launch to exit, so it is not sent.
+    if (session->isContinuation && !hasFocus(session->value)) {
         *session = PendingSession{};
         return;
     }
@@ -230,7 +352,8 @@ static void finishSession(const IngestConfig& cfg, PendingSession* session, s64 
     // slice decades away, where the server refused it and every later slice
     // queued behind it (2026-11-26).
     const s64 correctedEnd = journalRealTime(session->lastBoundaryTimestamp, session->lastBoundaryNetwork,
-                                             session->lastBoundarySteady, steadyNow);
+                                             session->lastBoundarySteady, steadyNow,
+                                             inCurrentSteadyRun(session->lastBoundaryEntry));
     if (correctedEnd <= watermark) {
         *session = PendingSession{};
         return;
@@ -309,6 +432,61 @@ static void finishSession(const IngestConfig& cfg, PendingSession* session, s64 
     *session = PendingSession{};
 }
 
+// Sends what a launch holds up to its last focus loss as a slice of its own and
+// carries on with the rest as a later part: one that opens with a launch at its
+// first event and names the same profiles, so the server reads it like any
+// other slice. The cut falls where it does on every scan — the same events, the
+// same limit — so a part already sent is recognised by the watermark and
+// skipped, and its rows keep their keys.
+static void splitSession(const IngestConfig& cfg, PendingSession* session, s64 watermark, u64 steadyNow,
+                         std::vector<PlayJournalSession>* out, bool* batchFull) {
+    const u64 titleId = session->value.titleId;
+
+    // A whole budget of events without one focus loss is not something a real
+    // journal holds; there is nowhere to cut, so the launch is dropped, aloud.
+    if (session->lastBoundaryEnd == 0) {
+        if (firstReportForTitle(titleId)) {
+            writeToLog("[Journal] Dropping %016llX: %d events without a focus loss to cut at.",
+                       (unsigned long long)titleId, MAX_EVENTS_PER_SESSION);
+        }
+        *session = PendingSession{};
+        return;
+    }
+
+    PendingSession rest;
+    rest.active = true;
+    rest.isContinuation = true;
+    rest.needsLaunch = true;
+    rest.hasAccountLogin = session->hasAccountLogin;
+    rest.launchIndex = session->launchIndex;
+    rest.launchTimestamp = session->launchTimestamp;
+    rest.value.titleId = titleId;
+    rest.value.title = session->value.title;
+    for (const PlayJournalEvent& event : session->value.events) {
+        if (event.type != PlayJournalEventType::AccountLogin || event.account.empty()) continue;
+        bool carried = false;
+        for (const std::string& account : rest.carriedAccounts) carried = carried || account == event.account;
+        if (!carried) rest.carriedAccounts.push_back(event.account);
+    }
+
+    std::vector<PlayJournalEvent>& events = session->value.events;
+    std::vector<PlayJournalEvent> tail(std::make_move_iterator(events.begin() + session->lastBoundaryEnd),
+                                       std::make_move_iterator(events.end()));
+    events.resize(session->lastBoundaryEnd);
+
+    const size_t sentBefore = out->size();
+    finishSession(cfg, session, watermark, steadyNow, out, batchFull);
+    if (out->size() > sentBefore) {
+        writeToLog("[Journal] %016llX ran past %d events; sending it in parts.", (unsigned long long)titleId,
+                   MAX_EVENTS_PER_SESSION);
+    }
+
+    // Nothing in the tail is a boundary — it is what came after the last one —
+    // so the network timestamp and entry it would carry are never read.
+    *session = std::move(rest);
+    for (const PlayJournalEvent& event : tail) appendEvent(session, event, 0, -1);
+}
+
 bool collectPendingPlaySessions(const IngestConfig& cfg, const std::string& watermark, size_t maxSessions,
                                 std::vector<PlayJournalSession>* out) {
     if (out == NULL || maxSessions == 0) return false;
@@ -335,8 +513,21 @@ bool collectPendingPlaySessions(const IngestConfig& cfg, const std::string& wate
     PdmPlayEvent events[PDM_READ_WINDOW] = {};
     // QueryPlayEvent uses a zero-based offset into the available event stream.
     // The range's start/end values are not valid offsets on all firmwares.
+    if (g_steadyRunStart < 0) {
+        g_steadyRunStart = findSteadyRunStart(total, events);
+        if (g_steadyRunStart > 0) {
+            writeToLog("[Journal] The steady clock last restarted at entry %d of %d; older entries are placed "
+                       "by their network time.", g_steadyRunStart, total);
+        } else if (g_steadyRunStart < 0) {
+            writeToLog("[Journal] Could not find where the steady clock last restarted; the scan waits.");
+            closeUserServices();
+            return false;
+        }
+    }
+
     writeTrace("      pdm: findScanStart (bisection)");
     s32 offset = findScanStart(total, watermarkEpoch, steadyNow);
+    if (offset > 0) offset = backUpToOpenLaunch(offset, events);
 
     // Said once: the journal's size is the number that explains how long a scan
     // takes, and it was guesswork until it appeared here.
@@ -357,13 +548,8 @@ bool collectPendingPlaySessions(const IngestConfig& cfg, const std::string& wate
             const PdmPlayEvent& raw = events[i];
 
             if (raw.play_event_type == PdmPlayEventType_Applet) {
-                if (raw.event_data.applet.applet_id != AppletId_application ||
-                    raw.event_data.applet.log_policy != PdmPlayLogPolicy_All) {
-                    continue;
-                }
-
                 PlayJournalEventType type;
-                if (!appletEventType(raw.event_data.applet.event_type, &type)) continue;
+                if (!applicationEventType(raw, &type)) continue;
                 const u64 titleId = playEventProgramId(raw);
 
                 if (type == PlayJournalEventType::Launch) {
@@ -377,11 +563,13 @@ bool collectPendingPlaySessions(const IngestConfig& cfg, const std::string& wate
 
                 if (!current.active || (titleId & ~0xFFFULL) != (current.value.titleId & ~0xFFFULL)) continue;
                 appendEvent(&current, {type, raw.timestamp_user, raw.timestamp_steady, std::string()},
-                            raw.timestamp_network);
+                            raw.timestamp_network, entryIndex);
 
                 if (type == PlayJournalEventType::Exit) {
                     finishSession(cfg, &current, watermarkEpoch, steadyNow, out, &batchFull);
                     if (batchFull) break;
+                } else if (current.value.events.size() >= MAX_EVENTS_PER_SESSION) {
+                    splitSession(cfg, &current, watermarkEpoch, steadyNow, out, &batchFull);
                 }
             } else if (raw.play_event_type == PdmPlayEventType_Account && current.active &&
                        (raw.event_data.account.type == 0 || raw.event_data.account.type == 1)) {
@@ -393,7 +581,10 @@ bool collectPendingPlaySessions(const IngestConfig& cfg, const std::string& wate
                                                       ? PlayJournalEventType::AccountLogin
                                                       : PlayJournalEventType::AccountLogout;
                 appendEvent(&current, {type, raw.timestamp_user, raw.timestamp_steady, account},
-                            raw.timestamp_network);
+                            raw.timestamp_network, entryIndex);
+                if (current.value.events.size() >= MAX_EVENTS_PER_SESSION) {
+                    splitSession(cfg, &current, watermarkEpoch, steadyNow, out, &batchFull);
+                }
             }
         }
 
