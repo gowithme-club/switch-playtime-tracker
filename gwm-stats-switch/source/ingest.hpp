@@ -23,6 +23,12 @@
 bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 startedAtSec, const std::string& account,
                      std::string* watermarkOut, std::string* titleNameOut = NULL);
 
+/// The console's own name from System Settings ("Console Nickname"), sent as
+/// `deviceName` with every heartbeat so the site calls the device by it. Set
+/// once at start-up, so a rename reaches the site after the module restarts;
+/// nothing is sent while it is empty.
+void ingestSetDeviceName(const char* name);
+
 /// One session the server newly stored, as it named and timed it.
 struct IngestStoredSession {
     std::string titleName;  ///< server's name, or the bare title id
