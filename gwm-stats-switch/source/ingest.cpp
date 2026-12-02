@@ -40,6 +40,16 @@ static void readBoundedString(json_object* obj, const char* key, std::string* ou
     }
 }
 
+// A fixed buffer rather than a std::string: the heap is small (see AGENTS.md),
+// and the system caps the name at 0x80 bytes.
+static char g_deviceName[0x81];
+
+void ingestSetDeviceName(const char* name) {
+    if (name == NULL) name = "";
+    strncpy(g_deviceName, name, sizeof(g_deviceName) - 1);
+    g_deviceName[sizeof(g_deviceName) - 1] = '\0';
+}
+
 bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 startedAtSec, const std::string& account,
                      std::string* watermarkOut, std::string* titleNameOut) {
     char sentAt[32];
@@ -47,6 +57,9 @@ bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 starte
 
     json_object* root = json_object_new_object();
     json_object_object_add(root, "sentAt", json_object_new_string(sentAt));
+    if (g_deviceName[0] != '\0') {
+        json_object_object_add(root, "deviceName", json_object_new_string(g_deviceName));
+    }
 
     json_object* current = json_object_new_array();
 

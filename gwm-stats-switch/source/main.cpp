@@ -90,6 +90,14 @@ void __appInit(void) {
         SetSysFirmwareVersion fw;
         rc = setsysGetFirmwareVersion(&fw);
         if (R_SUCCEEDED(rc)) hosversionSet(MAKEHOSVERSION(fw.major, fw.minor, fw.micro));
+        // The console's own name, read while set:sys is open anyway: holding a
+        // session for it would cost the system one more for a value that
+        // changes only when someone renames the console.
+        SetSysDeviceNickName nickname;
+        if (R_SUCCEEDED(setsysGetDeviceNickname(&nickname))) {
+            nickname.nickname[sizeof(nickname.nickname) - 1] = '\0';
+            ingestSetDeviceName(nickname.nickname);
+        }
         setsysExit();
     }
 
