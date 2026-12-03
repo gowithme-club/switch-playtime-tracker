@@ -70,7 +70,7 @@ int main(int argc, char** argv) {
     base.pairUrl = "https://gowithme.club/switch?code=482915";
     base.pairAddress = "gowithme.club/switch";
     base.secondsLeft = 581;
-    base.consoleName = "Switch FireGoWithMe";
+    base.consoleName = "Switch";
     base.overlayCombo = "L+R+DUP";
     base.profileUrl = "https://gowithme.club/player/skyrunner";
 
