@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include <string>
+#include <vector>
 
 #include "canvas.hpp"
 
@@ -19,9 +20,10 @@ enum class Screen {
     Connecting,     ///< asking the server for a code
     Pairing,        ///< the code and its QR code
     Linked,         ///< the console has a key
-    ConfirmRemove,  ///< "remove the module?"
+    ConfirmRemove,  ///< "remove the sysmodule?"
     Removed,
     Failed,
+    Help,           ///< where to write, as QR codes
 };
 
 /// Why `Failed` is shown; the screen says what to do about each.
@@ -49,6 +51,9 @@ struct ScreenState {
 
     bool justPaired = false;
     std::string consoleName;
+    /// The owner's page on the site (PROFILE_FILE), empty until the module's
+    /// heartbeat has brought it or while the owner has no nickname.
+    std::string profileUrl;
 
     /// The overlay's key combination as its config writes it ("L+R+DUP"),
     /// empty when no overlay is installed.
@@ -73,11 +78,24 @@ struct ScreenState {
 /// The onboarding a console not linked yet opens on, page by page.
 constexpr int kWelcomePages = 2;
 
+/// A picture from installer/assets: width and height as 32-bit little-endian
+/// words, then straight RGBA. Points into the bytes it was read from.
+struct Image {
+    const uint8_t* rgba = nullptr;
+    int width = 0;
+    int height = 0;
+};
+
+/// `data` as an Image, or an empty one when it is shorter than it says.
+Image imageFrom(const std::vector<uint8_t>& data);
+
 struct Assets {
     Fonts fonts;
-    const uint8_t* wordmark = nullptr;  ///< RGBA
-    int wordmarkWidth = 0;
-    int wordmarkHeight = 0;
+    Image wordmark;
+    // The services the help screen links, in their own marks.
+    Image telegram;
+    Image discord;
+    Image github;
 };
 
 /// "L+R+DUP" as the controller's own button glyphs, "" when a key is not one

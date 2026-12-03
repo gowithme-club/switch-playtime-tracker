@@ -42,25 +42,29 @@ static void writePpm(const Canvas& canvas, const std::string& path) {
 
 int main(int argc, char** argv) {
     if (argc < 5) {
-        fprintf(stderr, "usage: preview <standard.ttf> <extension.ttf> <wordmark.rgba> <out-dir>\n");
+        fprintf(stderr, "usage: preview <standard.ttf> <extension.ttf> <assets-dir> <out-dir>\n");
         return 1;
     }
-    std::vector<unsigned char> text = readFile(argv[1]), symbols = readFile(argv[2]), wordmark = readFile(argv[3]);
+    std::vector<unsigned char> text = readFile(argv[1]), symbols = readFile(argv[2]);
+    const std::string dir = argv[3];
+    std::vector<unsigned char> wordmark = readFile((dir + "/wordmark.rgba").c_str()),
+                               telegram = readFile((dir + "/telegram.rgba").c_str()),
+                               discord = readFile((dir + "/discord.rgba").c_str()),
+                               github = readFile((dir + "/github.rgba").c_str());
     Assets assets;
     if (!loadFont(assets.fonts.text, text.data())) return fprintf(stderr, "no font %s\n", argv[1]), 1;
     loadFont(assets.fonts.symbols, symbols.empty() ? NULL : symbols.data());
-    if (wordmark.size() > 8) {
-        assets.wordmarkWidth = wordmark[0] | wordmark[1] << 8;
-        assets.wordmarkHeight = wordmark[4] | wordmark[5] << 8;
-        assets.wordmark = wordmark.data() + 8;
-    }
+    assets.wordmark = imageFrom(wordmark);
+    assets.telegram = imageFrom(telegram);
+    assets.discord = imageFrom(discord);
+    assets.github = imageFrom(github);
 
     std::vector<uint32_t> pixels(1280 * 720);
     Canvas canvas{pixels.data(), 1280, 720, 1280};
 
     ScreenState base;
-    base.version = "1.1.0";
-    base.moduleVersion = "1.1.0";
+    base.version = "1.2.1";
+    base.moduleVersion = "1.2.1";
     base.moduleRunning = true;
     base.code = "482915";
     base.pairUrl = "https://gowithme.club/switch?code=482915";
@@ -68,6 +72,7 @@ int main(int argc, char** argv) {
     base.secondsLeft = 581;
     base.consoleName = "Switch FireGoWithMe";
     base.overlayCombo = "L+R+DUP";
+    base.profileUrl = "https://gowithme.club/player/skyrunner";
 
     struct Case {
         const char* name;
@@ -80,7 +85,7 @@ int main(int argc, char** argv) {
         {"installing", Screen::Installing, [](ScreenState&) {}},
         {"pairing", Screen::Pairing, [](ScreenState&) {}},
         {"pairing-retrying", Screen::Pairing, [](ScreenState& s) { s.retrying = true; }},
-        {"linked-new", Screen::Linked, [](ScreenState& s) { s.justPaired = true; }},
+        {"linked-new", Screen::Linked, [](ScreenState& s) { s.justPaired = true; s.profileUrl.clear(); }},
         {"linked-loading", Screen::Linked,
          [](ScreenState& s) {
              s.justPaired = true;
@@ -94,6 +99,8 @@ int main(int argc, char** argv) {
              s.clockMs = 700;
          }},
         {"linked", Screen::Linked, [](ScreenState& s) { s.historyKnown = true; }},
+        {"linked-no-nick", Screen::Linked, [](ScreenState& s) { s.historyKnown = true; s.profileUrl.clear(); }},
+        {"help", Screen::Help, [](ScreenState&) {}},
         {"confirm-remove", Screen::ConfirmRemove, [](ScreenState&) {}},
         {"removed", Screen::Removed, [](ScreenState& s) { s.moduleVersion.clear(); }},
         {"failed-offline", Screen::Failed, [](ScreenState& s) { s.failure = Failure::Offline; s.failureDetail = "curl 6"; }},
