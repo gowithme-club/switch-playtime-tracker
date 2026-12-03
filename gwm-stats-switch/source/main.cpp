@@ -85,11 +85,19 @@ void __appInit(void) {
     rc = smInitialize();
     if (R_FAILED(rc)) diagAbortWithResult(MAKERESULT(Module_Libnx, LibnxError_InitFail_SM));
 
+    // What the console runs, for the heartbeat. Atmosphère hands its own
+    // "21.2.0|AMS 1.10.1|E" only to the HOME menu: every other program, this
+    // one included, reads the plain system version, so the rest comes from
+    // spl below.
+    char firmware[0x19] = "";
     rc = setsysInitialize();
     if (R_SUCCEEDED(rc)) {
         SetSysFirmwareVersion fw;
         rc = setsysGetFirmwareVersion(&fw);
-        if (R_SUCCEEDED(rc)) hosversionSet(MAKEHOSVERSION(fw.major, fw.minor, fw.micro));
+        if (R_SUCCEEDED(rc)) {
+            hosversionSet(MAKEHOSVERSION(fw.major, fw.minor, fw.micro));
+            snprintf(firmware, sizeof(firmware), "%.*s", (int)sizeof(fw.display_version), fw.display_version);
+        }
         // The console's own name, read while set:sys is open anyway: holding a
         // session for it would cost the system one more for a value that
         // changes only when someone renames the console.
@@ -101,6 +109,24 @@ void __appInit(void) {
         setsysExit();
     }
 
+    // Atmosphère's version and whether it boots from emuMMC: config items 65000
+    // and 65007 that exosphère adds to spl (Atmosphère's spl_types.hpp; libnx
+    // does not name them). Major, minor and micro are the API version's top
+    // three bytes; an emuMMC type of 0 is sysMMC. The same values whatever pack
+    // renamed "AMS" in the HOME menu's string.
+    char cfw[24] = "";
+    int emummc = -1;
+    if (R_SUCCEEDED(splInitialize())) {
+        u64 value = 0;
+        if (R_SUCCEEDED(splGetConfig((SplConfigItem)65000, &value))) {
+            snprintf(cfw, sizeof(cfw), "AMS %u.%u.%u", (unsigned)((value >> 56) & 0xff),
+                     (unsigned)((value >> 48) & 0xff), (unsigned)((value >> 40) & 0xff));
+        }
+        if (R_SUCCEEDED(splGetConfig((SplConfigItem)65007, &value))) emummc = value != 0;
+        splExit();
+    }
+    ingestSetSystem(firmware, cfw, emummc);
+
     rc = fsInitialize();
     if (R_FAILED(rc)) diagAbortWithResult(MAKERESULT(Module_Libnx, LibnxError_InitFail_FS));
 
@@ -108,6 +134,9 @@ void __appInit(void) {
     nifmInitialize(NifmServiceType_System);
     fsdevMountSdmc();
     initLog();
+    writeToLog("[Init] System %s, %s, %s.", firmware[0] ? firmware : "version unknown",
+               cfw[0] ? cfw : "Atmosphère version unknown",
+               emummc < 0 ? "storage unknown" : (emummc ? "emuMMC" : "sysMMC"));
 
     // These numbers are not "how much memory the sockets may use". They are the
     // socket driver's own working memory, and libnx sizes a transfer memory

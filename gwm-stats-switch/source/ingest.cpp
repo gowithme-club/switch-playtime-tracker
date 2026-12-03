@@ -50,6 +50,16 @@ void ingestSetDeviceName(const char* name) {
     g_deviceName[sizeof(g_deviceName) - 1] = '\0';
 }
 
+static char g_firmware[0x19];
+static char g_cfw[24];
+static int g_emummc = -1;
+
+void ingestSetSystem(const char* firmware, const char* cfw, int emummc) {
+    snprintf(g_firmware, sizeof(g_firmware), "%s", firmware ? firmware : "");
+    snprintf(g_cfw, sizeof(g_cfw), "%s", cfw ? cfw : "");
+    g_emummc = emummc;
+}
+
 bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 startedAtSec, const std::string& account,
                      std::string* watermarkOut, std::string* titleNameOut) {
     char sentAt[32];
@@ -59,6 +69,13 @@ bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 starte
     json_object_object_add(root, "sentAt", json_object_new_string(sentAt));
     if (g_deviceName[0] != '\0') {
         json_object_object_add(root, "deviceName", json_object_new_string(g_deviceName));
+    }
+    if (g_firmware[0] != '\0' || g_cfw[0] != '\0' || g_emummc >= 0) {
+        json_object* system = json_object_new_object();
+        if (g_firmware[0] != '\0') json_object_object_add(system, "firmware", json_object_new_string(g_firmware));
+        if (g_cfw[0] != '\0') json_object_object_add(system, "cfw", json_object_new_string(g_cfw));
+        if (g_emummc >= 0) json_object_object_add(system, "emummc", json_object_new_boolean(g_emummc));
+        json_object_object_add(root, "system", system);
     }
 
     json_object* current = json_object_new_array();
