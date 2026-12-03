@@ -213,6 +213,7 @@ private:
         bool known = false, behind = false;
         std::string through;
         float fraction = 0;
+        int sessions = 0, games = 0, seconds = 0;
         json_object* root = json_object_from_file(HISTORY_FILE);
         if (root != NULL) {
             json_object* field = NULL;
@@ -229,16 +230,23 @@ private:
                 json_object_object_get_ex(root, "total", &total) && json_object_get_int(total) > 0) {
                 fraction = (float)json_object_get_int(position) / (float)json_object_get_int(total);
             }
+            if (json_object_object_get_ex(root, "sessions", &field)) sessions = json_object_get_int(field);
+            if (json_object_object_get_ex(root, "games", &field)) games = json_object_get_int(field);
+            if (json_object_object_get_ex(root, "seconds", &field)) seconds = json_object_get_int(field);
             json_object_put(root);
         }
         if (known == state_.historyKnown && behind == state_.historyBehind && through == state_.historyThrough &&
-            (int)(fraction * 200) == (int)(state_.historyFraction * 200)) {
+            (int)(fraction * 200) == (int)(state_.historyFraction * 200) && sessions == state_.historySessions &&
+            games == state_.historyGames && seconds == state_.historySeconds) {
             return false;
         }
         state_.historyKnown = known;
         state_.historyBehind = behind;
         state_.historyThrough = through;
         state_.historyFraction = fraction;
+        state_.historySessions = sessions;
+        state_.historyGames = games;
+        state_.historySeconds = seconds;
         return true;
     }
 
@@ -249,6 +257,9 @@ private:
         state_.historyBehind = false;
         state_.historyThrough.clear();
         state_.historyFraction = 0;
+        state_.historySessions = 0;
+        state_.historyGames = 0;
+        state_.historySeconds = 0;
     }
 
     void apply(const ModuleState& module) {
@@ -332,6 +343,9 @@ private:
             }
             case Screen::Linked:
                 if (down & HidNpadButton_A) return false;
+                // While the history uploads, linking again or removing the
+                // module would cut it off: the screen offers neither.
+                if (state_.historyBehind) break;
                 if (down & HidNpadButton_Y) {
                     // The module stops reporting until the new code is entered.
                     writeToken("");
@@ -379,6 +393,11 @@ private:
                 break;
             default:
                 break;
+        }
+        // The light along the progress bar moves every frame.
+        if (state_.screen == Screen::Linked && state_.historyBehind) {
+            state_.clockMs = (uint32_t)(armTicksToNs(armGetSystemTick()) / 1'000'000ULL);
+            dirty = true;
         }
         if (dirty) render();
         return true;

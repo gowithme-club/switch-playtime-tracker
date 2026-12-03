@@ -53,12 +53,15 @@ void ingestSetDeviceName(const char* name) {
 static char g_firmware[0x19];
 static char g_cfw[24];
 static int g_emummc = -1;
+static char g_pack[24];
 
 void ingestSetSystem(const char* firmware, const char* cfw, int emummc) {
     snprintf(g_firmware, sizeof(g_firmware), "%s", firmware ? firmware : "");
     snprintf(g_cfw, sizeof(g_cfw), "%s", cfw ? cfw : "");
     g_emummc = emummc;
 }
+
+void ingestSetPack(const char* pack) { snprintf(g_pack, sizeof(g_pack), "%s", pack ? pack : ""); }
 
 static char g_consoleId[33];
 static char g_latestVersion[16];
@@ -114,11 +117,12 @@ bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 starte
         }
         json_object_object_add(root, "journal", journal);
     }
-    if (g_firmware[0] != '\0' || g_cfw[0] != '\0' || g_emummc >= 0) {
+    if (g_firmware[0] != '\0' || g_cfw[0] != '\0' || g_emummc >= 0 || g_pack[0] != '\0') {
         json_object* system = json_object_new_object();
         if (g_firmware[0] != '\0') json_object_object_add(system, "firmware", json_object_new_string(g_firmware));
         if (g_cfw[0] != '\0') json_object_object_add(system, "cfw", json_object_new_string(g_cfw));
         if (g_emummc >= 0) json_object_object_add(system, "emummc", json_object_new_boolean(g_emummc));
+        if (g_pack[0] != '\0') json_object_object_add(system, "pack", json_object_new_string(g_pack));
         json_object_object_add(root, "system", system);
     }
 

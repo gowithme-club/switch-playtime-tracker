@@ -88,6 +88,10 @@ int main(int argc, char** argv) {
              s.historyBehind = true;
              s.historyThrough = "2024-02-15T19:15:37.000Z";
              s.historyFraction = 0.42f;
+             s.historySessions = 512;
+             s.historyGames = 121;
+             s.historySeconds = 990000;
+             s.clockMs = 700;
          }},
         {"linked", Screen::Linked, [](ScreenState& s) { s.historyKnown = true; }},
         {"confirm-remove", Screen::ConfirmRemove, [](ScreenState&) {}},

@@ -29,7 +29,6 @@ a QR code.
 - Live “playing now” status on your profile; a toast shows how long you played.
 - Days played offline are backfilled from the journal once the console is online.
 - Starts with the system and runs in the background.
-- A toast when a newer version is out.
 
 ## Install
 
@@ -114,11 +113,7 @@ pull requests are welcome.
 
 ## License
 
-[MIT](LICENSE). The sysmodule skeleton comes from
-[llsc12/SwitchRPC](https://github.com/llsc12/SwitchRPC) (MIT); reading play events
-follows [NX Activity Log](https://github.com/tallbl0nde/NX-Activity-Log). The installer
-includes [stb_truetype](https://github.com/nothings/stb) (public domain or MIT)
-and Project Nayuki's [QR Code generator](https://github.com/nayuki/QR-Code-generator) (MIT).
+[MIT](LICENSE).
 
 Unofficial homebrew, not affiliated with or endorsed by Nintendo. Nintendo
 Switch is a trademark of Nintendo.
