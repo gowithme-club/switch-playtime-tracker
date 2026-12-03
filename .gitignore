@@ -6,6 +6,9 @@ dist/
 *.npdm
 *.nsp
 *.map
+*.nro
+*.nacp
+installer/romfs/
 
 # Локальные заметки агентов; общие инструкции — в AGENTS.md
 CLAUDE.md

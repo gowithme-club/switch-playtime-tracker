@@ -17,6 +17,10 @@
 // loss (splitSession), never not at all. Up to 1.0.1 such a launch was dropped
 // without a word: the person's longest stretches of play were the ones missing.
 #define MAX_EVENTS_PER_SESSION 128
+// What one batch may hold: as many events as two of the longest sessions, the
+// load the heap was measured with. A batch is many short sessions or a couple
+// of long ones, never more than that.
+#define MAX_BATCH_EVENTS (2 * MAX_EVENTS_PER_SESSION)
 
 // How far before the server's watermark the scan starts, in seconds and then in
 // entries. Both are slack, for the same reason: a session is opened by a launch
@@ -373,6 +377,17 @@ static void finishSession(const IngestConfig& cfg, PendingSession* session, s64 
         return;
     }
 
+    // A slice that would take the batch past its events waits for the next one.
+    if (!out->empty()) {
+        size_t events = session->value.events.size();
+        for (const PlayJournalSession& queued : *out) events += queued.events.size();
+        if (events > MAX_BATCH_EVENTS) {
+            *batchFull = true;
+            *session = PendingSession{};
+            return;
+        }
+    }
+
     if (!session->hasAccountLogin) {
         UserInfo user = {};
         if (getUserForPlayLaunch(session->value.titleId, session->launchIndex, session->launchTimestamp, &user)) {
@@ -487,6 +502,17 @@ static void splitSession(const IngestConfig& cfg, PendingSession* session, s64 w
     for (const PlayJournalEvent& event : tail) appendEvent(session, event, 0, -1);
 }
 
+// Where the last scan started in the journal, and how long the journal is: the
+// entries before the start are settled, so the pair is how far an upload has
+// come (playJournalProgress).
+static s32 g_scanPosition = 0;
+static s32 g_scanTotal = 0;
+
+void playJournalProgress(s32* position, s32* total) {
+    *position = g_scanPosition;
+    *total = g_scanTotal;
+}
+
 bool collectPendingPlaySessions(const IngestConfig& cfg, const std::string& watermark, size_t maxSessions,
                                 std::vector<PlayJournalSession>* out) {
     if (out == NULL || maxSessions == 0) return false;
@@ -528,6 +554,8 @@ bool collectPendingPlaySessions(const IngestConfig& cfg, const std::string& wate
     writeTrace("      pdm: findScanStart (bisection)");
     s32 offset = findScanStart(total, watermarkEpoch, steadyNow);
     if (offset > 0) offset = backUpToOpenLaunch(offset, events);
+    g_scanPosition = offset;
+    g_scanTotal = total;
 
     // Said once: the journal's size is the number that explains how long a scan
     // takes, and it was guesswork until it appeared here.

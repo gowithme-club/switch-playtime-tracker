@@ -37,14 +37,20 @@ include $(DEVKITPRO)/libnx/switch_rules
 #   of a homebrew executable (.nro). This is intended to be used for sysmodules.
 #   NACP building is skipped as well.
 #---------------------------------------------------------------------------------
-TARGET		:=	$(notdir $(CURDIR))
+TARGET		:=	gowithme.club
 BUILD		:=	build
-SOURCES		:=	source
+SOURCES		:=	source ../common third_party
 DATA		:=	data
-INCLUDES	:=	include
-VERSION		:=	$(strip $(shell cat $(TOPDIR)/../VERSION))
+INCLUDES	:=	source ../common third_party
+ROMFS		:=	romfs
 VERSION_FILE	:=	$(TOPDIR)/../VERSION
-#ROMFS	:=	romfs
+VERSION		:=	$(strip $(shell cat $(VERSION_FILE)))
+APP_TITLE	:=	gowithme.club
+APP_AUTHOR	:=	gowithme.club
+APP_VERSION	:=	$(VERSION)
+ICON		:=	icon.jpg
+# The module this installer carries, built by ../sysmodule.
+MODULE_DIR	:=	$(TOPDIR)/../sysmodule
 
 #---------------------------------------------------------------------------------
 # options for code generation
@@ -61,7 +67,7 @@ CXXFLAGS	:= $(CFLAGS) -fno-rtti -fno-exceptions
 ASFLAGS	:=	-g $(ARCH)
 LDFLAGS	=	-specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
 
-LIBS := -lnx `curl-config --libs` -ljson-c
+LIBS	:= `curl-config --libs` -ljson-c -lnx
 
 #---------------------------------------------------------------------------------
 # list of directories containing libraries, this must be the top level containing
@@ -166,11 +172,35 @@ $(BUILD):
 	@[ -d $@ ] || mkdir -p $@
 	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile
 
+# romfs/ is assembled here, not kept in git: the module comes from its own
+# build, and the .nro is packed again every time so it always carries the
+# module that is on disk now.
+$(BUILD): romfs
+.PHONY: romfs
+romfs:
+	@test -f $(MODULE_DIR)/sysmodule.nsp || (echo "Build ../sysmodule first" >&2; exit 1)
+	@mkdir -p romfs/module
+	@cp $(MODULE_DIR)/sysmodule.nsp romfs/module/exefs.nsp
+	@cp $(MODULE_DIR)/toolbox.json romfs/module/toolbox.json
+	@cp assets/wordmark.rgba romfs/wordmark.rgba
+	@rm -f $(TARGET).nro
+
+# The screens rendered on this machine, in both languages, as PPM files:
+#   make preview FONT=<standard.ttf> SYMBOLS=<extension.ttf> OUT=<dir>
+# The console's fonts are Nintendo's; dump them with plGetSharedFontByType.
+.PHONY: preview
+preview:
+	@mkdir -p $(OUT) build/preview
+	@cc -c -O1 third_party/qrcodegen.c -o build/preview/qrcodegen.o
+	@c++ -std=c++17 -O1 -Isource -Ithird_party tools/preview.cpp source/canvas.cpp source/screens.cpp \
+		build/preview/qrcodegen.o -o build/preview/preview
+	@build/preview/preview $(FONT) $(SYMBOLS) assets/wordmark.rgba $(OUT)
+
 #---------------------------------------------------------------------------------
 clean:
 	@echo clean ...
 ifeq ($(strip $(APP_JSON)),)
-	@rm -fr $(BUILD) $(TARGET).nro $(TARGET).nacp $(TARGET).elf
+	@rm -fr $(BUILD) romfs $(TARGET).nro $(TARGET).nacp $(TARGET).elf
 else
 	@rm -fr $(BUILD) $(TARGET).nsp $(TARGET).nso $(TARGET).npdm $(TARGET).elf
 endif
@@ -207,12 +237,12 @@ endif
 
 $(OUTPUT).elf	:	$(OFILES)
 
+$(OFILES_SRC)	: $(HFILES_BIN) $(DEPSDIR)/version.hpp
+
 $(DEPSDIR)/version.hpp: $(VERSION_FILE)
-	@printf '#pragma once\n#define GWM_STATS_SWITCH_VERSION "%s"\n#define GWM_STATS_SWITCH_CLIENT "switch-plugin/%s"\n' "$(VERSION)" "$(VERSION)" > $@.tmp
+	@printf '#pragma once\n#define INSTALLER_VERSION "%s"\n' "$(VERSION)" > $@.tmp
 	@cmp -s $@.tmp $@ 2>/dev/null || cp $@.tmp $@
 	@rm -f $@.tmp
-
-$(OFILES_SRC)	: $(HFILES_BIN) $(DEPSDIR)/version.hpp
 
 #---------------------------------------------------------------------------------
 # you need a rule like this for each extension you use as binary data

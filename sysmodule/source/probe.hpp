@@ -23,7 +23,7 @@
 //   * It runs on its own thread. In 0.3.9 it ran on the main one, before the
 //     module had registered with psc, so when it wedged the module could not be
 //     switched off from Sysmodules and the console had to be rebooted.
-//   * It runs only when sdmc:/config/gwm-stats-switch/probe.txt exists, and it
+//   * It runs only when sdmc:/config/gowithme.club/probe.txt exists, and it
 //     deletes that file before it starts. A wedged probe therefore cannot come
 //     back on the next boot on its own.
 void startTransportProbe(const IngestConfig& cfg);

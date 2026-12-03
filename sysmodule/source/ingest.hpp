@@ -35,6 +35,22 @@ void ingestSetDeviceName(const char* name);
 /// at start-up; an empty string or a negative `emummc` leaves that field out.
 void ingestSetSystem(const char* firmware, const char* cfw, int emummc);
 
+/// The console's anonymous identifier (`readConsoleId` in common/), sent as
+/// `consoleId` with every heartbeat so the server can recognise this console
+/// when it is linked again. Set once at start-up; nothing is sent while empty.
+void ingestSetConsoleId(const char* consoleId);
+
+/// The newest release the server last named in a heartbeat answer, read from
+/// the project's GitHub releases on its side ("" until one says so).
+const char* ingestLatestVersion();
+
+/// Whether the journal still holds sessions the server has not been sent:
+/// 1 while a backfill runs out of time with more to go, 0 once a scan finds
+/// nothing owed, -1 before either. Sent as `journal` with every heartbeat once
+/// known, with `through` — the watermark reached — while behind, so the site
+/// can say the history is still arriving and how far it has come.
+void ingestSetJournal(int behind, const std::string& through);
+
 /// One session the server newly stored, as it named and timed it.
 struct IngestStoredSession {
     std::string titleName;  ///< server's name, or the bare title id

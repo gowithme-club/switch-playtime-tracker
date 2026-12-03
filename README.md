@@ -17,8 +17,10 @@
 An open-source Atmosphere sysmodule that tracks playtime and play sessions on a
 modded Nintendo Switch and syncs them to your
 [gowithme.club](https://gowithme.club) profile. No Nintendo Switch Online needed.
+It comes as one installer app that sets the module up and links the console by
+a QR code.
 
-**Requires:** a Nintendo Switch running Atmosphere, access to its SD card (card reader or FTP) and a free gowithme.club account.
+**Requires:** a Nintendo Switch running Atmosphere with the homebrew menu, a way to put one file on its SD card (card reader or FTP) and a free gowithme.club account.
 
 ## Features
 
@@ -27,24 +29,28 @@ modded Nintendo Switch and syncs them to your
 - Live “playing now” status on your profile; a toast shows how long you played.
 - Days played offline are backfilled from the journal once the console is online.
 - Starts with the system and runs in the background.
+- A toast when a newer version is out.
 
 ## Install
 
-The step-by-step guide with pictures is in **Settings → Nintendo Switch (CFW)** on gowithme.club. In short:
+1. Download `gowithme.club.nro` from the
+   [latest release](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest)
+   and put it in the `switch` folder on the SD card.
+2. Open the homebrew menu (the Album, or any game started while holding R)
+   and launch **gowithme.club**. It installs the module, starts it without a
+   reboot and shows a six-digit code with a QR code.
+3. Scan the QR code with your phone, or enter the code at
+   [gowithme.club/switch](https://gowithme.club/switch). Sign in with Google,
+   Telegram or Discord; a new account is created on first sign-in.
 
-1. On gowithme.club issue a token and download the archive (the token is already inside).
-2. Power the console off completely and copy the `atmosphere` and `config`
-   folders to the root of the SD card. Choose **Merge**, not Replace.
-3. Boot into Atmosphere and start any game for about a minute.
-
-The archive is also on the [releases page](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest).
-The module logs to `config/gowithme.club/log.txt` on the SD card.
+No config file to write. To update, open a newer installer; it replaces the
+module in place. The module logs to `config/gowithme.club/log.txt` on the SD card.
 
 ## FAQ
 
 **How do I track playtime on a modded Switch?**
-Install this sysmodule with a token from gowithme.club. Sessions and hours then
-show up on your profile.
+Open this installer and link the console with the code it shows. Sessions and
+hours then show up on your profile.
 
 **Do I need Nintendo Switch Online?**
 No. The tracker reads the console's play journal and does not contact Nintendo
@@ -62,15 +68,18 @@ Yes. Days without internet are sent from the journal once the console is
 online again.
 
 **How do I turn it off?**
-In the **Sysmodules** overlay (Ultrahand or Tesla) switch off `gowithme.club`.
+In the overlay's **Sysmodules** (Ultrahand or Tesla) switch off `gowithme.club`.
+
+**Was it set up? Is it running?**
+Open the installer again: it says whether the module runs and whether the
+console is linked. The overlay's Sysmodules lists it too.
 
 **What does it send?**
 The game's title ID and name, session start and end times, playtime and the
 console profile nickname.
 
 **How do I remove it?**
-Delete `atmosphere/contents/4200000000505341` and `config/gowithme.club` from the
-SD card.
+Open the installer and choose **Remove the module**.
 
 **I have a stock Switch.**
 A stock Switch connects on gowithme.club by Friend Code, with no homebrew.
@@ -81,7 +90,7 @@ You need [devkitPro](https://devkitpro.org) with `switch-libjson-c` and `switch-
 
 ```bash
 dkp-pacman -S switch-libjson-c switch-curl
-make            # dist/atmosphere/contents/4200000000505341/
+make            # dist/switch/gowithme.club.nro
 ```
 
 Config keys, memory budget and console measurements (in Russian): [docs/DEVELOPMENT.ru.md](docs/DEVELOPMENT.ru.md).
@@ -92,7 +101,7 @@ Config keys, memory budget and console measurements (in Russian): [docs/DEVELOPM
 | --- | --- | --- |
 | PS5, jailbroken | [ps5-playtime-tracker](https://github.com/gowithme-club/ps5-playtime-tracker) | payload |
 | PS3 on HEN or CFW | [ps3-playtime-tracker](https://github.com/gowithme-club/ps3-playtime-tracker) | VSH plugin |
-| Switch with Atmosphere | **switch-playtime-tracker** | sysmodule |
+| Switch with Atmosphere | **switch-playtime-tracker** | sysmodule and its installer |
 
 Stock PS4 and PS5, Steam, Xbox, Nintendo Switch and Discord connect on
 [gowithme.club](https://gowithme.club) without installing anything.
@@ -107,7 +116,9 @@ pull requests are welcome.
 
 [MIT](LICENSE). The sysmodule skeleton comes from
 [llsc12/SwitchRPC](https://github.com/llsc12/SwitchRPC) (MIT); reading play events
-follows [NX Activity Log](https://github.com/tallbl0nde/NX-Activity-Log).
+follows [NX Activity Log](https://github.com/tallbl0nde/NX-Activity-Log). The installer
+includes [stb_truetype](https://github.com/nothings/stb) (public domain or MIT)
+and Project Nayuki's [QR Code generator](https://github.com/nayuki/QR-Code-generator) (MIT).
 
 Unofficial homebrew, not affiliated with or endorsed by Nintendo. Nintendo
 Switch is a trademark of Nintendo.

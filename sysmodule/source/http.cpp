@@ -108,8 +108,8 @@ bool httpPost(const std::string& url, const char* path, const std::string& authT
     // X-Client-Version is the bare version: the server already knows the
     // device's platform from its token and shows this next to the device's
     // label on its status page, so a name there would repeat the platform.
-    const std::string userAgent = GWM_STATS_SWITCH_CLIENT;
-    const std::string clientVersion = std::string("X-Client-Version: ") + GWM_STATS_SWITCH_VERSION;
+    const std::string userAgent = MODULE_CLIENT;
+    const std::string clientVersion = std::string("X-Client-Version: ") + MODULE_VERSION;
     struct curl_slist* headers = NULL;
     headers = curl_slist_append(headers, "Content-Type: application/json");
     headers = curl_slist_append(headers, clientVersion.c_str());

@@ -13,17 +13,17 @@ struct AccountMapping {
 /// Where the module reports unless the config says otherwise. This is the
 /// project's own client, so the address is ours to know — a person installing
 /// it only has a token to supply.
-#define GWM_DEFAULT_INGEST_URL "http://gowithme.club"
+#define DEFAULT_INGEST_URL "http://gowithme.club"
 
 /// How often a heartbeat goes out, in seconds. The server forgets live status
 /// five minutes after the last one, so this is a balance we own, not a setting.
-#define GWM_HEARTBEAT_SECONDS 60
+#define HEARTBEAT_SECONDS 60
 
-/// Everything the module needs, read from sdmc:/config/gwm-stats-switch/config.json.
+/// Everything the module needs, read from sdmc:/config/gowithme.club/config.json.
 /// See docs/DEVELOPMENT.ru.md for the file format.
 struct IngestConfig {
     bool valid = false;            ///< false when the file is missing or unusable
-    std::string baseUrl;           ///< GWM_DEFAULT_INGEST_URL unless overridden, no trailing slash
+    std::string baseUrl;           ///< DEFAULT_INGEST_URL unless overridden, no trailing slash
     std::string token;             ///< device token, sent as `Authorization: Bearer`
     std::vector<AccountMapping> accounts;  ///< stable UID -> server account aliases
     std::string defaultUid;        ///< canonical UID to file unattributed launches under, empty = none
