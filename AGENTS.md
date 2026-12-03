@@ -8,7 +8,7 @@ One Atmosphere sysmodule for a CFW Nintendo Switch — `sysmodule/`, Title ID `4
 
 The installer draws its screens itself (`installer/source/canvas.cpp`, `screens.cpp`: libnx framebuffer, the system's shared fonts through stb_truetype, nayuki's qrcodegen); those two files touch no libnx, so `make -C installer preview` renders every screen on a workstation. Its texts are listed in the server's DESIGN.md, "Тексты вне сайта".
 
-There is no remote-restart module. The reloader module (`4200000000505342`), which restarted this one over LAN TCP, was deleted because its listener wedged in a `poll` that never returned; it is in git history and described in `docs/DEVELOPMENT.ru.md`.
+There is no remote-restart module. The reloader module (`4200000000505342`), which restarted this one over LAN TCP, was deleted because its listener wedged in a `poll` that never returned; it is in git history.
 
 The server contract is `docs/ingest-api-v1.md` in the server repo, with a client-author version at `docs/ingest-api-v1-client.md`. `README.md` (English) and `README.ru.md` are the short public pages for people installing the module — keep them in step with each other and with the site's setup guide; `docs/DEVELOPMENT.ru.md` (Russian) holds the full install, config and reasoning; code comments and commit messages are English.
 
@@ -46,14 +46,14 @@ There is no CI and no container recipe in the repo — that was deliberate, do n
 
 There is no test suite and no host-runnable code — everything depends on Horizon services. Verification is a real console: install, then read `sdmc:/config/gowithme.club/log.txt`. Compiling is the only check available from a workstation.
 
-The console's SD card is reachable over FTP at `ftp://192.168.1.37:5000` — that is how new builds go over and how logs and configs are read back without touching the card:
+The console's SD card is reachable over FTP (an FTP sysmodule such as sys-ftpd, port 5000) — that is how new builds go over and how logs and configs are read back without touching the card:
 
 ```bash
-curl -s ftp://192.168.1.37:5000/config/gowithme.club/log.txt | tail -40
+curl -s ftp://<console-ip>:5000/config/gowithme.club/log.txt | tail -40
 ```
 
 ```bash
-curl -T sysmodule/sysmodule.nsp ftp://192.168.1.37:5000/atmosphere/contents/4200000000505341/exefs.nsp
+curl -T sysmodule/sysmodule.nsp ftp://<console-ip>:5000/atmosphere/contents/4200000000505341/exefs.nsp
 ```
 
 Restarting the module afterwards is a manual step by the user in the Sysmodules UI — there is no remote restart. Ask for it and wait; do not assume a new build is running until its version appears in the log's first line.
@@ -62,7 +62,7 @@ Keep a copy of what is being replaced. The console holds `exefs.nsp.pre-<version
 
 ## The memory budget shapes most of this code
 
-A sysmodule's heap is reserved for the life of the console and comes out of the same pool the system uses to give a game's **applet** memory. When it runs short, the failure lands on the game opening a browser or the album — not on this module. This was reproduced on a live console (Ni No Kuni's privacy-policy screen, `hid` dying with `2001-0132` LimitReached, fixed by switching the sysmodule off).
+A sysmodule's heap is reserved for the life of the console and comes out of the same pool the system uses to give a game's **applet** memory. When it runs short, the failure lands on the game opening a browser or the album — not on this module: Ni No Kuni's privacy-policy screen kills `hid` with `2001-0132` LimitReached, and passes with the sysmodule switched off.
 
 Consequences that will look like premature optimization if you do not know why:
 
