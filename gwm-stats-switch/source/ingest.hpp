@@ -29,6 +29,12 @@ bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 starte
 /// nothing is sent while it is empty.
 void ingestSetDeviceName(const char* name);
 
+/// What the console runs, sent as `system` with every heartbeat so support can
+/// read a report against it: the system version ("21.2.0"), the custom
+/// firmware under it ("AMS 1.10.1") and whether it boots from emuMMC. Set once
+/// at start-up; an empty string or a negative `emummc` leaves that field out.
+void ingestSetSystem(const char* firmware, const char* cfw, int emummc);
+
 /// One session the server newly stored, as it named and timed it.
 struct IngestStoredSession {
     std::string titleName;  ///< server's name, or the bare title id
