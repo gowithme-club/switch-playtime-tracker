@@ -3,11 +3,13 @@
 #include <json-c/json.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
 
 #include <string>
 
 #include "http.hpp"
 #include "logging.hpp"
+#include "shared_files.hpp"
 
 // One POST. Returns true only on a 2xx, with the body in `response`.
 static bool postJson(const IngestConfig& cfg, const char* path, const char* body, std::string* response) {
@@ -75,10 +77,42 @@ void ingestSetJournal(int behind, const std::string& through) {
 
 const char* ingestLatestVersion() { return g_latestVersion; }
 
-// The newest release the server knows of (`latestVersion`, "1.2.0"), kept
-// until a heartbeat says otherwise; anything not shaped like a version is
-// ignored.
-static void readLatestVersion(const std::string& response) {
+static char g_profileUrl[160];
+
+// The owner's page on the site (`profileUrl`), handed to the installer in
+// PROFILE_FILE to name and show as a QR code. Written when it changes or when
+// the installer has removed the file (it does on linking again), removed when
+// the owner has no page; one stat a heartbeat otherwise.
+static void keepProfileUrl(json_object* parsed) {
+    char url[sizeof(g_profileUrl)] = "";
+    json_object* value = NULL;
+    if (json_object_object_get_ex(parsed, "profileUrl", &value) && json_object_is_type(value, json_type_string)) {
+        const char* text = json_object_get_string(value);
+        // The server percent-escapes the name, so nothing here needs JSON escaping.
+        if (strncmp(text, "http", 4) == 0 && strlen(text) < sizeof(url) && strpbrk(text, "\"\\") == NULL) {
+            snprintf(url, sizeof(url), "%s", text);
+        }
+    }
+    struct stat info;
+    const bool written = stat(PROFILE_FILE, &info) == 0;
+    if (strcmp(url, g_profileUrl) == 0 && written == (url[0] != '\0')) return;
+    snprintf(g_profileUrl, sizeof(g_profileUrl), "%s", url);
+    if (url[0] == '\0') {
+        remove(PROFILE_FILE);
+        return;
+    }
+    FILE* file = fopen(PROFILE_FILE ".tmp", "w");
+    if (file == NULL) return;
+    fprintf(file, "{\"url\":\"%s\"}\n", url);
+    fclose(file);
+    remove(PROFILE_FILE);
+    rename(PROFILE_FILE ".tmp", PROFILE_FILE);
+}
+
+// What the answer carries beyond the watermark: the newest release the server
+// knows of (`latestVersion`, "1.2.0"), kept until a heartbeat says otherwise
+// and ignored unless shaped like a version, and the owner's page.
+static void readAnswer(const std::string& response) {
     json_object* parsed = json_tokener_parse(response.c_str());
     if (parsed == NULL) return;
     json_object* latest = NULL;
@@ -89,6 +123,7 @@ static void readLatestVersion(const std::string& response) {
             snprintf(g_latestVersion, sizeof(g_latestVersion), "%u.%u.%u", major, minor, micro);
         }
     }
+    keepProfileUrl(parsed);
     json_object_put(parsed);
 }
 
@@ -162,9 +197,10 @@ bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 starte
 
     // The response is the only back-channel the server has: it carries the
     // sessions watermark that will drive the play-record upload, the name it
-    // resolved for what we said we were running, and the newest release.
+    // resolved for what we said we were running, the newest release and the
+    // owner's page.
     readWatermark(response, watermarkOut);
-    readLatestVersion(response);
+    readAnswer(response);
 
     if (titleNameOut != NULL) {
         titleNameOut->clear();

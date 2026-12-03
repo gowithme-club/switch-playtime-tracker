@@ -182,8 +182,22 @@ romfs:
 	@mkdir -p romfs/module
 	@cp $(MODULE_DIR)/sysmodule.nsp romfs/module/exefs.nsp
 	@cp $(MODULE_DIR)/toolbox.json romfs/module/toolbox.json
-	@cp assets/wordmark.rgba romfs/wordmark.rgba
+	@cp assets/*.rgba romfs/
 	@rm -f $(TARGET).nro
+
+# The marks on the help screen, rasterised from the SVGs beside them (the
+# site's own marks) at the size the screen draws them. Needs ImageMagick; the
+# .rgba files are committed, so a build does not. The format is the
+# wordmark's: width and height as 32-bit little-endian words, then RGBA.
+ICONS := telegram discord github
+ICON_SIZE := 28
+.PHONY: icons
+icons:
+	@for name in $(ICONS); do \
+		perl -e 'print pack("VV", @ARGV)' $(ICON_SIZE) $(ICON_SIZE) > assets/$$name.rgba; \
+		magick -background none -density 600 assets/$$name.svg -resize $(ICON_SIZE)x$(ICON_SIZE) -depth 8 RGBA:- \
+			>> assets/$$name.rgba; \
+	done
 
 # The screens rendered on this machine, in both languages, as PPM files:
 #   make preview FONT=<standard.ttf> SYMBOLS=<extension.ttf> OUT=<dir>
@@ -194,7 +208,7 @@ preview:
 	@cc -c -O1 third_party/qrcodegen.c -o build/preview/qrcodegen.o
 	@c++ -std=c++17 -O1 -Isource -Ithird_party tools/preview.cpp source/canvas.cpp source/screens.cpp \
 		build/preview/qrcodegen.o -o build/preview/preview
-	@build/preview/preview $(FONT) $(SYMBOLS) assets/wordmark.rgba $(OUT)
+	@build/preview/preview $(FONT) $(SYMBOLS) assets $(OUT)
 
 #---------------------------------------------------------------------------------
 clean:

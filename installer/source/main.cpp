@@ -81,14 +81,14 @@ public:
         if (R_SUCCEEDED(plGetSharedFontByType(&extension, PlSharedFontType_NintendoExt))) {
             loadFont(assets_.fonts.symbols, static_cast<const unsigned char*>(extension.address));
         }
-        wordmark_ = readFile("romfs:/wordmark.rgba");
-        if (wordmark_.size() > 8) {
-            assets_.wordmarkWidth = wordmark_[0] | wordmark_[1] << 8;
-            assets_.wordmarkHeight = wordmark_[4] | wordmark_[5] << 8;
-            if (wordmark_.size() >= 8 + (size_t)assets_.wordmarkWidth * assets_.wordmarkHeight * 4) {
-                assets_.wordmark = wordmark_.data() + 8;
-            }
-        }
+        images_[0] = readFile("romfs:/wordmark.rgba");
+        images_[1] = readFile("romfs:/telegram.rgba");
+        images_[2] = readFile("romfs:/discord.rgba");
+        images_[3] = readFile("romfs:/github.rgba");
+        assets_.wordmark = imageFrom(images_[0]);
+        assets_.telegram = imageFrom(images_[1]);
+        assets_.discord = imageFrom(images_[2]);
+        assets_.github = imageFrom(images_[3]);
 
         state_.version = INSTALLER_VERSION;
         state_.overlayCombo = readOverlayCombo();
@@ -179,7 +179,7 @@ public:
 private:
     Framebuffer framebuffer_ = {};
     Assets assets_;
-    std::vector<uint8_t> wordmark_;
+    std::vector<uint8_t> images_[4];  ///< what the Images in assets_ point into
     ScreenState state_;
     Settings settings_;
     std::string consoleId_;
@@ -190,6 +190,7 @@ private:
     u64 nextModuleCheckAt_ = 0;
     u64 nextHeartbeatAt_ = 0;
     unsigned heartbeat_ = 0;
+    Screen helpFrom_ = Screen::Linked;  ///< where B on the help screen goes back to
 
     void render() {
         u32 stride = 0;
@@ -199,8 +200,22 @@ private:
         framebufferEnd(&framebuffer_);
     }
 
+    // The owner's page the module last heard of (PROFILE_FILE), "" without one.
+    static std::string readProfileUrl() {
+        std::string url;
+        json_object* root = json_object_from_file(PROFILE_FILE);
+        if (root == NULL) return url;
+        json_object* field = NULL;
+        if (json_object_object_get_ex(root, "url", &field) && json_object_is_type(field, json_type_string)) {
+            url = json_object_get_string(field);
+        }
+        json_object_put(root);
+        return url;
+    }
+
     // Tells the module someone is watching (INSTALLER_OPEN_FILE), and reads
-    // back how far its journal upload has come (HISTORY_FILE).
+    // back how far its journal upload has come (HISTORY_FILE) and whose
+    // profile it reports to (PROFILE_FILE).
     bool watchHistory(u64 now) {
         if (now < nextHeartbeatAt_) return false;
         nextHeartbeatAt_ = now + 1;
@@ -210,6 +225,12 @@ private:
             fclose(marker);
         }
         if (state_.screen != Screen::Linked) return false;
+        bool changed = false;
+        std::string profileUrl = readProfileUrl();
+        if (profileUrl != state_.profileUrl) {
+            state_.profileUrl = profileUrl;
+            changed = true;
+        }
         bool known = false, behind = false;
         std::string through;
         float fraction = 0;
@@ -238,7 +259,7 @@ private:
         if (known == state_.historyKnown && behind == state_.historyBehind && through == state_.historyThrough &&
             (int)(fraction * 200) == (int)(state_.historyFraction * 200) && sessions == state_.historySessions &&
             games == state_.historyGames && seconds == state_.historySeconds) {
-            return false;
+            return changed;
         }
         state_.historyKnown = known;
         state_.historyBehind = behind;
@@ -250,9 +271,12 @@ private:
         return true;
     }
 
-    // A new link starts its upload from nothing: the old progress is not it.
+    // A new link starts its upload from nothing, and may be someone else's:
+    // the old progress and the old owner are not it.
     void forgetHistory() {
         remove(HISTORY_FILE);
+        remove(PROFILE_FILE);
+        state_.profileUrl.clear();
         state_.historyKnown = false;
         state_.historyBehind = false;
         state_.historyThrough.clear();
@@ -310,7 +334,21 @@ private:
                 dirty = true;
             }
         }
+        const bool helpful =
+            state_.screen == Screen::Linked || state_.screen == Screen::Pairing || state_.screen == Screen::Failed;
+        if ((down & HidNpadButton_Minus) && helpful) {
+            helpFrom_ = state_.screen;
+            state_.screen = Screen::Help;
+            render();
+            return true;
+        }
         switch (state_.screen) {
+            case Screen::Help:
+                if (down & (HidNpadButton_B | HidNpadButton_Minus)) {
+                    state_.screen = helpFrom_;
+                    dirty = true;
+                }
+                break;
             case Screen::Pairing: {
                 const int left = kCodeLifetimeSeconds - (int)(now - codeStartedAt_);
                 if (left != state_.secondsLeft) {

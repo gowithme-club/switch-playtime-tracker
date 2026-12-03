@@ -5,9 +5,16 @@
 
 /// Written by the module after every journal pass, read by the installer to
 /// show the upload's progress: {"behind": bool, "through": "<ISO>",
-/// "position": entry, "total": entries}. The installer removes it when it links
+/// "position": entry, "total": entries, "sessions", "games", "seconds": this
+/// upload's counts}. The installer removes it when it links
 /// the console again, so a new account never sees the old one's progress.
 #define HISTORY_FILE "sdmc:/config/gowithme.club/history.json"
+
+/// Written by the module from its heartbeat's answer, read by the installer to
+/// name the owner and show their page as a QR code: {"url": "<profileUrl>"}.
+/// Absent while the owner has no page on the site; the installer removes it
+/// when it links the console again.
+#define PROFILE_FILE "sdmc:/config/gowithme.club/profile.json"
 
 /// Rewritten every second with a counter while the installer is open, removed
 /// when it closes. A counter the module has not seen before means someone is
