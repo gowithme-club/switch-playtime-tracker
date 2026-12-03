@@ -11,12 +11,10 @@
 #include "logging.hpp"
 #include "paths.hpp"
 
-// The new folder wins when both exist; the legacy one keeps an already
-// installed card working. The chosen path is remembered so a config that
-// appears in the new folder later is noticed as a change.
+// The one place the config lives; the installer writes it. The path is
+// remembered so a config that appears later is noticed as a change.
 static const char* const CONFIG_PATHS[] = {
-    GWM_CONFIG_DIR "/config.json",
-    GWM_LEGACY_CONFIG_DIR "/config.json",
+    CONFIG_DIR "/config.json",
 };
 
 static time_t g_lastMtime = 0;
@@ -132,7 +130,7 @@ bool loadConfigIfChanged(IngestConfig* cfg) {
     IngestConfig next;
     // The address is ours; the key stays as an override for a server run at
     // home, which is how the module is developed.
-    next.baseUrl = jsonString(root, "ingestUrl", GWM_DEFAULT_INGEST_URL);
+    next.baseUrl = jsonString(root, "ingestUrl", DEFAULT_INGEST_URL);
     next.token = jsonString(root, "token", "");
     loadAccountMappings(root, &next.accounts);
     const std::string rawDefaultUid = jsonString(root, "defaultUid", "");

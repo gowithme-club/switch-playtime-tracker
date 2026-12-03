@@ -40,4 +40,8 @@ struct PlayJournalSession {
 bool collectPendingPlaySessions(const IngestConfig& cfg, const std::string& watermark, size_t maxSessions,
                                 std::vector<PlayJournalSession>* out);
 
+/// How far the journal is settled: the entry the last scan started at, of how
+/// many. Both 0 before the first scan.
+void playJournalProgress(s32* position, s32* total);
+
 const char* playJournalEventTypeName(PlayJournalEventType type);

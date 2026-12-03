@@ -19,7 +19,7 @@
 #include "paths.hpp"
 #include "version.hpp"
 
-static const char* PROBE_MARKER_PATH = GWM_CONFIG_DIR "/probe.txt";
+static const char* PROBE_MARKER_PATH = CONFIG_DIR "/probe.txt";
 
 static IngestConfig g_probeConfig;
 static Thread g_probeThread;
@@ -132,7 +132,7 @@ static void probeThreadFunc(void*) {
         "Connection: close\r\n"
         "\r\n"
         "{}",
-        host.c_str(), (unsigned)port, GWM_STATS_SWITCH_CLIENT, cfg.token.c_str());
+        host.c_str(), (unsigned)port, MODULE_CLIENT, cfg.token.c_str());
 
     // MSG_DONTWAIT is passed straight through to the socket driver, so this one
     // call is non-blocking whatever the socket's own flags ended up being. If

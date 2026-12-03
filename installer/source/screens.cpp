@@ -1,0 +1,387 @@
+#include "screens.hpp"
+
+#include <ctype.h>
+#include <stdio.h>
+
+#include <utility>
+#include <vector>
+
+namespace app {
+
+namespace {
+
+// The site's dark theme (src/public/tokens.css in the server repository).
+constexpr Color kBackground = rgb(0x16181a);
+constexpr Color kText = rgb(0xf2f3f4);
+constexpr Color kMuted = rgb(0x9a9ea3);
+constexpr Color kBrand = rgb(0xc7f547);
+constexpr Color kDanger = rgb(0xff7b72);
+
+// Controller buttons in Nintendo's extension font.
+constexpr const char* kButtonA = "\uE0E0";
+constexpr const char* kButtonB = "\uE0E1";
+constexpr const char* kButtonX = "\uE0E2";
+constexpr const char* kButtonY = "\uE0E3";
+constexpr const char* kButtonPlus = "\uE0EF";
+
+constexpr int kWidth = 1280;
+constexpr int kLeft = 96;
+constexpr int kRight = kWidth - 96;
+constexpr int kTitleBaseline = 214;
+constexpr int kLeadBaseline = 266;
+constexpr int kFooterBaseline = 668;
+
+struct Hint {
+    const char* button;
+    std::string label;
+};
+
+std::string say(const ScreenState& state, const char* ru, const char* en) {
+    return state.lang == Lang::Ru ? ru : en;
+}
+
+std::string format(const std::string& pattern, const std::string& value) {
+    std::string out = pattern;
+    size_t at = out.find("{}");
+    if (at != std::string::npos) out.replace(at, 2, value);
+    return out;
+}
+
+void drawHeader(Canvas& canvas, const Assets& assets, const ScreenState& state) {
+    if (assets.wordmark != nullptr) {
+        blitRgba(canvas, assets.wordmark, assets.wordmarkWidth, assets.wordmarkHeight, kLeft, 72);
+    }
+    int width = textWidth(assets.fonts, state.version, 22);
+    drawText(canvas, assets.fonts, state.version, kRight - width, 102, 22, kMuted);
+}
+
+// One line within the margins: a title too long for 44 px is set smaller.
+void drawTitle(Canvas& canvas, const Assets& assets, const std::string& title) {
+    float size = 44;
+    const int width = textWidth(assets.fonts, title, size);
+    if (width > kRight - kLeft) size = size * (kRight - kLeft) / width;
+    drawText(canvas, assets.fonts, title, kLeft, kTitleBaseline, size, kText);
+}
+
+int drawLead(Canvas& canvas, const Assets& assets, const std::string& text, int maxWidth) {
+    return drawParagraph(canvas, assets.fonts, text, kLeft, kLeadBaseline, maxWidth, 26, 36, kMuted);
+}
+
+// Buttons and what they do, right-aligned along the bottom edge.
+void drawHints(Canvas& canvas, const Assets& assets, const std::vector<Hint>& hints) {
+    int x = kRight;
+    for (auto it = hints.rbegin(); it != hints.rend(); ++it) {
+        int labelWidth = textWidth(assets.fonts, it->label, 24);
+        x -= labelWidth;
+        drawText(canvas, assets.fonts, it->label, x, kFooterBaseline, 24, kText);
+        int buttonWidth = textWidth(assets.fonts, it->button, 28);
+        x -= buttonWidth + 8;
+        drawText(canvas, assets.fonts, it->button, x, kFooterBaseline + 3, 28, kText);
+        x -= 36;
+    }
+}
+
+// Where the module stands, bottom left: it is what all of this is for.
+void drawModuleStatus(Canvas& canvas, const Assets& assets, const ScreenState& state) {
+    std::string text;
+    Color dot = kBrand;
+    if (state.moduleVersion.empty()) {
+        text = say(state, "Модуль не установлен", "The module is not installed");
+        dot = kMuted;
+    } else if (state.moduleRunning) {
+        text = format(say(state, "Модуль {} работает", "Module {} is running"), state.moduleVersion);
+    } else {
+        text = format(say(state, "Модуль {} не запущен", "Module {} is not running"), state.moduleVersion);
+        dot = kDanger;
+    }
+    fillCircle(canvas, kLeft + 6, kFooterBaseline - 8, 6, dot);
+    drawText(canvas, assets.fonts, text, kLeft + 22, kFooterBaseline, 22, kMuted);
+}
+
+void drawFooterRule(Canvas& canvas) { blendRect(canvas, kLeft, 624, kRight - kLeft, 2, kText, 36); }
+
+std::string spacedCode(const std::string& code) {
+    return code.size() == 6 ? code.substr(0, 3) + " " + code.substr(3) : code;
+}
+
+void drawPairing(Canvas& canvas, const Assets& assets, const ScreenState& state) {
+    const int qrSize = 344;
+    const int qrX = kRight - qrSize;
+    const int qrY = 172;
+    drawTitle(canvas, assets, say(state, "Привяжите консоль", "Link this console"));
+    drawLead(canvas, assets,
+             format(say(state, "Отсканируйте QR-код телефоном или введите код на {}",
+                        "Scan the QR code or enter the code at {}"),
+                    state.pairAddress),
+             qrX - kLeft - 48);
+    const int baseline = 450;
+    drawText(canvas, assets.fonts, spacedCode(state.code), kLeft - 4, baseline, 100, kText);
+
+    char clock[16];
+    int seconds = state.secondsLeft < 0 ? 0 : state.secondsLeft;
+    snprintf(clock, sizeof(clock), "%d:%02d", seconds / 60, seconds % 60);
+    std::string under = state.retrying
+                            ? say(state, "Нет связи с gowithme.club, пробуем снова", "Can't reach gowithme.club, retrying")
+                            : format(say(state, "Код сменится через {}", "The code changes in {}"), clock);
+    drawText(canvas, assets.fonts, under, kLeft, baseline + 48, 24, state.retrying ? kDanger : kMuted);
+
+    drawQr(canvas, state.pairUrl, qrX, qrY, qrSize);
+    drawFooterRule(canvas);
+    if (!state.moduleRunning) drawModuleStatus(canvas, assets, state);
+    drawHints(canvas, assets, {{kButtonPlus, say(state, "Выйти", "Exit")}});
+}
+
+// "2024-02-15T…" as the person's language writes a date.
+std::string formatDate(const ScreenState& state, const std::string& iso) {
+    int year = 0, month = 0, day = 0;
+    if (sscanf(iso.c_str(), "%d-%d-%d", &year, &month, &day) != 3 || month < 1 || month > 12) return "";
+    static const char* const ru[] = {"января", "февраля", "марта", "апреля", "мая", "июня",
+                                     "июля", "августа", "сентября", "октября", "ноября", "декабря"};
+    static const char* const en[] = {"January", "February", "March", "April", "May", "June",
+                                     "July", "August", "September", "October", "November", "December"};
+    char text[48];
+    if (state.lang == Lang::Ru) {
+        snprintf(text, sizeof(text), "%d %s %d", day, ru[month - 1], year);
+    } else {
+        snprintf(text, sizeof(text), "%s %d, %d", en[month - 1], day, year);
+    }
+    return text;
+}
+
+// The journal upload the module is doing in the background: a bar while the
+// history is still arriving, one line once it is all there.
+void drawHistory(Canvas& canvas, const Assets& assets, const ScreenState& state, int baseline) {
+    if (!state.historyKnown) {
+        if (state.justPaired) {
+            drawText(canvas, assets.fonts,
+                     say(state, "Загрузка истории игр начнётся в течение минуты.",
+                         "Your play history starts loading within a minute."),
+                     kLeft, baseline, 24, kMuted);
+        }
+        return;
+    }
+    if (!state.historyBehind) {
+        fillCircle(canvas, kLeft + 6, baseline - 8, 6, kBrand);
+        drawText(canvas, assets.fonts, say(state, "История игр загружена", "Play history loaded"), kLeft + 22,
+                 baseline, 24, kText);
+        return;
+    }
+    drawText(canvas, assets.fonts, say(state, "Загружаем историю игр", "Loading your play history"), kLeft, baseline,
+             24, kText);
+    const std::string date = formatDate(state, state.historyThrough);
+    if (!date.empty()) {
+        const std::string reached = format(say(state, "дошли до {}", "reached {}"), date);
+        drawText(canvas, assets.fonts, reached, kRight - textWidth(assets.fonts, reached, 22), baseline, 22, kMuted);
+    }
+    const int barY = baseline + 16;
+    const int barWidth = kRight - kLeft;
+    fillRoundRect(canvas, kLeft, barY, barWidth, 8, 4, rgb(0x2b2e31));
+    float fraction = state.historyFraction < 0 ? 0 : state.historyFraction > 1 ? 1 : state.historyFraction;
+    const int filled = (int)(barWidth * fraction);
+    if (filled >= 8) fillRoundRect(canvas, kLeft, barY, filled, 8, 4, kBrand);
+}
+
+// Where to check the module without this app: the overlay's Sysmodules,
+// opened by the combination this console's overlay is set to.
+void drawOverlayHint(Canvas& canvas, const Assets& assets, const ScreenState& state, int baseline) {
+    const std::string combo = overlayComboGlyphs(state.overlayCombo);
+    if (combo.empty()) return;
+    int x = kLeft;
+    x += drawText(canvas, assets.fonts, say(state, "Sysmodules в оверлее  ", "Sysmodules in the overlay  "), x, baseline,
+                  22, kMuted);
+    drawText(canvas, assets.fonts, combo, x, baseline + 2, 26, kText);
+}
+
+void drawLinked(Canvas& canvas, const Assets& assets, const ScreenState& state) {
+    drawTitle(canvas, assets, say(state, "Консоль привязана", "Console linked"));
+    std::string lead;
+    if (!state.moduleRunning) {
+        lead = say(state, "Модуль не запущен: откройте это приложение ещё раз, и оно его запустит.",
+                   "The module isn't running: open this app again and it will start it.");
+    } else if (state.justPaired) {
+        lead = say(state, "Готово. Приложение можно закрыть: история загрузится в фоне.",
+                   "Done. You can close this app: the history loads in the background.");
+    } else {
+        lead = say(state, "Модуль работает в фоне: игры и часы приходят в ваш профиль на gowithme.club.",
+                   "The module runs in the background: games and hours go to your gowithme.club profile.");
+    }
+    drawParagraph(canvas, assets.fonts, lead, kLeft, kLeadBaseline, kRight - kLeft, 26, 36,
+                  state.moduleRunning ? kMuted : kDanger);
+    drawHistory(canvas, assets, state, 390);
+    drawOverlayHint(canvas, assets, state, 572);
+    drawFooterRule(canvas);
+    drawHints(canvas, assets,
+              {{kButtonY, say(state, "Привязать заново", "Link again")},
+               {kButtonX, say(state, "Удалить модуль", "Remove the module")},
+               {kButtonA, say(state, "Готово", "Done")}});
+}
+
+void drawMessage(Canvas& canvas, const Assets& assets, const std::string& title, const std::string& lead) {
+    drawTitle(canvas, assets, title);
+    if (!lead.empty()) drawLead(canvas, assets, lead, kRight - kLeft);
+}
+
+void drawFailed(Canvas& canvas, const Assets& assets, const ScreenState& state) {
+    std::string title, lead;
+    switch (state.failure) {
+        case Failure::Install:
+            title = say(state, "Не удалось установить модуль", "Couldn't install the module");
+            lead = say(state, "Проверьте, что на SD-карте есть место, и попробуйте ещё раз.",
+                       "Check that the SD card has free space, and try again.");
+            break;
+        case Failure::Refused:
+            title = say(state, "Не удалось получить код", "Couldn't get a code");
+            lead = say(state, "Попробуйте ещё раз через минуту. Если не выйдет, напишите в поддержку: t.me/gowithme_club_support",
+                       "Try again in a minute. If it keeps failing, write to support: t.me/gowithme_club_support");
+            break;
+        default:
+            title = say(state, "Нет связи с gowithme.club", "Can't reach gowithme.club");
+            lead = say(state, "Проверьте подключение консоли к интернету. Если обновления заблокированы через DNS, разрешите gowithme.club.",
+                       "Check the console's internet connection. If you block updates through DNS, let gowithme.club through.");
+            break;
+    }
+    drawMessage(canvas, assets, title, lead);
+    if (!state.failureDetail.empty()) {
+        drawText(canvas, assets.fonts,
+                 format(say(state, "Код для поддержки: {}", "Code for support: {}"), state.failureDetail), kLeft, 400,
+                 22, kMuted);
+    }
+    drawFooterRule(canvas);
+    drawHints(canvas, assets,
+              {{kButtonA, say(state, "Повторить", "Try again")}, {kButtonPlus, say(state, "Выйти", "Exit")}});
+}
+
+// Which page of the onboarding this is, as dots by the buttons.
+void drawPageDots(Canvas& canvas, const ScreenState& state) {
+    for (int page = 0; page < kWelcomePages; page++) {
+        fillCircle(canvas, kLeft + 6 + page * 22, kFooterBaseline - 8, 5, page == state.welcomePage ? kBrand : kMuted);
+    }
+}
+
+// What someone who found this file without knowing the site sees first, in
+// the landing page's own words (about.html): what gowithme.club is, then the
+// three steps from here.
+void drawWelcome(Canvas& canvas, const Assets& assets, const ScreenState& state) {
+    if (state.welcomePage == 0) {
+        drawText(canvas, assets.fonts, say(state, "Вся ваша игровая история.", "Your whole gaming history."), kLeft, 246,
+                 60, kText);
+        drawText(canvas, assets.fonts, say(state, "В одном профиле.", "In one profile."), kLeft, 318, 60, kBrand);
+        drawText(canvas, assets.fonts,
+                 say(state, "Бесплатный кросс-платформенный трекер игровой статистики.", "Free cross-platform game tracker."),
+                 kLeft, 386, 28, kMuted);
+        drawText(canvas, assets.fonts,
+                 say(state, "PlayStation, Steam, Xbox, Nintendo и прошитые консоли",
+                     "PlayStation, Steam, Xbox, Nintendo and jailbroken consoles"),
+                 kLeft, 470, 24, kText);
+        drawFooterRule(canvas);
+        drawPageDots(canvas, state);
+        drawHints(canvas, assets, {{kButtonPlus, say(state, "Выйти", "Exit")}, {kButtonA, say(state, "Далее", "Next")}});
+        return;
+    }
+    drawTitle(canvas, assets, say(state, "Три шага — дальше всё само.", "Three steps. The rest runs itself."));
+    struct Step {
+        std::string title;
+        std::string text;
+    };
+    const Step steps[] = {
+        {say(state, "Привяжите консоль", "Link this console"),
+         say(state, "Отсканируйте QR-код телефоном на следующем экране.", "Scan the QR code on the next screen with your phone.")},
+        {say(state, "Войдите на сайт", "Sign in"),
+         say(state, "Через Google, Telegram или Discord.", "With Google, Telegram or Discord.")},
+        {say(state, "Играйте", "Play"),
+         say(state, "Игры и часы появятся в профиле, прошлые годы тоже.", "Games and hours show up in your profile, past years too.")},
+    };
+    int baseline = 318;
+    int number = 1;
+    for (const Step& step : steps) {
+        fillCircle(canvas, kLeft + 22, baseline - 10, 22, kBrand);
+        const std::string digit = std::to_string(number++);
+        drawText(canvas, assets.fonts, digit, kLeft + 22 - textWidth(assets.fonts, digit, 26) / 2, baseline, 26,
+                 kBackground);
+        drawText(canvas, assets.fonts, step.title, kLeft + 68, baseline - 4, 26, kText);
+        drawText(canvas, assets.fonts, step.text, kLeft + 68, baseline + 34, 22, kMuted);
+        baseline += 96;
+    }
+    drawFooterRule(canvas);
+    drawPageDots(canvas, state);
+    drawHints(canvas, assets,
+              {{kButtonB, say(state, "Назад", "Back")}, {kButtonA, say(state, "Привязать Switch", "Link this Switch")}});
+}
+
+}  // namespace
+
+std::string overlayComboGlyphs(const std::string& combo) {
+    // The names Tesla and Ultrahand write in key_combo, and the glyphs
+    // Nintendo's extension font draws for them.
+    static const struct {
+        const char* key;
+        const char* glyph;
+    } kKeys[] = {
+        {"A", "\uE0E0"},     {"B", "\uE0E1"},      {"X", "\uE0E2"},     {"Y", "\uE0E3"},
+        {"L", "\uE0E4"},     {"R", "\uE0E5"},      {"ZL", "\uE0E6"},    {"ZR", "\uE0E7"},
+        {"SL", "\uE0E8"},    {"SR", "\uE0E9"},     {"DUP", "\uE0EB"},   {"DDOWN", "\uE0EC"},
+        {"DLEFT", "\uE0ED"}, {"DRIGHT", "\uE0EE"}, {"PLUS", "\uE0EF"},  {"MINUS", "\uE0F0"},
+        {"LS", "\uE104"},    {"RS", "\uE105"},     {"LSTICK", "\uE104"}, {"RSTICK", "\uE105"},
+    };
+    std::string out;
+    size_t start = 0;
+    while (start <= combo.size()) {
+        size_t end = combo.find('+', start);
+        if (end == std::string::npos) end = combo.size();
+        std::string key = combo.substr(start, end - start);
+        while (!key.empty() && (key.back() == ' ' || key.back() == '\r')) key.pop_back();
+        while (!key.empty() && key.front() == ' ') key.erase(0, 1);
+        for (char& c : key) c = (char)toupper((unsigned char)c);
+        const char* glyph = nullptr;
+        for (const auto& known : kKeys) {
+            if (key == known.key) glyph = known.glyph;
+        }
+        if (glyph == nullptr) return "";
+        if (!out.empty()) out += " + ";
+        out += glyph;
+        start = end + 1;
+    }
+    return out;
+}
+
+void drawScreen(Canvas& canvas, const Assets& assets, const ScreenState& state) {
+    fillRect(canvas, 0, 0, canvas.width, canvas.height, kBackground);
+    drawHeader(canvas, assets, state);
+    switch (state.screen) {
+        case Screen::Welcome:
+            drawWelcome(canvas, assets, state);
+            break;
+        case Screen::Installing:
+            drawMessage(canvas, assets, say(state, "Устанавливаем модуль…", "Installing the module…"), "");
+            break;
+        case Screen::Connecting:
+            drawMessage(canvas, assets, say(state, "Получаем код…", "Getting a code…"), "");
+            break;
+        case Screen::Pairing:
+            drawPairing(canvas, assets, state);
+            break;
+        case Screen::Linked:
+            drawLinked(canvas, assets, state);
+            break;
+        case Screen::ConfirmRemove:
+            drawMessage(canvas, assets, say(state, "Удалить модуль?", "Remove the module?"),
+                        say(state, "Консоль перестанет отправлять игры на gowithme.club. История в профиле останется.",
+                            "The console will stop sending games to gowithme.club. The history on your profile stays."));
+            drawFooterRule(canvas);
+            drawHints(canvas, assets,
+                      {{kButtonB, say(state, "Отмена", "Cancel")}, {kButtonA, say(state, "Удалить модуль", "Remove the module")}});
+            break;
+        case Screen::Removed:
+            drawMessage(canvas, assets, say(state, "Модуль удалён", "Module removed"),
+                        say(state, "Чтобы вернуть его, откройте это приложение снова.",
+                            "Open this app again to bring it back."));
+            drawFooterRule(canvas);
+            drawHints(canvas, assets, {{kButtonPlus, say(state, "Выйти", "Exit")}});
+            break;
+        case Screen::Failed:
+            drawFailed(canvas, assets, state);
+            break;
+    }
+}
+
+}  // namespace app

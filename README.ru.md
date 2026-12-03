@@ -17,8 +17,10 @@
 Sysmodule Atmosphere с открытым кодом: считает игровое время и сессии на
 прошитой Nintendo Switch и отправляет их в ваш профиль на
 [gowithme.club](https://gowithme.club). Nintendo Switch Online не нужен.
+Ставится одним приложением-установщиком, которое само настраивает модуль и
+привязывает консоль по QR-коду.
 
-**Нужно:** Nintendo Switch с Atmosphere, доступ к её SD-карте (картридер или FTP) и бесплатный аккаунт gowithme.club.
+**Нужно:** Nintendo Switch с Atmosphere и меню homebrew, способ положить один файл на SD-карту (картридер или FTP) и бесплатный аккаунт gowithme.club.
 
 ## Возможности
 
@@ -27,24 +29,28 @@ Sysmodule Atmosphere с открытым кодом: считает игрово
 - Статус «сейчас играет» в профиле; при закрытии игры всплывёт, сколько вы играли.
 - Дни без сети догоняются из журнала, когда консоль выйдет в интернет.
 - Стартует вместе с системой и работает в фоне.
+- Уведомление, когда вышла новая версия.
 
 ## Установка
 
-Пошаговая инструкция с картинками — на gowithme.club в **Настройки → Nintendo Switch (CFW)**. Коротко:
+1. Скачайте `gowithme.club.nro` из
+   [последнего релиза](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest)
+   и положите его в папку `switch` на SD-карте.
+2. Откройте меню homebrew («Альбом» или любая игра, запущенная с зажатой R)
+   и запустите **gowithme.club**. Установщик поставит модуль, запустит его без
+   перезагрузки и покажет шестизначный код с QR-кодом.
+3. Отсканируйте QR-код телефоном или введите код на
+   [gowithme.club/switch](https://gowithme.club/switch). Войдите через Google,
+   Telegram или Discord; аккаунт создастся при первом входе.
 
-1. На gowithme.club выпустите токен и скачайте архив (токен в нём уже записан).
-2. Полностью выключите консоль и скопируйте папки `atmosphere` и `config` в
-   корень SD-карты. Выбирайте **«Объединить»**, а не «Заменить».
-3. Загрузитесь в Atmosphere и запустите любую игру примерно на минуту.
-
-Архив есть и на [странице релизов](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest).
-Лог модуля — `config/gowithme.club/log.txt` на SD-карте.
+Конфиг писать не нужно. Для обновления откройте новую версию установщика: он
+заменит модуль на месте. Лог модуля — `config/gowithme.club/log.txt` на SD-карте.
 
 ## Вопросы
 
 **Как считать игровое время на прошитой Switch?**
-Установите этот sysmodule с токеном из gowithme.club. Сессии и часы появятся
-в профиле.
+Откройте этот установщик и привяжите консоль кодом с экрана. Сессии и часы
+появятся в профиле.
 
 **Нужен ли Nintendo Switch Online?**
 Нет. Трекер читает журнал активности консоли и не обращается к сервисам Nintendo.
@@ -59,15 +65,18 @@ Sysmodule Atmosphere с открытым кодом: считает игрово
 Да. Дни без сети отправляются из журнала, когда консоль снова выйдет в интернет.
 
 **Как выключить?**
-В оверлее **Sysmodules** (Ultrahand или Tesla) выключите `gowithme.club`.
+В оверлее, в разделе **Sysmodules** (Ultrahand или Tesla), выключите `gowithme.club`.
+
+**Установилось ли? Работает ли?**
+Откройте установщик снова: он покажет, работает ли модуль и привязана ли
+консоль. В разделе Sysmodules оверлея модуль тоже виден.
 
 **Что он отправляет?**
 Title ID и название игры, время начала и конца сессии, игровое время и ник
 профиля консоли.
 
 **Как удалить?**
-Удалите с SD-карты папки `atmosphere/contents/4200000000505341` и
-`config/gowithme.club`.
+Откройте установщик и выберите **«Удалить модуль»**.
 
 **У меня обычная Switch без прошивки.**
 Обычная Switch подключается на gowithme.club по Friend Code, без homebrew.
@@ -78,7 +87,7 @@ Title ID и название игры, время начала и конца с�
 
 ```bash
 dkp-pacman -S switch-libjson-c switch-curl
-make            # dist/atmosphere/contents/4200000000505341/
+make            # dist/switch/gowithme.club.nro
 ```
 
 Ключи конфига, бюджет памяти и замеры на консоли: [docs/DEVELOPMENT.ru.md](docs/DEVELOPMENT.ru.md).
@@ -89,7 +98,7 @@ make            # dist/atmosphere/contents/4200000000505341/
 | --- | --- | --- |
 | PS5 с джейлбрейком | [ps5-playtime-tracker](https://github.com/gowithme-club/ps5-playtime-tracker) | пейлоад |
 | PS3 с HEN или CFW | [ps3-playtime-tracker](https://github.com/gowithme-club/ps3-playtime-tracker) | VSH-плагин |
-| Switch с Atmosphere | **switch-playtime-tracker** | sysmodule |
+| Switch с Atmosphere | **switch-playtime-tracker** | sysmodule и установщик |
 
 Обычные PS4 и PS5, Steam, Xbox, Nintendo Switch и Discord подключаются на
 [gowithme.club](https://gowithme.club) без установки чего-либо.
@@ -104,7 +113,9 @@ make            # dist/atmosphere/contents/4200000000505341/
 
 [MIT](LICENSE). Каркас sysmodule взят из
 [llsc12/SwitchRPC](https://github.com/llsc12/SwitchRPC) (MIT); чтение игровых
-событий следует [NX Activity Log](https://github.com/tallbl0nde/NX-Activity-Log).
+событий следует [NX Activity Log](https://github.com/tallbl0nde/NX-Activity-Log). В установщике —
+[stb_truetype](https://github.com/nothings/stb) (public domain или MIT) и
+[QR Code generator](https://github.com/nayuki/QR-Code-generator) Project Nayuki (MIT).
 
 Неофициальный homebrew, не связан с Nintendo и не одобрен ею. Nintendo Switch —
 товарный знак Nintendo.

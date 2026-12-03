@@ -4,19 +4,21 @@ Canonical instructions for any agent working in this repository. `CLAUDE.md` onl
 
 ## What this is
 
-One Atmosphere sysmodule for a CFW Nintendo Switch — `gwm-stats-switch/`, Title ID `4200000000505341`, versioned by `VERSION` at the repo root — which reports play activity to a gwm-stats server. `make` lays it out as an SD-card image under `dist/atmosphere/`, dragged onto the card root as-is.
+One Atmosphere sysmodule for a CFW Nintendo Switch — `sysmodule/`, Title ID `4200000000505341`, versioned by `VERSION` at the repo root — which reports play activity to the gowithme.club server, and the installer a person actually runs: `installer/`, a homebrew app (`gowithme.club.nro`) that carries the module in its romfs, puts it in place and starts it through `pm:shell` without a reboot, and links the console by the server's pairing code with a QR code (ingest v1, "Привязка по коду"). `common/` holds what both build (the console id). `make` builds both and leaves `dist/switch/gowithme.club.nro`.
 
-There is no remote-restart module. `gwm-reloader` (`4200000000505342`), which restarted this one over LAN TCP, was deleted because its listener wedged in a `poll` that never returned; it is in git history and described in `docs/DEVELOPMENT.ru.md`.
+The installer draws its screens itself (`installer/source/canvas.cpp`, `screens.cpp`: libnx framebuffer, the system's shared fonts through stb_truetype, nayuki's qrcodegen); those two files touch no libnx, so `make -C installer preview` renders every screen on a workstation. Its texts are listed in the server's DESIGN.md, "Тексты вне сайта".
 
-The server contract is `docs/ingest-api-v1.md` in the gwm-stats repo, with a client-author version at `docs/ingest-api-v1-client.md`. `README.md` (English) and `README.ru.md` are the short public pages for people installing the module — keep them in step with each other and with the site's setup guide; `docs/DEVELOPMENT.ru.md` (Russian) holds the full install, config and reasoning; code comments and commit messages are English.
+There is no remote-restart module. The reloader module (`4200000000505342`), which restarted this one over LAN TCP, was deleted because its listener wedged in a `poll` that never returned; it is in git history and described in `docs/DEVELOPMENT.ru.md`.
+
+The server contract is `docs/ingest-api-v1.md` in the server repo, with a client-author version at `docs/ingest-api-v1-client.md`. `README.md` (English) and `README.ru.md` are the short public pages for people installing the module — keep them in step with each other and with the site's setup guide; `docs/DEVELOPMENT.ru.md` (Russian) holds the full install, config and reasoning; code comments and commit messages are English.
 
 ## Sibling repositories
 
-This module is one client of a server that owns all the domain logic — dedup, sessions, trophies, live status, dashboard. A client only forwards events over the ingest API; anything that changes server behaviour or the contract itself belongs in gwm-stats, not here.
+This module is one client of a server that owns all the domain logic — dedup, sessions, trophies, live status, dashboard. A client only forwards events over the ingest API; anything that changes server behaviour or the contract itself belongs in the server, not here.
 
-- [server](https://github.com/gowithme-club/server) (formerly gwm-stats) — ingest endpoints, web dashboard, public read API.
+- [server](https://github.com/gowithme-club/server) — ingest endpoints, web dashboard, public read API.
 - [ps3-playtime-tracker](https://github.com/gowithme-club/ps3-playtime-tracker) — the PS3 VSH plugin (CFW / PS3HEN), a second client of the same ingest API. Same three flows on a different console, so it is the place to compare how heartbeat, closed sessions and trophies are supposed to behave.
-- [ios-app](https://github.com/gowithme-club/ios-app) (formerly gwm-stats-ios) — SwiftUI app that reads the server's public API; it never writes to ingest.
+- [ios-app](https://github.com/gowithme-club/ios-app) — SwiftUI app that reads the server's public API; it never writes to ingest.
 
 ## Build
 
@@ -32,13 +34,13 @@ The toolchain is not on `PATH`, so builds pass it in:
 DEVKITPRO=/opt/devkitpro DEVKITA64=/opt/devkitpro/devkitA64 PATH="/opt/devkitpro/tools/bin:$PATH" make
 ```
 
-Builds used to run in a `devkitpro/devkita64` container. If `build/` still holds dependency files from that era they name `/src/...` paths and make fails with "No rule to make target"; `rm -rf gwm-stats-switch/build dist` clears it.
+Builds used to run in a `devkitpro/devkita64` container. If `build/` still holds dependency files from that era they name `/src/...` paths and make fails with "No rule to make target"; `rm -rf sysmodule/build installer/build dist` clears it.
 
-There is no CI and no container recipe in the repo — that was deliberate, do not add one back without being asked. `make` from the repo root builds the module and lays out `dist/atmosphere/`, which is dragged onto the SD card root as-is. `make -C gwm-stats-switch` builds without the dist step.
+There is no CI and no container recipe in the repo — that was deliberate, do not add one back without being asked. `make` from the repo root builds the module, then the installer that carries it, and leaves `dist/switch/gowithme.club.nro`, which is dragged onto the SD card root as-is. `make -C sysmodule` builds the module alone.
 
 `dist/` and `build/` are gitignored; the binaries in the working tree are build output, not sources.
 
-**Version bumps touch two files.** `check-version` runs before anything else and fails the build unless `VERSION` matches `"version"` in `gwm-stats-switch/toolbox.json`. The Makefile generates `build/version.hpp` from `VERSION`; that string is the first line of the log and the `User-Agent` of every request as `switch-plugin/<version>`, the bare `X-Client-Version` (the server shows it next to the device on its status page, which already names the platform), and the label next to the module in the Sysmodules UI. Bump it whenever on-console behaviour changes — a test run that cannot name the build it ran proves nothing.
+**Version bumps touch two files.** `check-version` runs before anything else and fails the build unless `VERSION` matches `"version"` in `sysmodule/toolbox.json`. The Makefile generates `build/version.hpp` from `VERSION`; that string is the first line of the log and the `User-Agent` of every request as `switch-plugin/<version>`, the bare `X-Client-Version` (the server shows it next to the device on its status page, which already names the platform), and the label next to the module in the Sysmodules UI. Bump it whenever on-console behaviour changes — a test run that cannot name the build it ran proves nothing.
 
 ## Testing
 
@@ -51,7 +53,7 @@ curl -s ftp://192.168.1.37:5000/config/gowithme.club/log.txt | tail -40
 ```
 
 ```bash
-curl -T gwm-stats-switch/gwm-stats-switch.nsp ftp://192.168.1.37:5000/atmosphere/contents/4200000000505341/exefs.nsp
+curl -T sysmodule/sysmodule.nsp ftp://192.168.1.37:5000/atmosphere/contents/4200000000505341/exefs.nsp
 ```
 
 Restarting the module afterwards is a manual step by the user in the Sysmodules UI — there is no remote restart. Ask for it and wait; do not assume a new build is running until its version appears in the log's first line.
@@ -65,7 +67,7 @@ A sysmodule's heap is reserved for the life of the console and comes out of the 
 Consequences that will look like premature optimization if you do not know why:
 
 - `INNER_HEAP_SIZE` is `0x50000`, and the working range is now bounded from both ends by measurement. `0x20000` was too small — the psc thread could not get its stack. `0x80000` is too large — the album opens, but Ni No Kuni's in-game browser freezes the console with the game's music still playing, which is what an applet does when refused its memory. At `0x50000` both open. It is a `static` array: every byte is reserved for the life of the console whether it is used or not, so there is no such thing as a "temporary" allocation here. The reservation is what costs, not the peak.
-- No TLS. `http://` only; `caBundle` in old configs is ignored. Rejected in `config.cpp` at load time (not in the transport) so a bad URL fails once, loudly, instead of on every POST. `ingestUrl` itself is optional since 1.2.0: it defaults to `GWM_DEFAULT_INGEST_URL` (`http://gowithme.club`) and stays only as an override for a server run at home. `account` and `heartbeatSeconds` were removed the same way — the fallback profile name is always `switch`, the interval is `GWM_HEARTBEAT_SECONDS`; a person supplies a token and nothing else.
+- No TLS. `http://` only; `caBundle` in old configs is ignored. Rejected in `config.cpp` at load time (not in the transport) so a bad URL fails once, loudly, instead of on every POST. `ingestUrl` itself is optional since 1.2.0: it defaults to `DEFAULT_INGEST_URL` (`http://gowithme.club`) and stays only as an override for a server run at home. `account` and `heartbeatSeconds` were removed the same way — the fallback profile name is always `switch`, the interval is `HEARTBEAT_SECONDS`; a person supplies a token and nothing else.
 - `acc` and `pdm:qry` are opened and closed around each lookup (`openUserServices`/`closeUserServices`) rather than held from boot.
 
 Treat any change that grows the heap or held service sessions as a change that can crash unrelated games, and say so in the commit message. But read the next section first: cutting memory here has already cost more than it saved, twice.
@@ -94,7 +96,7 @@ Three more facts about this socket layer:
 
 curl's own buffers are set explicitly (`CURLOPT_UPLOAD_BUFFERSIZE` 16 KB, its floor, and `CURLOPT_BUFFERSIZE` 4 KB). Left alone it wants 64 KB and 16 KB in single contiguous pieces, and after a journal scan the heap is too fragmented to give it that — `curl_easy_perform` returned `CURLE_OUT_OF_MEMORY` with 93 KB free in eight pieces.
 
-The play-sessions body is written straight into one pre-sized string, and the sessions are freed before curl runs (`buildPlaySessionsBody` in `ingest.cpp`). A json-c tree costs a hash table per object; for two long sessions (up to 128 events each) the tree plus its printbuf left 26 KB for curl, and SMG2 sessions failed with `CURLE_OUT_OF_MEMORY` on every attempt, reboot included (2026-09-23 → 1.2.1). If a pair still fails, `main.cpp` retries one session at a time.
+The play-sessions body is written straight into one pre-sized string, and the sessions are freed before curl runs (`buildPlaySessionsBody` in `ingest.cpp`). A json-c tree costs a hash table per object; for two long sessions (up to 128 events each) the tree plus its printbuf left 26 KB for curl, and SMG2 sessions failed with `CURLE_OUT_OF_MEMORY` on every attempt, reboot included (2026-09-23 → 1.2.1). A batch holds up to eight sessions but never more events than two of the longest (`MAX_BATCH_EVENTS` in `play_journal.cpp`). Sixteen short sessions failed with `CURLE_OUT_OF_MEMORY` on a real journal (33 KB free in 19 pieces after the scan), so a batch that does not go is halved and the size that went is kept for the run.
 
 `sdmc:/config/gowithme.club/probe.txt` arms a one-shot transport probe (`probe.cpp`) that measures connect, send, recv and poll separately, on its own thread. It deletes the marker before running, so a wedged probe cannot arm itself again. Never run it on the main thread: an earlier version did, wedged before psc registration, and the module could not be switched off from Sysmodules at all — the console had to be rebooted.
 
@@ -134,9 +136,9 @@ A journal entry keeps the user clock it was written under, and a person moves th
 
 ## Releases
 
-A release is what a person starting from nothing actually installs, so its notes carry the whole installation — hardware required, which folder goes where, what the folder-merge prompt means, the config file, how to check it worked — not a changelog fragment. The «Установка с нуля» section of `docs/DEVELOPMENT.ru.md` and the release notes say the same thing in the same order; when one changes, so does the other.
+A release is what a person starting from nothing actually installs, so its notes carry the whole installation — hardware required, where the file goes, how to open it, how to link the console, how to check it worked — not a changelog fragment. The «Установка с нуля» section of `docs/DEVELOPMENT.ru.md` and the release notes say the same thing in the same order; when one changes, so does the other.
 
-Build clean from the tag, zip `dist/` as `gowithme-club-switch-<version>.zip` so the archive opens onto `atmosphere/` alone (the site's `/download/switch-cfw` serves whichever `.zip` the latest release carries, and the site adds `config/gowithme.club/config.json` with the person's token when the archive is downloaded together with issuing one). The archive carries no README: the site's wizard is the install guide, in the language the person reads the site in (owner decision, 2026-11-28). Publish the SHA-256 of `exefs.nsp` next to it, and name in the notes which build was actually run on a console.
+Build clean from the tag and attach `dist/switch/gowithme.club.nro` as `gowithme.club.nro` — one file, the same name every release, so it replaces itself on the card (the site's `/download/switch-cfw` serves whichever `.nro` the latest release carries). The module's tag is the server's idea of the latest version, which the module announces with a toast. Publish the SHA-256 of the `.nro` and of the `exefs.nsp` inside it, and name in the notes which build was actually run on a console.
 
 ## Origin
 
@@ -148,6 +150,6 @@ Commit straight to `main` — no feature branches in this repo.
 
 ## Brand
 
-The product is **gowithme.club**: lowercase, never shortened to "gowithme"; `GWM` names only the friends' group. The descriptor, the slogan and how to write them live in the server repository, in [`src/public/brand.js`](https://github.com/gowithme-club/server/blob/main/src/public/brand.js) and [DESIGN.md, "Голос"](https://github.com/gowithme-club/server/blob/main/DESIGN.md#голос), with [the list of every text shown outside the site](https://github.com/gowithme-club/server/blob/main/DESIGN.md#тексты-вне-сайта). Reuse that wording rather than writing a variant; when a text listed there changes here, update the list.
+The product is **gowithme.club**: lowercase, never shortened to "gowithme". The descriptor, the slogan and how to write them live in the server repository, in [`src/public/brand.js`](https://github.com/gowithme-club/server/blob/main/src/public/brand.js) and [DESIGN.md, "Голос"](https://github.com/gowithme-club/server/blob/main/DESIGN.md#голос), with [the list of every text shown outside the site](https://github.com/gowithme-club/server/blob/main/DESIGN.md#тексты-вне-сайта). Reuse that wording rather than writing a variant; when a text listed there changes here, update the list.
 
-On the console the module is `gowithme.club` too: Sysmodules shows the name from `gwm-stats-switch/toolbox.json`. The title id and the `gwm-stats-switch` build name stay.
+On the console both are `gowithme.club` too: Sysmodules shows the module's name from `sysmodule/toolbox.json`, the homebrew menu the installer's from `installer/Makefile`. The title id stays.

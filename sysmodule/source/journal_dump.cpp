@@ -9,8 +9,8 @@
 #include "paths.hpp"
 #include "utilities.hpp"
 
-static const char* DUMP_MARKER_PATH = GWM_CONFIG_DIR "/dump-journal.txt";
-static const char* DUMP_PATH = GWM_CONFIG_DIR "/journal.tsv";
+static const char* DUMP_MARKER_PATH = CONFIG_DIR "/dump-journal.txt";
+static const char* DUMP_PATH = CONFIG_DIR "/journal.tsv";
 
 #define DUMP_READ_WINDOW 32
 

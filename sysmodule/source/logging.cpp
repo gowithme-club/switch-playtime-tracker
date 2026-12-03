@@ -9,16 +9,16 @@
 
 #include "paths.hpp"
 
-static const char* LOG_FILE_PATH = GWM_CONFIG_DIR "/log.txt";
+static const char* LOG_FILE_PATH = CONFIG_DIR "/log.txt";
 
 void initLog() {
     // The folder arrives with the archive, but a card upgraded from an older
     // build only has the legacy one — and a log that cannot be opened is the
     // one thing this module must not fail silently on.
-    mkdir(GWM_CONFIG_DIR, 0777);
+    mkdir(CONFIG_DIR, 0777);
     FILE* f = fopen(LOG_FILE_PATH, "w");
     if (f) {
-        fprintf(f, "--- gwm-stats-switch sysmodule started ---\n");
+        fprintf(f, "--- gowithme.club module started ---\n");
         fclose(f);
     }
 }

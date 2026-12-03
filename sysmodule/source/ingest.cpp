@@ -60,6 +60,39 @@ void ingestSetSystem(const char* firmware, const char* cfw, int emummc) {
     g_emummc = emummc;
 }
 
+static char g_consoleId[33];
+static char g_latestVersion[16];
+static int g_journalBehind = -1;
+static char g_journalThrough[32];
+
+void ingestSetJournal(int behind, const std::string& through) {
+    g_journalBehind = behind;
+    snprintf(g_journalThrough, sizeof(g_journalThrough), "%s", behind == 1 ? through.c_str() : "");
+}
+
+const char* ingestLatestVersion() { return g_latestVersion; }
+
+// The newest release the server knows of (`latestVersion`, "1.2.0"), kept
+// until a heartbeat says otherwise; anything not shaped like a version is
+// ignored.
+static void readLatestVersion(const std::string& response) {
+    json_object* parsed = json_tokener_parse(response.c_str());
+    if (parsed == NULL) return;
+    json_object* latest = NULL;
+    if (json_object_object_get_ex(parsed, "latestVersion", &latest) && json_object_is_type(latest, json_type_string)) {
+        unsigned major, minor, micro;
+        const char* text = json_object_get_string(latest);
+        if (sscanf(text, "%u.%u.%u", &major, &minor, &micro) == 3) {
+            snprintf(g_latestVersion, sizeof(g_latestVersion), "%u.%u.%u", major, minor, micro);
+        }
+    }
+    json_object_put(parsed);
+}
+
+void ingestSetConsoleId(const char* consoleId) {
+    snprintf(g_consoleId, sizeof(g_consoleId), "%s", consoleId ? consoleId : "");
+}
+
 bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 startedAtSec, const std::string& account,
                      std::string* watermarkOut, std::string* titleNameOut) {
     char sentAt[32];
@@ -69,6 +102,17 @@ bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 starte
     json_object_object_add(root, "sentAt", json_object_new_string(sentAt));
     if (g_deviceName[0] != '\0') {
         json_object_object_add(root, "deviceName", json_object_new_string(g_deviceName));
+    }
+    if (g_consoleId[0] != '\0') {
+        json_object_object_add(root, "consoleId", json_object_new_string(g_consoleId));
+    }
+    if (g_journalBehind >= 0) {
+        json_object* journal = json_object_new_object();
+        json_object_object_add(journal, "behind", json_object_new_boolean(g_journalBehind));
+        if (g_journalThrough[0] != '\0') {
+            json_object_object_add(journal, "through", json_object_new_string(g_journalThrough));
+        }
+        json_object_object_add(root, "journal", journal);
     }
     if (g_firmware[0] != '\0' || g_cfw[0] != '\0' || g_emummc >= 0) {
         json_object* system = json_object_new_object();
@@ -113,9 +157,10 @@ bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 starte
     if (!ok) return false;
 
     // The response is the only back-channel the server has: it carries the
-    // sessions watermark that will drive the play-record upload, and the name
-    // it resolved for what we said we were running.
+    // sessions watermark that will drive the play-record upload, the name it
+    // resolved for what we said we were running, and the newest release.
     readWatermark(response, watermarkOut);
+    readLatestVersion(response);
 
     if (titleNameOut != NULL) {
         titleNameOut->clear();

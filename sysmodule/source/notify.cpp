@@ -45,8 +45,8 @@ void notifyUltrahand(const IngestConfig& cfg, const char* text) {
     const unsigned long long id = (unsigned long long)armGetSystemTick();
     char tmp[160];
     char path[160];
-    snprintf(tmp, sizeof(tmp), "%s/gwmstats-%llu.notify.tmp", NOTIFY_DIR, id);
-    snprintf(path, sizeof(path), "%s/gwmstats-%llu.notify", NOTIFY_DIR, id);
+    snprintf(tmp, sizeof(tmp), "%s/gowithme-%llu.notify.tmp", NOTIFY_DIR, id);
+    snprintf(path, sizeof(path), "%s/gowithme-%llu.notify", NOTIFY_DIR, id);
 
     // Logged whatever happens next: the overlay consumes the file within a
     // second and may delete it unread if its API notifications are off, so

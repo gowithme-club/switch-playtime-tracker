@@ -1,5 +1,5 @@
-// gwm-stats-switch — Nintendo Switch sysmodule that reports play activity to a
-// gwm-stats server over the ingest API (docs/ingest-api-v1.md).
+// gowithme.club for Nintendo Switch: the sysmodule that reports play activity
+// to the gowithme.club server over the ingest API (docs/ingest-api-v1.md).
 //
 // Derived from llsc12/SwitchRPC (MIT), which supplied the sysmodule skeleton:
 // the npdm permissions, heap sizing, socket configuration, psc sleep/wake
@@ -21,14 +21,70 @@
 #include <vector>
 
 #include "config.hpp"
+#include "console_id.hpp"
 #include "ingest.hpp"
 #include "logging.hpp"
 #include "notify.hpp"
 #include "play_journal.hpp"
 #include "journal_dump.hpp"
 #include "probe.hpp"
+#include "shared_files.hpp"
 #include "utilities.hpp"
 #include "version.hpp"
+
+// The console's language, for the one toast that is not a game's name.
+static bool g_russian = false;
+
+// How far the journal upload has come, for the installer's screen
+// (shared_files.hpp), through a temporary file so it never reads half of one.
+static void writeHistoryProgress(bool behind, const std::string& through) {
+    s32 position = 0, total = 0;
+    playJournalProgress(&position, &total);
+    if (!behind) position = total;
+    FILE* file = fopen(HISTORY_FILE ".tmp", "w");
+    if (file == NULL) return;
+    fprintf(file, "{\"behind\":%s,\"through\":\"%.31s\",\"position\":%d,\"total\":%d}\n",
+            behind ? "true" : "false", through.c_str(), (int)position, (int)total);
+    fclose(file);
+    remove(HISTORY_FILE);
+    rename(HISTORY_FILE ".tmp", HISTORY_FILE);
+}
+
+// Whether the installer is open now: its counter moved since the last look.
+static bool installerWatching() {
+    static char lastSeen[32] = "";
+    char counter[32] = "";
+    FILE* file = fopen(INSTALLER_OPEN_FILE, "r");
+    if (file == NULL) return false;
+    const bool read = fgets(counter, sizeof(counter), file) != NULL;
+    fclose(file);
+    if (!read || strcmp(counter, lastSeen) == 0) return false;
+    snprintf(lastSeen, sizeof(lastSeen), "%s", counter);
+    return true;
+}
+
+static bool versionNewer(const char* candidate, const char* current) {
+    unsigned a[3] = {0, 0, 0}, b[3] = {0, 0, 0};
+    if (sscanf(candidate, "%u.%u.%u", &a[0], &a[1], &a[2]) != 3) return false;
+    sscanf(current, "%u.%u.%u", &b[0], &b[1], &b[2]);
+    for (int i = 0; i < 3; i++) {
+        if (a[i] != b[i]) return a[i] > b[i];
+    }
+    return false;
+}
+
+// Once a run, when the server names a newer release than this one: a new
+// installer is how the module is updated, and only its owner can fetch it.
+static void announceUpdate(const IngestConfig& cfg) {
+    static bool announced = false;
+    const char* latest = ingestLatestVersion();
+    if (announced || latest[0] == '\0' || !versionNewer(latest, MODULE_VERSION)) return;
+    announced = true;
+    writeToLog("[Update] %s is out; this is %s.", latest, MODULE_VERSION);
+    char text[64];
+    snprintf(text, sizeof(text), g_russian ? "Вышла gowithme.club %s" : "gowithme.club %s is out", latest);
+    notifyUltrahand(cfg, text);
+}
 
 // Every byte here is reserved for the life of the console — it is a static
 // array, not a high-water mark — and it comes out of the pool the system also
@@ -89,6 +145,14 @@ void __appInit(void) {
     // "21.2.0|AMS 1.10.1|E" only to the HOME menu: every other program, this
     // one included, reads the plain system version, so the rest comes from
     // spl below.
+    if (R_SUCCEEDED(setInitialize())) {
+        u64 language = 0;
+        if (R_SUCCEEDED(setGetSystemLanguage(&language))) {
+            g_russian = strncmp(reinterpret_cast<const char*>(&language), "ru", 2) == 0;
+        }
+        setExit();
+    }
+
     char firmware[0x19] = "";
     rc = setsysInitialize();
     if (R_SUCCEEDED(rc)) {
@@ -123,6 +187,8 @@ void __appInit(void) {
                      (unsigned)((value >> 48) & 0xff), (unsigned)((value >> 40) & 0xff));
         }
         if (R_SUCCEEDED(splGetConfig((SplConfigItem)65007, &value))) emummc = value != 0;
+        char consoleId[33];
+        if (readConsoleId(consoleId)) ingestSetConsoleId(consoleId);
         splExit();
     }
     ingestSetSystem(firmware, cfw, emummc);
@@ -241,6 +307,15 @@ void __appExit(void) {
 // journal scan every cycle, short enough that a server-side fix takes effect
 // the same evening without touching the console.
 #define BACKFILL_PAUSE_SEC 600
+// How long one pass may spend draining the journal while it is behind. Each
+// batch is a full pdm scan plus a POST, under a second on a journal of 35 000
+// entries, so a console linked for the first time with years of history used
+// to take hours at three batches a minute; half of every minute brings it to
+// tens of minutes. While a game runs the pass stays short: the loop is also
+// what notices the game, and a scan competes with it for the system core. A
+// console that is caught up spends one scan and stops.
+#define JOURNAL_DRAIN_SEC 30
+#define JOURNAL_DRAIN_PLAYING_SEC 3
 
 int main(int argc, char* argv[]) {
     (void)argc;
@@ -249,7 +324,7 @@ int main(int argc, char* argv[]) {
     // The heap size identifies the build in the log: this module is tuned
     // against a limit that is only visible on the console, and a test run that
     // cannot name the build it ran proves nothing.
-    writeToLog("[Init] %s started (heap %u KB).", GWM_STATS_SWITCH_CLIENT,
+    writeToLog("[Init] %s started (heap %u KB).", MODULE_CLIENT,
                (unsigned)(INNER_HEAP_SIZE / 1024));
     // What the socket driver's transfer memory left behind. This is the budget
     // everything else in the module has to fit in.
@@ -452,7 +527,7 @@ int main(int argc, char* argv[]) {
             }
 
             const u64 nowRaw = getRawNowSec();
-            const bool due = nowRaw - lastHeartbeatRaw >= (u64)GWM_HEARTBEAT_SECONDS;
+            const bool due = nowRaw - lastHeartbeatRaw >= (u64)HEARTBEAT_SECONDS;
 
             if (forceHeartbeat || due) {
                 u64 startedAt = 0;
@@ -479,6 +554,7 @@ int main(int argc, char* argv[]) {
                                     &serverTitleName)) {
                     writeTrace("heartbeat: accepted");
                     lastHeartbeatRaw = nowRaw;
+                    announceUpdate(cfg);
 
                     // Once per launch, after the owner is known and the first
                     // heartbeat landed. Not on wake or config reload — those
@@ -486,18 +562,19 @@ int main(int argc, char* argv[]) {
                     // drown the ones that mean something.
                     // The name is the server's: this console cannot read its
                     // own NACP, and the server resolves the id through titledb
-                    // on every heartbeat. Our own NACP read is second, the bare
-                    // id last.
+                    // on every heartbeat. Our own NACP read is second. A title
+                    // neither can name gets no toast: a bare id tells the
+                    // person nothing, and the server names every game it
+                    // counts — what it leaves nameless, such as the homebrew
+                    // menu installed as a title, it does not count either.
                     if (sessionJustNamed && report) {
-                        char text[128];
+                        char text[128] = "";
                         if (!serverTitleName.empty()) {
                             snprintf(text, sizeof(text), "Играет: %.60s", serverTitleName.c_str());
                         } else if (lastInfo.title_name[0] != '\0') {
                             snprintf(text, sizeof(text), "Играет: %.60s", lastInfo.title_name);
-                        } else {
-                            snprintf(text, sizeof(text), "Играет: %016llX", (unsigned long long)lastInfo.tid);
                         }
-                        notifyUltrahand(cfg, text);
+                        if (text[0] != '\0') notifyUltrahand(cfg, text);
                     }
 
                     // PDM is the durable offline buffer. Upload a few oldest
@@ -516,15 +593,26 @@ int main(int argc, char* argv[]) {
                     } else {
                         bool madeProgress = false;
                         IngestBatchResult drained;  // summed over the batches below
-                        // Two sessions per POST, one when two did not go: a
-                        // long session is up to 128 events, and a pair of them
-                        // can be more than the heap has left for curl.
-                        size_t batchSize = 2;
-                        for (int batch = 0; batch < 3; batch++) {
+                        // As many sessions per POST as last went through, up
+                        // to eight, within the events two of the longest would
+                        // bring (MAX_BATCH_EVENTS in play_journal.cpp). What
+                        // fails is curl finding room for its buffers after a
+                        // scan has cut the heap into pieces: sixteen short
+                        // sessions did that on a real journal, two long ones
+                        // never did. A batch that does not go is halved, and
+                        // the size that went is kept for the module's run.
+                        static size_t s_batchSize = 8;
+                        size_t& batchSize = s_batchSize;
+                        const bool brief = report && !installerWatching();
+                        const u64 drainUntilRaw =
+                            getRawNowSec() + (brief ? JOURNAL_DRAIN_PLAYING_SEC : JOURNAL_DRAIN_SEC);
+                        bool caughtUp = false;
+                        while (getRawNowSec() < drainUntilRaw) {
                             std::vector<PlayJournalSession> pending;
                             writeTrace("journal: collectPendingPlaySessions (full pdm scan)");
                             if (!collectPendingPlaySessions(cfg, watermark, batchSize, &pending) || pending.empty()) {
                                 madeProgress = true;  // nothing owed, not stuck
+                                caughtUp = true;
                                 break;
                             }
 
@@ -538,9 +626,9 @@ int main(int argc, char* argv[]) {
                             const size_t sent = pending.size();
                             if (!ingestPlaySessions(cfg, &pending, &watermark, &batchResult)) {
                                 if (sent <= 1) break;
-                                writeToLog("[Journal] A batch of %u session(s) did not go; retrying one at a time.",
-                                           (unsigned)sent);
-                                batchSize = 1;
+                                batchSize = sent / 2;
+                                writeToLog("[Journal] A batch of %u session(s) did not go; retrying %u at a time.",
+                                           (unsigned)sent, (unsigned)batchSize);
                                 continue;
                             }
                             drained.accepted += batchResult.accepted;
@@ -552,6 +640,15 @@ int main(int argc, char* argv[]) {
                             }
                             if (watermark == previousWatermark) break;
                             madeProgress = true;
+                            writeHistoryProgress(true, watermark);
+                        }
+                        // What the next heartbeat tells the server, so the site
+                        // can say the history is still arriving.
+                        if (caughtUp) {
+                            ingestSetJournal(0, watermark);
+                            writeHistoryProgress(false, watermark);
+                        } else if (madeProgress) {
+                            ingestSetJournal(1, watermark);
                         }
 
                         // A few sessions get a toast each, named and timed by
@@ -608,8 +705,8 @@ int main(int argc, char* argv[]) {
                     // Retry sooner than the full interval — a failed heartbeat
                     // usually means the NAS or the wifi blinked.
                     const u64 retryDelay = 30;
-                    lastHeartbeatRaw = (u64)GWM_HEARTBEAT_SECONDS > retryDelay
-                                           ? nowRaw + retryDelay - (u64)GWM_HEARTBEAT_SECONDS
+                    lastHeartbeatRaw = (u64)HEARTBEAT_SECONDS > retryDelay
+                                           ? nowRaw + retryDelay - (u64)HEARTBEAT_SECONDS
                                            : nowRaw;
                 }
             }
