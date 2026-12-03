@@ -35,6 +35,10 @@ void ingestSetDeviceName(const char* name);
 /// at start-up; an empty string or a negative `emummc` leaves that field out.
 void ingestSetSystem(const char* firmware, const char* cfw, int emummc);
 
+/// The pack the SD card was set up with ("Kefir 938", "4IFIR", "UltraNX"),
+/// sent in `system` beside the rest; empty for plain Atmosphère.
+void ingestSetPack(const char* pack);
+
 /// The console's anonymous identifier (`readConsoleId` in common/), sent as
 /// `consoleId` with every heartbeat so the server can recognise this console
 /// when it is linked again. Set once at start-up; nothing is sent while empty.

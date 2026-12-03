@@ -59,6 +59,12 @@ struct ScreenState {
     bool historyBehind = false;
     std::string historyThrough;   ///< ISO; the date the upload has reached
     float historyFraction = 0;    ///< of the journal's entries settled, 0–1
+    int historySessions = 0;      ///< sent in this upload so far
+    int historyGames = 0;         ///< told apart in this upload so far
+    int historySeconds = 0;       ///< the play time this upload has brought
+    /// A steady clock in milliseconds, for the light that runs along the
+    /// progress bar while the upload goes on.
+    uint32_t clockMs = 0;
 
     Failure failure = Failure::None;
     std::string failureDetail;  ///< a result code or HTTP status, for support

@@ -3,6 +3,7 @@
 #include <ctype.h>
 #include <stdio.h>
 
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -150,6 +151,60 @@ std::string formatDate(const ScreenState& state, const std::string& iso) {
 
 // The journal upload the module is doing in the background: a bar while the
 // history is still arriving, one line once it is all there.
+const char* ruPlural(int n, const char* one, const char* few, const char* many) {
+    const int tens = n % 100, units = n % 10;
+    if (units == 1 && tens != 11) return one;
+    if (units >= 2 && units <= 4 && (tens < 12 || tens > 14)) return few;
+    return many;
+}
+
+// 1 037 in Russian, 1,037 in English.
+std::string grouped(const ScreenState& state, int n) {
+    std::string digits = std::to_string(n), out;
+    for (size_t i = 0; i < digits.size(); i++) {
+        if (i > 0 && (digits.size() - i) % 3 == 0) out += state.lang == Lang::Ru ? " " : ",";
+        out += digits[i];
+    }
+    return out;
+}
+
+// Hours from one on, minutes below: "275 ч", "45 мин".
+std::string playTime(const ScreenState& state, int seconds) {
+    if (seconds >= 3600) return grouped(state, seconds / 3600) + say(state, " ч", " h");
+    return std::to_string(seconds / 60) + say(state, " мин", " min");
+}
+
+std::string historyCounts(const ScreenState& state) {
+    const int games = state.historyGames, sessions = state.historySessions;
+    std::string counts;
+    if (state.lang == Lang::Ru) {
+        counts = grouped(state, games) + " " + ruPlural(games, "игра", "игры", "игр") + "  ·  " +
+                 grouped(state, sessions) + " " + ruPlural(sessions, "сессия", "сессии", "сессий");
+    } else {
+        counts = grouped(state, games) + (games == 1 ? " game" : " games") + "  ·  " + grouped(state, sessions) +
+                 (sessions == 1 ? " session" : " sessions");
+    }
+    if (state.historySeconds > 0) counts += "  ·  " + playTime(state, state.historySeconds);
+    return counts;
+}
+
+// A soft light that runs along the filled part of the bar, once every
+// 1.6 seconds: the upload is alive even while the date stands still. It stays
+// inside the bar's straight run, clear of the rounded ends.
+void drawShimmer(Canvas& canvas, int x, int y, int width, int height, uint32_t clockMs) {
+    const int from = x + height / 2, to = x + width - height / 2;
+    const int band = 180;
+    if (to - from < band / 3) return;
+    const int travel = (to - from) + band;
+    const int centre = from - band / 2 + (int)((clockMs % 1600) * (uint32_t)travel / 1600);
+    for (int column = centre - band / 2; column < centre + band / 2; column++) {
+        if (column < from || column >= to) continue;
+        const float distance = (float)(column - centre) / (band / 2.0f);
+        const float light = 1.0f - distance * distance;
+        if (light > 0) blendRect(canvas, column, y, 1, height, rgb(0xffffff), (int)(light * light * 150));
+    }
+}
+
 void drawHistory(Canvas& canvas, const Assets& assets, const ScreenState& state, int baseline) {
     if (!state.historyKnown) {
         if (state.justPaired) {
@@ -178,7 +233,23 @@ void drawHistory(Canvas& canvas, const Assets& assets, const ScreenState& state,
     fillRoundRect(canvas, kLeft, barY, barWidth, 8, 4, rgb(0x2b2e31));
     float fraction = state.historyFraction < 0 ? 0 : state.historyFraction > 1 ? 1 : state.historyFraction;
     const int filled = (int)(barWidth * fraction);
-    if (filled >= 8) fillRoundRect(canvas, kLeft, barY, filled, 8, 4, kBrand);
+    if (filled >= 8) {
+        fillRoundRect(canvas, kLeft, barY, filled, 8, 4, kBrand);
+        drawShimmer(canvas, kLeft, barY, filled, 8, state.clockMs);
+    }
+    if (state.historySessions > 0) {
+        drawText(canvas, assets.fonts, historyCounts(state), kLeft, barY + 42, 22, kMuted);
+    }
+}
+
+// While the history is on its way the app need not stay open: the module
+// carries on by itself.
+void drawCloseHint(Canvas& canvas, const Assets& assets, const ScreenState& state, int baseline) {
+    if (!state.moduleRunning || !(state.historyBehind || (state.justPaired && !state.historyKnown))) return;
+    drawText(canvas, assets.fonts,
+             say(state, "Приложение можно закрыть: sysmodule загрузит историю сам.",
+                 "You can close this app: the sysmodule loads the history on its own."),
+             kLeft, baseline, 22, kMuted);
 }
 
 // Where to check the module without this app: the overlay's Sysmodules,
@@ -198,18 +269,20 @@ void drawLinked(Canvas& canvas, const Assets& assets, const ScreenState& state) 
     if (!state.moduleRunning) {
         lead = say(state, "Модуль не запущен: откройте это приложение ещё раз, и оно его запустит.",
                    "The module isn't running: open this app again and it will start it.");
-    } else if (state.justPaired) {
-        lead = say(state, "Готово. Приложение можно закрыть: история загрузится в фоне.",
-                   "Done. You can close this app: the history loads in the background.");
     } else {
-        lead = say(state, "Модуль работает в фоне: игры и часы приходят в ваш профиль на gowithme.club.",
+        lead = say(state, "Модуль работает в фоне: игры и часы приходят в ваш профиль на gowithme.club",
                    "The module runs in the background: games and hours go to your gowithme.club profile.");
     }
     drawParagraph(canvas, assets.fonts, lead, kLeft, kLeadBaseline, kRight - kLeft, 26, 36,
                   state.moduleRunning ? kMuted : kDanger);
     drawHistory(canvas, assets, state, 390);
+    drawCloseHint(canvas, assets, state, 534);
     drawOverlayHint(canvas, assets, state, 572);
     drawFooterRule(canvas);
+    if (state.historyBehind) {
+        drawHints(canvas, assets, {{kButtonA, say(state, "Готово", "Done")}});
+        return;
+    }
     drawHints(canvas, assets,
               {{kButtonY, say(state, "Привязать заново", "Link again")},
                {kButtonX, say(state, "Удалить модуль", "Remove the module")},
@@ -236,7 +309,7 @@ void drawFailed(Canvas& canvas, const Assets& assets, const ScreenState& state) 
             break;
         default:
             title = say(state, "Нет связи с gowithme.club", "Can't reach gowithme.club");
-            lead = say(state, "Проверьте подключение консоли к интернету. Если обновления заблокированы через DNS, разрешите gowithme.club.",
+            lead = say(state, "Проверьте подключение консоли к интернету. Если обновления заблокированы через DNS, разрешите gowithme.club",
                        "Check the console's internet connection. If you block updates through DNS, let gowithme.club through.");
             break;
     }

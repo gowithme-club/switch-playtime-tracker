@@ -14,9 +14,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include <switch.h>
+#include <sys/stat.h>
 #include <time.h>
 #include <curl/curl.h>
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -37,17 +39,63 @@ static bool g_russian = false;
 
 // How far the journal upload has come, for the installer's screen
 // (shared_files.hpp), through a temporary file so it never reads half of one.
+// The games and sessions it counts are this upload's: from the first batch
+// after the module last caught up.
+static unsigned g_historySessions = 0;
+static unsigned g_historySeconds = 0;
+static std::vector<u64> g_historyGames;
+
+// `seconds`: the time the server stored from the batch (its rows summed).
+static void countHistory(const std::vector<u64>& sentTitles, int seconds) {
+    if (seconds > 0) g_historySeconds += (unsigned)seconds;
+    for (u64 titleId : sentTitles) {
+        g_historySessions++;
+        if (std::find(g_historyGames.begin(), g_historyGames.end(), titleId) == g_historyGames.end())
+            g_historyGames.push_back(titleId);
+    }
+}
+
 static void writeHistoryProgress(bool behind, const std::string& through) {
     s32 position = 0, total = 0;
     playJournalProgress(&position, &total);
     if (!behind) position = total;
     FILE* file = fopen(HISTORY_FILE ".tmp", "w");
     if (file == NULL) return;
-    fprintf(file, "{\"behind\":%s,\"through\":\"%.31s\",\"position\":%d,\"total\":%d}\n",
-            behind ? "true" : "false", through.c_str(), (int)position, (int)total);
+    fprintf(file, "{\"behind\":%s,\"through\":\"%.31s\",\"position\":%d,\"total\":%d,\"sessions\":%u,\"games\":%u,\"seconds\":%u}\n",
+            behind ? "true" : "false", through.c_str(), (int)position, (int)total, g_historySessions,
+            (unsigned)g_historyGames.size(), g_historySeconds);
     fclose(file);
     remove(HISTORY_FILE);
     rename(HISTORY_FILE ".tmp", HISTORY_FILE);
+    if (!behind) {
+        g_historySessions = 0;
+        g_historySeconds = 0;
+        g_historyGames.clear();
+        g_historyGames.shrink_to_fit();
+    }
+}
+
+// Which ready-made pack set this card up, by what only that pack puts on it
+// (read from each pack's own archive, 2026-12-03): Kefir keeps its build
+// number in its updater's folder, 4IFIR and UltraNX each write a config
+// folder under their own name. Plain Atmosphère, or a pack not listed here,
+// leaves it empty.
+static void readPack(char* out, size_t size) {
+    out[0] = '\0';
+    FILE* file = fopen("sdmc:/switch/kefir-updater/version", "r");
+    if (file != NULL) {
+        char build[16] = "";
+        if (fgets(build, sizeof(build), file) != NULL) build[strcspn(build, "\r\n")] = '\0';
+        fclose(file);
+        snprintf(out, size, build[0] != '\0' ? "Kefir %s" : "Kefir", build);
+        return;
+    }
+    struct stat info;
+    if (stat("sdmc:/config/4IFIR", &info) == 0) {
+        snprintf(out, size, "4IFIR");
+    } else if (stat("sdmc:/config/UltraNX", &info) == 0) {
+        snprintf(out, size, "UltraNX");
+    }
 }
 
 // Whether the installer is open now: its counter moved since the last look.
@@ -200,9 +248,12 @@ void __appInit(void) {
     nifmInitialize(NifmServiceType_System);
     fsdevMountSdmc();
     initLog();
-    writeToLog("[Init] System %s, %s, %s.", firmware[0] ? firmware : "version unknown",
+    char pack[24];
+    readPack(pack, sizeof(pack));
+    ingestSetPack(pack);
+    writeToLog("[Init] System %s, %s, %s%s%s.", firmware[0] ? firmware : "version unknown",
                cfw[0] ? cfw : "Atmosphère version unknown",
-               emummc < 0 ? "storage unknown" : (emummc ? "emuMMC" : "sysMMC"));
+               emummc < 0 ? "storage unknown" : (emummc ? "emuMMC" : "sysMMC"), pack[0] ? ", " : "", pack);
 
     // These numbers are not "how much memory the sockets may use". They are the
     // socket driver's own working memory, and libnx sizes a transfer memory
@@ -599,9 +650,13 @@ int main(int argc, char* argv[]) {
                         // fails is curl finding room for its buffers after a
                         // scan has cut the heap into pieces: sixteen short
                         // sessions did that on a real journal, two long ones
-                        // never did. A batch that does not go is halved, and
-                        // the size that went is kept for the module's run.
+                        // never did. A batch that does not go is halved. The
+                        // size grows back by one every four batches that went:
+                        // a server restarting mid-upload fails batches too, and
+                        // a size halved to one for that alone made the rest of
+                        // a three-year upload run seven times slower.
                         static size_t s_batchSize = 8;
+                        static unsigned s_batchesSinceFailure = 0;
                         size_t& batchSize = s_batchSize;
                         const bool brief = report && !installerWatching();
                         const u64 drainUntilRaw =
@@ -624,7 +679,13 @@ int main(int argc, char* argv[]) {
                             writeTrace("journal: POST /ingest/v1/switch/play-sessions");
                             IngestBatchResult batchResult;
                             const size_t sent = pending.size();
+                            // Only the titles: a copy of the batch would double
+                            // what the heap holds right where curl needs room.
+                            std::vector<u64> sentTitles;
+                            sentTitles.reserve(sent);
+                            for (const PlayJournalSession& session : pending) sentTitles.push_back(session.titleId);
                             if (!ingestPlaySessions(cfg, &pending, &watermark, &batchResult)) {
+                                s_batchesSinceFailure = 0;
                                 if (sent <= 1) break;
                                 batchSize = sent / 2;
                                 writeToLog("[Journal] A batch of %u session(s) did not go; retrying %u at a time.",
@@ -640,6 +701,11 @@ int main(int argc, char* argv[]) {
                             }
                             if (watermark == previousWatermark) break;
                             madeProgress = true;
+                            if (++s_batchesSinceFailure >= 4 && batchSize < 8) {
+                                batchSize++;
+                                s_batchesSinceFailure = 0;
+                            }
+                            countHistory(sentTitles, batchResult.totalSeconds);
                             writeHistoryProgress(true, watermark);
                         }
                         // What the next heartbeat tells the server, so the site

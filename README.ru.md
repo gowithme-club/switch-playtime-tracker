@@ -29,7 +29,6 @@ Sysmodule Atmosphere с открытым кодом: считает игрово
 - Статус «сейчас играет» в профиле; при закрытии игры всплывёт, сколько вы играли.
 - Дни без сети догоняются из журнала, когда консоль выйдет в интернет.
 - Стартует вместе с системой и работает в фоне.
-- Уведомление, когда вышла новая версия.
 
 ## Установка
 
@@ -111,11 +110,7 @@ make            # dist/switch/gowithme.club.nro
 
 ## Лицензия
 
-[MIT](LICENSE). Каркас sysmodule взят из
-[llsc12/SwitchRPC](https://github.com/llsc12/SwitchRPC) (MIT); чтение игровых
-событий следует [NX Activity Log](https://github.com/tallbl0nde/NX-Activity-Log). В установщике —
-[stb_truetype](https://github.com/nothings/stb) (public domain или MIT) и
-[QR Code generator](https://github.com/nayuki/QR-Code-generator) Project Nayuki (MIT).
+[MIT](LICENSE).
 
 Неофициальный homebrew, не связан с Nintendo и не одобрен ею. Nintendo Switch —
 товарный знак Nintendo.
