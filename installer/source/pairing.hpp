@@ -1,7 +1,7 @@
 #pragma once
 
 // Pairing by code, ingest v1 (docs/ingest-api-v1-client.md in the server
-// repository, "Привязка по коду"): ask for a code and a secret, show the code,
+// repository, "Pairing by code"): ask for a code and a secret, show the code,
 // poll with the secret until someone enters the code on the site. The secret
 // then becomes the module's token.
 

@@ -621,9 +621,11 @@ int main(int argc, char* argv[]) {
                     if (sessionJustNamed && report) {
                         char text[128] = "";
                         if (!serverTitleName.empty()) {
-                            snprintf(text, sizeof(text), "Играет: %.60s", serverTitleName.c_str());
+                            snprintf(text, sizeof(text), g_russian ? "Играет: %.60s" : "Playing: %.60s",
+                                     serverTitleName.c_str());
                         } else if (lastInfo.title_name[0] != '\0') {
-                            snprintf(text, sizeof(text), "Играет: %.60s", lastInfo.title_name);
+                            snprintf(text, sizeof(text), g_russian ? "Играет: %.60s" : "Playing: %.60s",
+                                     lastInfo.title_name);
                         }
                         if (text[0] != '\0') notifyUltrahand(cfg, text);
                     }
@@ -730,27 +732,30 @@ int main(int argc, char* argv[]) {
                             if (drained.accepted <= (int)IngestBatchResult::MAX_KEPT &&
                                 drained.kept.size() == (size_t)drained.accepted) {
                                 // Same shape as the Telegram session card: the
-                                // game on its own line, «7 мин · всего 41 мин»
+                                // game on its own line, "7 min · 41 min total"
                                 // under it — Ultrahand breaks the text at '\n'.
                                 // The total is the server's, across every
                                 // platform the person plays on, and is left out
                                 // when the server could not count it.
                                 for (const IngestStoredSession& row : drained.kept) {
                                     if (!row.recent) continue;
-                                    formatPlaySpan(row.seconds, span, sizeof(span));
+                                    formatPlaySpan(row.seconds, g_russian, span, sizeof(span));
                                     if (row.totalSeconds > 0) {
                                         char total[20];
-                                        formatPlaySpan(row.totalSeconds, total, sizeof(total));
-                                        snprintf(text, sizeof(text), "%.60s\n%s · всего %s", row.titleName.c_str(), span,
-                                                 total);
+                                        formatPlaySpan(row.totalSeconds, g_russian, total, sizeof(total));
+                                        snprintf(text, sizeof(text),
+                                                 g_russian ? "%.60s\n%s · всего %s" : "%.60s\n%s · %s total",
+                                                 row.titleName.c_str(), span, total);
                                     } else {
                                         snprintf(text, sizeof(text), "%.60s\n%s", row.titleName.c_str(), span);
                                     }
                                     notifyUltrahand(cfg, text);
                                 }
                             } else {
-                                formatPlaySpan(drained.totalSeconds, span, sizeof(span));
-                                snprintf(text, sizeof(text), "Сессий ушло: %d, всего %s", drained.accepted, span);
+                                formatPlaySpan(drained.totalSeconds, g_russian, span, sizeof(span));
+                                snprintf(text, sizeof(text),
+                                         g_russian ? "Сессий ушло: %d, всего %s" : "%d sessions sent, %s in total",
+                                         drained.accepted, span);
                                 notifyUltrahand(cfg, text);
                             }
                         }

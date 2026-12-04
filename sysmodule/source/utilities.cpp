@@ -676,15 +676,15 @@ void formatIso8601(u64 epochSec, char* out, size_t outSize) {
              utc.tm_hour, utc.tm_min, utc.tm_sec);
 }
 
-void formatPlaySpan(int seconds, char* out, size_t outSize) {
+void formatPlaySpan(int seconds, bool russian, char* out, size_t outSize) {
     if (seconds < 60) {
-        snprintf(out, outSize, "< 1 мин");
+        snprintf(out, outSize, russian ? "< 1 мин" : "< 1 min");
         return;
     }
     const int minutes = seconds / 60;
     if (minutes < 60) {
-        snprintf(out, outSize, "%d мин", minutes);
+        snprintf(out, outSize, russian ? "%d мин" : "%d min", minutes);
         return;
     }
-    snprintf(out, outSize, "%d ч %d мин", minutes / 60, minutes % 60);
+    snprintf(out, outSize, russian ? "%d ч %d мин" : "%d h %d min", minutes / 60, minutes % 60);
 }
