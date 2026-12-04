@@ -107,16 +107,10 @@ make            # dist/switch/gowithme.club.nro
 
 Config keys, memory budget and console measurements (in Russian): [docs/DEVELOPMENT.ru.md](docs/DEVELOPMENT.ru.md).
 
-## Other consoles
+## Other platforms
 
-| Console | Repository | Runs as |
-| --- | --- | --- |
-| PS5, jailbroken | [ps5-playtime-tracker](https://github.com/gowithme-club/ps5-playtime-tracker) | payload |
-| PS3 on HEN or CFW | [ps3-playtime-tracker](https://github.com/gowithme-club/ps3-playtime-tracker) | VSH plugin |
-| Switch with Atmosphere | **switch-playtime-tracker** | sysmodule and its installer |
-
-Stock PS4 and PS5, Steam, Xbox, Nintendo Switch and Discord connect on
-[gowithme.club](https://gowithme.club) without installing anything.
+- **Jailbroken consoles:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [PS3 playtime tracker](https://github.com/gowithme-club/ps3-playtime-tracker)
+- **Official accounts:** PlayStation · Steam · Xbox · Nintendo · Discord, on [gowithme.club](https://gowithme.club)
 
 ## Support
 

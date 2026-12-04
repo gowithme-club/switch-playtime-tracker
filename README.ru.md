@@ -104,16 +104,10 @@ make            # dist/switch/gowithme.club.nro
 
 Ключи конфига, бюджет памяти и замеры на консоли: [docs/DEVELOPMENT.ru.md](docs/DEVELOPMENT.ru.md).
 
-## Другие консоли
+## Другие платформы
 
-| Консоль | Репозиторий | Что ставится |
-| --- | --- | --- |
-| PS5 с джейлбрейком | [ps5-playtime-tracker](https://github.com/gowithme-club/ps5-playtime-tracker) | пейлоад |
-| PS3 с HEN или CFW | [ps3-playtime-tracker](https://github.com/gowithme-club/ps3-playtime-tracker) | VSH-плагин |
-| Switch с Atmosphere | **switch-playtime-tracker** | sysmodule и установщик |
-
-Обычные PS4 и PS5, Steam, Xbox, Nintendo Switch и Discord подключаются на
-[gowithme.club](https://gowithme.club) без установки чего-либо.
+- **Прошитые консоли:** [трекер для PS5](https://github.com/gowithme-club/ps5-playtime-tracker) · [трекер для PS3](https://github.com/gowithme-club/ps3-playtime-tracker)
+- **Официальные аккаунты:** PlayStation · Steam · Xbox · Nintendo · Discord — на [gowithme.club](https://gowithme.club)
 
 ## Поддержка
 
