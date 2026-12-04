@@ -22,6 +22,10 @@ a QR code.
 
 **Requires:** a Nintendo Switch running Atmosphere with the homebrew menu, a way to put one file on its SD card (card reader or FTP) and a free gowithme.club account.
 
+<p align="center">
+  <img src=".github/assets/profile.png" alt="A gowithme.club profile: 489 hours of playtime and a list of games with the hours played in each" width="100%">
+</p>
+
 ## Features
 
 - Every play session with its start, end and length, read from the console's play journal.
@@ -29,6 +33,10 @@ a QR code.
 - Live “playing now” status on your profile; a toast shows how long you played.
 - Days played offline are backfilled from the journal once the console is online.
 - Starts with the system and runs in the background.
+
+<p align="center">
+  <img src=".github/assets/profile-stats.png" alt="The statistics of the profile: hours, games, trophies and platinums, an activity calendar, records, hours by month and a split by PS5, Switch and PS3" width="100%">
+</p>
 
 ## Install
 
@@ -41,6 +49,11 @@ a QR code.
 3. Scan the QR code with your phone, or enter the code at
    [gowithme.club/switch](https://gowithme.club/switch). Sign in with Google,
    Telegram or Discord; a new account is created on first sign-in.
+
+<p align="center">
+  <img src=".github/assets/installer-pairing.png" alt="The installer on the console: Link this console, a six-digit code and a QR code" width="49%">
+  <img src=".github/assets/installer-linked.png" alt="The installer after linking: Console linked, play history loaded and a QR code of the profile" width="49%">
+</p>
 
 No config file to write. To update, open a newer installer; it replaces the
 module in place. The module logs to `config/gowithme.club/log.txt` on the SD card.
@@ -78,7 +91,7 @@ The game's title ID and name, session start and end times, playtime and the
 console profile nickname.
 
 **How do I remove it?**
-Open the installer and choose **Remove the module**.
+Open the installer and choose **Remove the sysmodule**.
 
 **I have a stock Switch.**
 A stock Switch connects on gowithme.club by Friend Code, with no homebrew.
