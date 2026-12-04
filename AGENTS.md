@@ -138,11 +138,20 @@ A journal entry keeps the user clock it was written under, and a person moves th
 
 A release is what a person starting from nothing actually installs, so its notes carry the whole installation — hardware required, where the file goes, how to open it, how to link the console, how to check it worked — not a changelog fragment. The «Установка с нуля» section of `docs/DEVELOPMENT.ru.md` and the release notes say the same thing in the same order; when one changes, so does the other.
 
-Build clean from the tag and attach `dist/switch/gowithme.club.nro` as `gowithme.club.nro` — one file, the same name every release, so it replaces itself on the card (the site's `/download/switch-cfw` serves whichever `.nro` the latest release carries). The module's tag is the server's idea of the latest version, which the module announces with a toast. Publish the SHA-256 of the `.nro` and of the `exefs.nsp` inside it, and name in the notes which build was actually run on a console.
+Build clean from the tag and attach `dist/switch/gowithme.club.nro` as `gowithme.club.nro` — one file, the same name every release, so it replaces itself on the card (the site's `/download/switch-cfw` serves whichever `.nro` the latest release carries). The module's tag is the server's idea of the latest version, which the module announces with a toast. Publish the SHA-256 of the `.nro` and of the `exefs.nsp` inside it; the notes say nothing about how the build was tested ([Public texts](#public-texts)).
 
 ## Origin
 
 Derived from [llsc12/SwitchRPC](https://github.com/llsc12/SwitchRPC) (MIT): npdm permissions, heap sizing, socket config, the psc protocol and `Date` clock correction. The PDM reading follows [NX Activity Log](https://github.com/tallbl0nde/NX-Activity-Log)'s session model. Keep the MIT LICENSE intact.
+
+## Public texts
+
+Strangers read everything here: the README pages, `docs/`, code comments and release notes. Before publishing a release or changing one of those texts, check it against these (owner decisions, 2026-12-03):
+
+- No test reports: nothing about how or on what a version was checked — "Run on a console before release…", "Tested on … with …" in a list of changes, "builds, not yet run on a console". Proof of a check goes to the owner in the session, not into the text. The compatibility line in the README stays.
+- Nothing of ours: no home network addresses (write `<console-ip>`), no names of our consoles or accounts, no firmware of our own console as "the test bench", none of our sessions with their dates.
+- No project history: where the code used to live, which version was broken before, the diary of an investigation. A limit is stated as a fact, with its cause.
+- README: the License section is the single line `[MIT](LICENSE).` and the trademark disclaimer; third-party notices stay where their licences require them (`LICENSE`, file headers). Features lists what a player gets, without small conveniences such as the new-version notice.
 
 ## Workflow
 
