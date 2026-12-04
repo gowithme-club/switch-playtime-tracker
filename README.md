@@ -12,13 +12,13 @@
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-C7F547?style=flat-square&labelColor=131C16"></a>
 </p>
 
-# Switch Playtime Tracker
+# Switch playtime tracker
 
-An open-source Atmosphere sysmodule that tracks playtime and play sessions on a
-modded Nintendo Switch and syncs them to your
-[gowithme.club](https://gowithme.club) profile. No Nintendo Switch Online needed.
-It comes as one installer app that sets the module up and links the console by
-a QR code.
+An open-source homebrew playtime tracker for a modded Nintendo Switch running
+Atmosphere CFW. It records play time, play sessions and hours played in each
+game and syncs them to your [gowithme.club](https://gowithme.club) profile.
+No Nintendo Switch Online needed. One installer app sets it up and links the
+console by a QR code.
 
 **Requires:** a Nintendo Switch running Atmosphere with the homebrew menu, a way to put one file on its SD card (card reader or FTP) and a free gowithme.club account.
 
@@ -71,6 +71,11 @@ services.
 **Does it count games played before it was installed?**
 Yes. On the first run it uploads the launch history kept in the console's
 play journal.
+
+**How is it different from NX Activity Log?**
+NX Activity Log shows the console's play journal on the console itself. This
+tracker reads the same journal and sends it to your gowithme.club profile, where
+the hours are on the web next to your other consoles and accounts.
 
 **Several people share one Switch. Is that a problem?**
 No. Each console profile connects separately and gets its own stats.
