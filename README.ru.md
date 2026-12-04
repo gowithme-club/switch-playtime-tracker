@@ -23,7 +23,7 @@ Sysmodule Atmosphere с открытым кодом: считает игрово
 **Нужно:** Nintendo Switch с Atmosphere и меню homebrew, способ положить один файл на SD-карту (картридер или FTP) и бесплатный аккаунт gowithme.club.
 
 <p align="center">
-  <img src=".github/assets/profile.ru.png" alt="Профиль на gowithme.club: 489 часов и список игр со временем в каждой" width="100%">
+  <img src=".github/assets/profile.ru.png" alt="Профиль на gowithme.club с играми Switch: 196 часов и время в каждой игре" width="100%">
 </p>
 
 ## Возможности
@@ -35,7 +35,7 @@ Sysmodule Atmosphere с открытым кодом: считает игрово
 - Стартует вместе с системой и работает в фоне.
 
 <p align="center">
-  <img src=".github/assets/profile-stats.ru.png" alt="Статистика профиля: часы, игры, трофеи и платины, календарь активности, рекорды, часы по месяцам и разбивка по PS5, Switch и PS3" width="100%">
+  <img src=".github/assets/profile-stats.ru.png" alt="Статистика того же профиля по Switch: часы и игры, календарь активности, рекорды и часы по месяцам" width="100%">
 </p>
 
 ## Установка
