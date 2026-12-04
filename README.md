@@ -23,7 +23,7 @@ a QR code.
 **Requires:** a Nintendo Switch running Atmosphere with the homebrew menu, a way to put one file on its SD card (card reader or FTP) and a free gowithme.club account.
 
 <p align="center">
-  <img src=".github/assets/profile.png" alt="A gowithme.club profile: 489 hours of playtime and a list of games with the hours played in each" width="100%">
+  <img src=".github/assets/profile.png" alt="A gowithme.club profile showing its Switch games: 196 hours of playtime and the hours played in each game" width="100%">
 </p>
 
 ## Features
@@ -35,7 +35,7 @@ a QR code.
 - Starts with the system and runs in the background.
 
 <p align="center">
-  <img src=".github/assets/profile-stats.png" alt="The statistics of the profile: hours, games, trophies and platinums, an activity calendar, records, hours by month and a split by PS5, Switch and PS3" width="100%">
+  <img src=".github/assets/profile-stats.png" alt="The same profile's statistics for Switch: hours and games, an activity calendar, records and hours by month" width="100%">
 </p>
 
 ## Install
