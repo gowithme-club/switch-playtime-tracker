@@ -146,6 +146,7 @@ void formatIso8601(u64 epochSec, char* out, size_t outSize);
 /// assumed) into seconds since the epoch. Returns 0 for anything else.
 u64 parseIso8601(const char* text);
 
-/// Formats a play span for a toast, in Russian: "1 ч 23 мин", "45 мин",
-/// "< 1 мин". `out` must hold at least 20 bytes.
-void formatPlaySpan(int seconds, char* out, size_t outSize);
+/// Formats a play span for a toast in the console's language: "1 h 23 min",
+/// "45 min", "< 1 min", or the same in Russian. `out` must hold at least 20
+/// bytes.
+void formatPlaySpan(int seconds, bool russian, char* out, size_t outSize);

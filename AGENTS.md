@@ -4,13 +4,13 @@ Canonical instructions for any agent working in this repository. `CLAUDE.md` onl
 
 ## What this is
 
-One Atmosphere sysmodule for a CFW Nintendo Switch — `sysmodule/`, Title ID `4200000000505341`, versioned by `VERSION` at the repo root — which reports play activity to the gowithme.club server, and the installer a person actually runs: `installer/`, a homebrew app (`gowithme.club.nro`) that carries the module in its romfs, puts it in place and starts it through `pm:shell` without a reboot, and links the console by the server's pairing code with a QR code (ingest v1, "Привязка по коду"). `common/` holds what both build (the console id). `make` builds both and leaves `dist/switch/gowithme.club.nro`.
+One Atmosphere sysmodule for a CFW Nintendo Switch — `sysmodule/`, Title ID `4200000000505341`, versioned by `VERSION` at the repo root — which reports play activity to the gowithme.club server, and the installer a person actually runs: `installer/`, a homebrew app (`gowithme.club.nro`) that carries the module in its romfs, puts it in place and starts it through `pm:shell` without a reboot, and links the console by the server's pairing code with a QR code (ingest v1, "Pairing by code"). `common/` holds what both build (the console id). `make` builds both and leaves `dist/switch/gowithme.club.nro`.
 
-The installer draws its screens itself (`installer/source/canvas.cpp`, `screens.cpp`: libnx framebuffer, the system's shared fonts through stb_truetype, nayuki's qrcodegen); those two files touch no libnx, so `make -C installer preview` renders every screen on a workstation. Its texts are listed in the server's DESIGN.md, "Тексты вне сайта".
+The installer draws its screens itself (`installer/source/canvas.cpp`, `screens.cpp`: libnx framebuffer, the system's shared fonts through stb_truetype, nayuki's qrcodegen); those two files touch no libnx, so `make -C installer preview` renders every screen on a workstation. Its texts are listed in the server's DESIGN.md, "Copy outside the site".
 
 There is no remote-restart module. The reloader module (`4200000000505342`), which restarted this one over LAN TCP, was deleted because its listener wedged in a `poll` that never returned; it is in git history.
 
-The server contract is `docs/ingest-api-v1.md` in the server repo, with a client-author version at `docs/ingest-api-v1-client.md`. `README.md` (English) and `README.ru.md` are the short public pages for people installing the module — keep them in step with each other and with the site's setup guide; `docs/DEVELOPMENT.ru.md` (Russian) holds the full install, config and reasoning; code comments and commit messages are English.
+The server contract is `docs/ingest-api-v1.md` in the server repo, with a client-author version at `docs/ingest-api-v1-client.md`. `README.md` (English) and `README.ru.md` are the short public pages for people installing the module — keep them in step with each other and with the site's setup guide; `docs/DEVELOPMENT.ru.md` holds the full install, config and reasoning. Documents, code comments, tool output and commit messages are English; Russian stays only in `README.ru.md` and in what a console set to Russian shows (owner decision, 2026-12-04).
 
 ## Sibling repositories
 
@@ -159,6 +159,6 @@ Commit straight to `main` — no feature branches in this repo.
 
 ## Brand
 
-The product is **gowithme.club**: lowercase, never shortened to "gowithme". The descriptor, the slogan and how to write them live in the server repository, in [`src/public/brand.js`](https://github.com/gowithme-club/server/blob/main/src/public/brand.js) and [DESIGN.md, "Голос"](https://github.com/gowithme-club/server/blob/main/DESIGN.md#голос), with [the list of every text shown outside the site](https://github.com/gowithme-club/server/blob/main/DESIGN.md#тексты-вне-сайта). Reuse that wording rather than writing a variant; when a text listed there changes here, update the list.
+The product is **gowithme.club**: lowercase, never shortened to "gowithme". The descriptor, the slogan and how to write them live in the server repository, in [`src/public/brand.js`](https://github.com/gowithme-club/server/blob/main/src/public/brand.js) and [DESIGN.md, "Voice"](https://github.com/gowithme-club/server/blob/main/DESIGN.md#voice), with [the list of every text shown outside the site](https://github.com/gowithme-club/server/blob/main/DESIGN.md#copy-outside-the-site). Reuse that wording rather than writing a variant; when a text listed there changes here, update the list.
 
 On the console both are `gowithme.club` too: Sysmodules shows the module's name from `sysmodule/toolbox.json`, the homebrew menu the installer's from `installer/Makefile`. The title id stays.
