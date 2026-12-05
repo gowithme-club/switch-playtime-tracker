@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0
+
+- A game started with R held, which opens the homebrew menu in its place, no
+  longer counts as playing that game.
+- The console sends the name an installed title gives itself, so ports and
+  forwarders the site does not know are identified sooner. The "playing"
+  notification shows that name when the site has none.
+
 ## 1.3.1
 
 - The file carries its version in its name: `gowithme.club_v1.3.1.nro`.

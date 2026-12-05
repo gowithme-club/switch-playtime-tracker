@@ -6,9 +6,9 @@
 #include <switch.h>
 #include <time.h>
 
-#include <vector>
-
 #include "logging.hpp"
+#include "takeover.hpp"
+#include "title_names.hpp"
 
 void waitForNetworkReady() {
     writeToLog("[Network] Waiting for the network to come up...");
@@ -30,161 +30,39 @@ void waitForNetworkReady() {
     writeToLog("[Network] Network is up.");
 }
 
+// The user clock at the previous look at the running application, and which
+// process that look found (0 for none): a launch that turns out to be the
+// homebrew menu happened between that look and this one (takeover.hpp).
+static u64 g_lastLookRaw = 0;
+static u64 g_lastLookPid = 0;
+
 Result get_app_info(AppInfo* info) {
+    const u64 previousLookRaw = g_lastLookRaw;
+    const u64 previousLookPid = g_lastLookPid;
+    g_lastLookRaw = getRawNowSec();
+    g_lastLookPid = 0;
+
     writeTrace("  pm: pmdmntGetApplicationProcessId");
     Result rc = pmdmntGetApplicationProcessId(&info->pid);
     if (R_FAILED(rc)) return rc;
+    g_lastLookPid = info->pid;
 
     writeTrace("  pm: pmdmntGetProgramId");
     rc = pmdmntGetProgramId(&info->tid, info->pid);
-    if (R_FAILED(rc)) return rc;
-
-    writeTrace("  ns: nsGetApplicationControlData");
-    return getTitleName(info->tid, info->title_name, sizeof(info->title_name))
-               ? 0
-               : MAKERESULT(Module_Libnx, LibnxError_NotFound);
-}
-
-// This console will not answer a control-data read smaller than the whole
-// NsApplicationControlData. At 0x4000 — the nacp alone, without the 0x20000
-// icon behind it — it returns 0x5010 for every title, installed or running, so
-// nothing here can produce a name and games reach the server as bare IDs.
-//
-// The full 144 KB read does work; it was tried, and it named twenty titles on
-// the first journal scan. It is not used, because holding a heap large enough
-// for it made the browser applet hang the console — see INNER_HEAP_SIZE. Names
-// have to come from the server side, where a title id costs nothing to resolve.
-//
-// So the small read stays, knowing it will fail, purely so that a future
-// firmware or a different console gets a name if it can. The latch below is
-// what keeps that from being expensive: a journal scan asks for a name once per
-// session — 793 in a pass — and without it each scan wrote 793 identical
-// failure lines to the SD card.
-static int g_controlDataFailures = 0;
-static const int CONTROL_DATA_FAILURE_LIMIT = 3;
-
-// One 144 KB read per session in a journal scan would be 793 of them for a
-// handful of distinct games. Names never change under us, so each title is
-// asked for once and remembered.
-// A NacpLanguageEntry name is a fixed 0x200-byte field, not a string. When the
-// entry is unset — or the control data is not laid out the way the read assumed
-// — those bytes are whatever happened to be there, and nothing about the call
-// says so: it succeeds. On this console 01007EF00011E000 answers with 512 bytes
-// of binary, which reached the log and would have reached the server as the
-// game's name.
-//
-// A name has to end inside its own field, carry no control bytes, and be valid
-// UTF-8 — real names here include ™, ® and Cyrillic ("Fortnite на Nintendo
-// Switch"), so this cannot just demand ASCII.
-static bool isPlausibleTitleName(const char* field, size_t fieldSize) {
-    const size_t length = strnlen(field, fieldSize);
-    if (length == 0 || length == fieldSize) return false;
-
-    const unsigned char* bytes = (const unsigned char*)field;
-    for (size_t i = 0; i < length;) {
-        const unsigned char lead = bytes[i];
-        size_t continuations;
-
-        if (lead < 0x20) return false;
-        else if (lead < 0x80) continuations = 0;
-        else if ((lead & 0xE0) == 0xC0) continuations = 1;
-        else if ((lead & 0xF0) == 0xE0) continuations = 2;
-        else if ((lead & 0xF8) == 0xF0) continuations = 3;
-        else return false;  // stray continuation byte, or a form UTF-8 does not have
-
-        if (i + continuations >= length) return false;  // sequence runs off the end
-        for (size_t k = 1; k <= continuations; k++) {
-            if ((bytes[i + k] & 0xC0) != 0x80) return false;
-        }
-        i += continuations + 1;
+    if (R_FAILED(rc)) {
+        info->tid = 0;
+        return rc;
     }
 
-    return true;
-}
-
-struct TitleNameCacheEntry {
-    u64 titleId;
-    char name[513];
-};
-static std::vector<TitleNameCacheEntry> g_titleNameCache;
-static const size_t TITLE_NAME_CACHE_LIMIT = 64;
-
-bool getTitleName(u64 titleId, char* out, size_t outSize) {
-    if (out == NULL || outSize == 0 || titleId == 0) return false;
-    out[0] = '\0';
-
-    for (const TitleNameCacheEntry& entry : g_titleNameCache) {
-        if (entry.titleId != titleId) continue;
-        if (entry.name[0] == '\0') return false;  // asked before, no name to be had
-        strncpy(out, entry.name, outSize - 1);
-        out[outSize - 1] = '\0';
-        return true;
+    writeTrace("  pm: AtmosphereGetProcessInfo");
+    if (isHomebrewTakeover(info->pid, info->tid, previousLookPid != info->pid ? previousLookRaw : 0)) {
+        info->tid = 0;
+        return MAKERESULT(Module_Libnx, LibnxError_NotFound);
     }
 
-    if (g_controlDataFailures >= CONTROL_DATA_FAILURE_LIMIT) return false;
-
-    NacpStruct* controlData = (NacpStruct*)malloc(sizeof(NacpStruct));
-    if (controlData == NULL) {
-        writeToLog("[Name] No heap for a %u KB control-data read.",
-                   (unsigned)(sizeof(NacpStruct) / 1024));
-        return false;
-    }
-
-    memset(controlData, 0, sizeof(NacpStruct));
-    u64 controlDataSize = sizeof(NacpStruct);
-    NacpLanguageEntry* languageEntry = NULL;
-    bool named = false;
-
-    const Result controlRc =
-        nsGetApplicationControlData(NsApplicationControlSource_Storage, titleId,
-                                    (NsApplicationControlData*)controlData, controlDataSize, &controlDataSize);
-
-    if (R_FAILED(controlRc)) {
-        // Said once, not once per title: the first refusal is the diagnosis and
-        // the eight hundred after it are noise that costs SD writes.
-        g_controlDataFailures++;
-        if (g_controlDataFailures == 1) {
-            writeToLog("[Name] nsGetApplicationControlData(%u KB) failed: 0x%08X — titles will be "
-                       "reported by id, to be named server-side.",
-                       (unsigned)(sizeof(NacpStruct) / 1024), controlRc);
-        } else if (g_controlDataFailures == CONTROL_DATA_FAILURE_LIMIT) {
-            writeToLog("[Name] Giving up on title names for this run after %d refusals.",
-                       CONTROL_DATA_FAILURE_LIMIT);
-        }
-    } else {
-        g_controlDataFailures = 0;
-
-        const Result languageRc = nacpGetLanguageEntry(controlData, &languageEntry);
-        if (R_FAILED(languageRc) || languageEntry == NULL) {
-            writeToLog("[Name] nacpGetLanguageEntry failed: 0x%08X (read %llu bytes)", languageRc,
-                       (unsigned long long)controlDataSize);
-        } else if (!isPlausibleTitleName(languageEntry->name, sizeof(languageEntry->name))) {
-            writeToLog("[Name] %016llX answered with %u bytes that are not a name; ignoring it.",
-                       (unsigned long long)titleId,
-                       (unsigned)strnlen(languageEntry->name, sizeof(languageEntry->name)));
-        } else {
-            strncpy(out, languageEntry->name, outSize - 1);
-            out[outSize - 1] = '\0';
-            named = true;
-        }
-    }
-
-    free(controlData);
-
-    // Remembered either way. A title the console cannot name is worth
-    // remembering precisely so it is not asked for 793 times.
-    if (g_titleNameCache.size() < TITLE_NAME_CACHE_LIMIT) {
-        TitleNameCacheEntry entry = {};
-        entry.titleId = titleId;
-        if (named) {
-            strncpy(entry.name, out, sizeof(entry.name) - 1);
-            entry.name[sizeof(entry.name) - 1] = '\0';
-        }
-        g_titleNameCache.push_back(entry);
-    }
-
-    if (named) writeToLog("[Name] %016llX is \"%s\".", (unsigned long long)titleId, out);
-    return named;
+    writeTrace("  ncm: getTitleName");
+    getTitleName(info->tid, info->title_name, sizeof(info->title_name));
+    return 0;
 }
 
 bool getCurrentUserUid(AccountUid* out) {

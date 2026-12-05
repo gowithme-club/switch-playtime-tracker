@@ -177,11 +177,12 @@ bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 starte
         json_object_object_add(entry, "account", json_object_new_string(account.c_str()));
         json_object_object_add(entry, "platform", json_object_new_string("switch"));
         json_object_object_add(entry, "titleId", json_object_new_string(titleId));
-        // The name comes from the NACP and can be missing (control data absent
-        // for some installs). The server accepts a heartbeat without it — the
-        // title id alone still identifies the game.
+        // The name the title gives itself on this console. Whatever a person
+        // installed can call itself anything, so it goes as a hint for whoever
+        // identifies the game, never as `titleName`, which the server takes as
+        // the game's name.
         if (playing->title_name[0] != '\0') {
-            json_object_object_add(entry, "titleName", json_object_new_string(playing->title_name));
+            json_object_object_add(entry, "consoleTitle", json_object_new_string(playing->title_name));
         }
         json_object_object_add(entry, "startedAt", json_object_new_string(startedAt));
         json_object_array_add(current, entry);
@@ -249,7 +250,7 @@ static void appendJsonString(std::string* out, const std::string& text) {
 static std::string buildPlaySessionsBody(const std::vector<PlayJournalSession>& sessions) {
     size_t estimate = 64;
     for (const PlayJournalSession& session : sessions) {
-        estimate += 96 + session.title.size() + session.accountHint.size();
+        estimate += 128 + session.consoleTitle.size() + session.accountHint.size();
         for (const PlayJournalEvent& event : session.events) estimate += 96 + event.account.size();
     }
 
@@ -267,8 +268,13 @@ static std::string buildPlaySessionsBody(const std::vector<PlayJournalSession>& 
         if (i > 0) body.push_back(',');
         char titleId[17];
         snprintf(titleId, sizeof(titleId), "%016llX", (unsigned long long)session.titleId);
-        body.append("{\"titleId\":\"").append(titleId).append("\",\"title\":");
-        appendJsonString(&body, session.title);
+        // `title` stays the id: the server names titles itself, and the name
+        // the console has is only a hint (consoleTitle).
+        body.append("{\"titleId\":\"").append(titleId).append("\",\"title\":\"").append(titleId).append("\"");
+        if (!session.consoleTitle.empty()) {
+            body.append(",\"consoleTitle\":");
+            appendJsonString(&body, session.consoleTitle);
+        }
         if (!session.accountHint.empty()) {
             body.append(",\"accountHint\":");
             appendJsonString(&body, session.accountHint);

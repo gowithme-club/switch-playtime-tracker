@@ -7,6 +7,8 @@
 #include <vector>
 
 #include "logging.hpp"
+#include "takeover.hpp"
+#include "title_names.hpp"
 #include "utilities.hpp"
 
 #define PDM_READ_WINDOW 32
@@ -295,15 +297,6 @@ static void startSession(PendingSession* session, u64 titleId, s32 entryIndex, c
     session->launchTimestamp = raw.timestamp_user;
     session->value.titleId = titleId;
 
-    char title[513] = {};
-    if (getTitleName(titleId, title, sizeof(title))) {
-        session->value.title = title;
-    } else {
-        char fallback[17];
-        snprintf(fallback, sizeof(fallback), "%016llX", (unsigned long long)titleId);
-        session->value.title = fallback;
-    }
-
     session->value.events.push_back(
         {PlayJournalEventType::Launch, raw.timestamp_user, raw.timestamp_steady, std::string()});
 }
@@ -359,6 +352,14 @@ static void finishSession(const IngestConfig& cfg, PendingSession* session, s64 
                                              session->lastBoundarySteady, steadyNow,
                                              inCurrentSteadyRun(session->lastBoundaryEntry));
     if (correctedEnd <= watermark) {
+        *session = PendingSession{};
+        return;
+    }
+
+    // The homebrew menu, loaded in this game's place: the journal cannot tell
+    // it from the game, the loop could while it ran. Decided before anything
+    // that could end the batch, so a launch left out never holds up the rest.
+    if (isTakeoverLaunch(session->value.titleId, session->launchTimestamp, session->lastBoundaryTimestamp)) {
         *session = PendingSession{};
         return;
     }
@@ -476,7 +477,6 @@ static void splitSession(const IngestConfig& cfg, PendingSession* session, s64 w
     rest.launchIndex = session->launchIndex;
     rest.launchTimestamp = session->launchTimestamp;
     rest.value.titleId = titleId;
-    rest.value.title = session->value.title;
     for (const PlayJournalEvent& event : session->value.events) {
         if (event.type != PlayJournalEventType::AccountLogin || event.account.empty()) continue;
         bool carried = false;
@@ -626,6 +626,13 @@ bool collectPendingPlaySessions(const IngestConfig& cfg, const std::string& wate
         writeToLog("[Journal] pdmqryQueryPlayEvent failed at %d (0x%08X).", offset, rc);
         out->clear();
         return false;
+    }
+
+    // Named only now, with acc and pdm:qry closed, and only the sessions that
+    // go: the scan itself meets every launch since the watermark.
+    for (PlayJournalSession& session : *out) {
+        char name[513] = {};
+        if (getTitleName(session.titleId, name, sizeof(name))) session.consoleTitle = name;
     }
 
     if (!out->empty()) {
