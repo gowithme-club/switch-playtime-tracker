@@ -42,8 +42,9 @@ static void readBoundedString(json_object* obj, const char* key, std::string* ou
     }
 }
 
-// A fixed buffer rather than a std::string: the heap is small (see AGENTS.md),
-// and the system caps the name at 0x80 bytes.
+// A fixed buffer rather than a std::string: the module's heap is reserved for
+// good out of the memory games' applets draw on, so it is kept small, and the
+// system caps the name at 0x80 bytes.
 static char g_deviceName[0x81];
 
 void ingestSetDeviceName(const char* name) {

@@ -10,5 +10,5 @@ dist/
 *.nacp
 installer/romfs/
 
-# Agents' local notes; shared instructions are in AGENTS.md
+# Agents' local notes
 CLAUDE.md
