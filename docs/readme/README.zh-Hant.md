@@ -64,7 +64,7 @@
 
 ## 安裝
 
-1. 從[最新版本](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest)下載`gowithme.club.nro`，放入SD卡的`switch`資料夾。
+1. 從[最新版本](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest)下載`gowithme.club_v<version>.nro`，放入SD卡的`switch`資料夾。
 2. 開啟自製軟體選單（homebrew menu；從「相簿」進入，或按住R鍵啟動任一遊戲），然後啟動**gowithme.club**。它會安裝模組，不需重新開機即可啟動，並顯示6位數驗證碼和QR碼。
 3. 用手機掃描QR碼，或在[gowithme.club/switch](https://gowithme.club/switch)輸入驗證碼。使用Google、Telegram或Discord登入；首次登入時會自動建立新帳號。
 
@@ -116,7 +116,7 @@ NX Activity Log在主機上顯示主機的遊玩日誌。這個追蹤器讀取�
 
 ```bash
 dkp-pacman -S switch-libjson-c switch-curl
-make            # dist/switch/gowithme.club.nro
+make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
 設定鍵、記憶體預算和主機實測數據：[docs/DEVELOPMENT.ru.md](../DEVELOPMENT.ru.md)（俄文）。

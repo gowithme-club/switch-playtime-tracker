@@ -68,7 +68,7 @@
 
 ## Установка
 
-1. Скачайте `gowithme.club.nro` из
+1. Скачайте `gowithme.club_v<версия>.nro` из
    [последнего релиза](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest)
    и положите его в папку `switch` на SD-карте.
 2. Откройте меню homebrew («Альбом» или любая игра, запущенная с зажатой R)
@@ -132,7 +132,7 @@ Title ID и название игры, время начала и конца с�
 
 ```bash
 dkp-pacman -S switch-libjson-c switch-curl
-make            # dist/switch/gowithme.club.nro
+make            # dist/switch/gowithme.club_v<версия>.nro
 ```
 
 Ключи конфига, бюджет памяти и замеры на консоли: [docs/DEVELOPMENT.ru.md](../DEVELOPMENT.ru.md).

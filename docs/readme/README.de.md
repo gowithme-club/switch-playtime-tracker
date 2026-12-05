@@ -69,7 +69,7 @@ per QR-Code.
 
 ## Installation
 
-1. Laden Sie `gowithme.club.nro` aus der
+1. Laden Sie `gowithme.club_v<version>.nro` aus der
    [neuesten Version](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest)
    herunter und legen Sie die Datei in den Ordner `switch` auf der SD-Karte.
 2. Öffnen Sie das Homebrew-Menü (über das Album oder ein beliebiges Spiel, das
@@ -142,7 +142,7 @@ Sie benötigen [devkitPro](https://devkitpro.org) mit `switch-libjson-c` und `sw
 
 ```bash
 dkp-pacman -S switch-libjson-c switch-curl
-make            # dist/switch/gowithme.club.nro
+make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
 Konfigurationsschlüssel, Speicherbudget und Messungen auf der Konsole: [docs/DEVELOPMENT.ru.md](../DEVELOPMENT.ru.md) (auf Russisch).

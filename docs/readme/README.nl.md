@@ -68,7 +68,7 @@ de console via een QR-code.
 
 ## Installatie
 
-1. Download `gowithme.club.nro` van de
+1. Download `gowithme.club_v<version>.nro` van de
    [nieuwste release](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest)
    en zet het in de map `switch` op de SD-kaart.
 2. Open het homebrew-menu (via het Album, of door een game te starten terwijl je
@@ -138,7 +138,7 @@ Je hebt [devkitPro](https://devkitpro.org) nodig met `switch-libjson-c` en `swit
 
 ```bash
 dkp-pacman -S switch-libjson-c switch-curl
-make            # dist/switch/gowithme.club.nro
+make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
 Configuratiesleutels, geheugenbudget en metingen op de console (in het Russisch): [docs/DEVELOPMENT.ru.md](../DEVELOPMENT.ru.md).

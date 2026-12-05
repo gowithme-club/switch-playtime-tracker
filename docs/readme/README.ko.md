@@ -64,7 +64,7 @@ Atmosphere CFW를 설치한 Nintendo Switch용 오픈 소스 홈브류 플레이
 
 ## 설치
 
-1. [최신 릴리스](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest)에서 `gowithme.club.nro`를 다운로드해 SD 카드의 `switch` 폴더에 넣으세요.
+1. [최신 릴리스](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest)에서 `gowithme.club_v<version>.nro`를 다운로드해 SD 카드의 `switch` 폴더에 넣으세요.
 2. 홈브류 메뉴(앨범, 또는 R 버튼을 누른 채 실행한 아무 게임)를 열고 **gowithme.club**을 실행하세요. 모듈을 설치하고 재부팅 없이 실행한 뒤 6자리 코드와 QR 코드를 보여 줍니다.
 3. 스마트폰으로 QR 코드를 스캔하거나 [gowithme.club/switch](https://gowithme.club/switch)에서 코드를 입력하세요. Google, Telegram, Discord 중 하나로 로그인하면 됩니다. 처음 로그인하면 새 계정이 만들어집니다.
 
@@ -116,7 +116,7 @@ NX Activity Log는 콘솔의 플레이 로그를 콘솔 화면에서 보여 줍�
 
 ```bash
 dkp-pacman -S switch-libjson-c switch-curl
-make            # dist/switch/gowithme.club.nro
+make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
 설정 키, 메모리 예산, 콘솔 측정값: [docs/DEVELOPMENT.ru.md](../DEVELOPMENT.ru.md)(러시아어).

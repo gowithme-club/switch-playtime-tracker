@@ -64,7 +64,7 @@ CFWのAtmosphereを導入したNintendo Switch向けの、オープンソース�
 
 ## インストール
 
-1. [最新リリース](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest)から`gowithme.club.nro`をダウンロードし、SDカードの`switch`フォルダに置きます。
+1. [最新リリース](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest)から`gowithme.club_v<version>.nro`をダウンロードし、SDカードの`switch`フォルダに置きます。
 2. homebrewメニュー（「アルバム」、またはRボタンを押しながら起動した任意のゲーム）を開き、**gowithme.club**を起動します。モジュールがインストールされ、再起動なしで起動し、6桁のコードとQRコードが表示されます。
 3. スマートフォンでQRコードを読み取るか、[gowithme.club/switch](https://gowithme.club/switch)でコードを入力します。Google、Telegram、Discordのいずれかでサインインしてください。初回のサインイン時に新しいアカウントが作成されます。
 
@@ -116,7 +116,7 @@ CFWを導入していないSwitchも、homebrewなしでフレンドコードを
 
 ```bash
 dkp-pacman -S switch-libjson-c switch-curl
-make            # dist/switch/gowithme.club.nro
+make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
 設定キー、メモリの使用量、本体での計測については[docs/DEVELOPMENT.ru.md](../DEVELOPMENT.ru.md)（ロシア語）をご覧ください。

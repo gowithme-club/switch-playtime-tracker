@@ -68,7 +68,7 @@ console by a QR code.
 
 ## Install
 
-1. Download `gowithme.club.nro` from the
+1. Download `gowithme.club_v<version>.nro` from the
    [latest release](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest)
    and put it in the `switch` folder on the SD card.
 2. Open the homebrew menu (the Album, or any game started while holding R)
@@ -135,7 +135,7 @@ You need [devkitPro](https://devkitpro.org) with `switch-libjson-c` and `switch-
 
 ```bash
 dkp-pacman -S switch-libjson-c switch-curl
-make            # dist/switch/gowithme.club.nro
+make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
 Config keys, memory budget and console measurements (in Russian): [docs/DEVELOPMENT.ru.md](docs/DEVELOPMENT.ru.md).

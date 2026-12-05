@@ -64,7 +64,7 @@
 
 ## การติดตั้ง
 
-1. ดาวน์โหลด `gowithme.club.nro` จาก [เวอร์ชันล่าสุด](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest) แล้ววางไว้ในโฟลเดอร์ `switch` บนการ์ด SD
+1. ดาวน์โหลด `gowithme.club_v<version>.nro` จาก [เวอร์ชันล่าสุด](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest) แล้ววางไว้ในโฟลเดอร์ `switch` บนการ์ด SD
 2. เปิดเมนู homebrew ผ่านอัลบั้ม (Album) หรือเปิดเกมใดก็ได้ขณะกด R ค้างไว้ แล้วเปิด **gowithme.club** ตัวติดตั้งจะติดตั้งโมดูล เริ่มการทำงานโดยไม่ต้องรีบูต และแสดงรหัส 6 หลักพร้อม QR โค้ด
 3. สแกน QR โค้ดด้วยโทรศัพท์ หรือป้อนรหัสที่ [gowithme.club/switch](https://gowithme.club/switch) จากนั้นลงชื่อเข้าใช้ด้วย Google, Telegram หรือ Discord ระบบจะสร้างบัญชีใหม่ให้เมื่อลงชื่อเข้าใช้ครั้งแรก
 
@@ -116,7 +116,7 @@ Switch ที่ไม่ได้ลง CFWเชื่อมโยงกับ
 
 ```bash
 dkp-pacman -S switch-libjson-c switch-curl
-make            # dist/switch/gowithme.club.nro
+make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
 คีย์การตั้งค่า งบหน่วยความจำ และค่าที่วัดจากคอนโซล: [docs/DEVELOPMENT.ru.md](../DEVELOPMENT.ru.md) (ภาษารัสเซีย)
