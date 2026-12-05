@@ -18,7 +18,8 @@
 ///
 /// `titleNameOut`, when non-NULL, receives the name the server resolved for
 /// `playing` (its `current[0].titleName`), or is cleared when it has none.
-/// This console cannot read its own NACP (see AGENTS.md), so the server is
+/// The module cannot read a title's NACP: the console refuses the short read,
+/// and the full one needs more heap than the module can keep. So the server is
 /// the only place a name can come from.
 bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 startedAtSec, const std::string& account,
                      std::string* watermarkOut, std::string* titleNameOut = NULL);
