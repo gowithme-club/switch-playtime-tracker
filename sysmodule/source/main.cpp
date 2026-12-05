@@ -31,11 +31,12 @@
 #include "journal_dump.hpp"
 #include "probe.hpp"
 #include "shared_files.hpp"
+#include "toasts.hpp"
 #include "utilities.hpp"
 #include "version.hpp"
 
-// The console's language, for the one toast that is not a game's name.
-static bool g_russian = false;
+// The console's language, for the toasts.
+static Lang g_lang = LANG_EN;
 
 // How far the journal upload has come, for the installer's screen
 // (shared_files.hpp), through a temporary file so it never reads half of one.
@@ -129,8 +130,8 @@ static void announceUpdate(const IngestConfig& cfg) {
     if (announced || latest[0] == '\0' || !versionNewer(latest, MODULE_VERSION)) return;
     announced = true;
     writeToLog("[Update] %s is out; this is %s.", latest, MODULE_VERSION);
-    char text[64];
-    snprintf(text, sizeof(text), g_russian ? "Вышла gowithme.club %s" : "gowithme.club %s is out", latest);
+    char text[kToastBytes];
+    formatVersionOut(g_lang, latest, text, sizeof(text));
     notifyUltrahand(cfg, text);
 }
 
@@ -194,9 +195,10 @@ void __appInit(void) {
     // one included, reads the plain system version, so the rest comes from
     // spl below.
     if (R_SUCCEEDED(setInitialize())) {
-        u64 language = 0;
-        if (R_SUCCEEDED(setGetSystemLanguage(&language))) {
-            g_russian = strncmp(reinterpret_cast<const char*>(&language), "ru", 2) == 0;
+        u64 code = 0;
+        SetLanguage language;
+        if (R_SUCCEEDED(setGetSystemLanguage(&code)) && R_SUCCEEDED(setMakeLanguage(code, &language))) {
+            g_lang = languageFromSystem(language);
         }
         setExit();
     }
@@ -619,13 +621,11 @@ int main(int argc, char* argv[]) {
                     // counts — what it leaves nameless, such as the homebrew
                     // menu installed as a title, it does not count either.
                     if (sessionJustNamed && report) {
-                        char text[128] = "";
+                        char text[kToastBytes] = "";
                         if (!serverTitleName.empty()) {
-                            snprintf(text, sizeof(text), g_russian ? "Играет: %.60s" : "Playing: %.60s",
-                                     serverTitleName.c_str());
+                            formatPlaying(g_lang, serverTitleName.c_str(), text, sizeof(text));
                         } else if (lastInfo.title_name[0] != '\0') {
-                            snprintf(text, sizeof(text), g_russian ? "Играет: %.60s" : "Playing: %.60s",
-                                     lastInfo.title_name);
+                            formatPlaying(g_lang, lastInfo.title_name, text, sizeof(text));
                         }
                         if (text[0] != '\0') notifyUltrahand(cfg, text);
                     }
@@ -727,8 +727,7 @@ int main(int argc, char* argv[]) {
                         // nothing at all — that is the journal draining, which
                         // the person did not just do.
                         if (drained.recent > 0) {
-                            char text[128];
-                            char span[20];
+                            char text[kToastBytes];
                             if (drained.accepted <= (int)IngestBatchResult::MAX_KEPT &&
                                 drained.kept.size() == (size_t)drained.accepted) {
                                 // Same shape as the Telegram session card: the
@@ -739,23 +738,13 @@ int main(int argc, char* argv[]) {
                                 // when the server could not count it.
                                 for (const IngestStoredSession& row : drained.kept) {
                                     if (!row.recent) continue;
-                                    formatPlaySpan(row.seconds, g_russian, span, sizeof(span));
-                                    if (row.totalSeconds > 0) {
-                                        char total[20];
-                                        formatPlaySpan(row.totalSeconds, g_russian, total, sizeof(total));
-                                        snprintf(text, sizeof(text),
-                                                 g_russian ? "%.60s\n%s · всего %s" : "%.60s\n%s · %s total",
-                                                 row.titleName.c_str(), span, total);
-                                    } else {
-                                        snprintf(text, sizeof(text), "%.60s\n%s", row.titleName.c_str(), span);
-                                    }
+                                    formatSession(g_lang, row.titleName.c_str(), row.seconds, row.totalSeconds,
+                                                  text, sizeof(text));
                                     notifyUltrahand(cfg, text);
                                 }
                             } else {
-                                formatPlaySpan(drained.totalSeconds, g_russian, span, sizeof(span));
-                                snprintf(text, sizeof(text),
-                                         g_russian ? "Сессий ушло: %d, всего %s" : "%d sessions sent, %s in total",
-                                         drained.accepted, span);
+                                formatSessionsSent(g_lang, drained.accepted, drained.totalSeconds, text,
+                                                   sizeof(text));
                                 notifyUltrahand(cfg, text);
                             }
                         }

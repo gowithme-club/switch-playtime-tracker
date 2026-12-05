@@ -48,13 +48,22 @@ uint32_t nextCodepoint(const std::string& text, size_t& index) {
     return value;
 }
 
-// The font that has the glyph: text first, then the button font.
+// Where a line may break in Japanese and Chinese; it is never drawn.
+constexpr uint32_t kZeroWidthSpace = 0x200B;
+const char* const kZeroWidthSpaceUtf8 = "\xE2\x80\x8B";
+
+bool isNoBreakSpace(uint32_t codepoint) { return codepoint == 0xA0 || codepoint == 0x202F; }
+
+// The first font in the order that has the glyph.
 const Font* fontFor(const Fonts& fonts, uint32_t codepoint, int* glyph) {
-    for (const Font* font : {&fonts.text, &fonts.symbols}) {
+    for (int i = 0; i < fonts.count; i++) {
+        const Font* font = &fonts.list[i];
         if (!font->loaded) continue;
         *glyph = stbtt_FindGlyphIndex(&font->info, (int)codepoint);
         if (*glyph != 0) return font;
     }
+    // A font without a no-break space draws it as a space.
+    if (isNoBreakSpace(codepoint)) return fontFor(fonts, ' ', glyph);
     return NULL;
 }
 
@@ -66,6 +75,7 @@ float layoutLine(Canvas* canvas, const Fonts& fonts, const std::string& text, fl
     int previousGlyph = 0;
     for (size_t index = 0; index < text.size();) {
         uint32_t codepoint = nextCodepoint(text, index);
+        if (codepoint == kZeroWidthSpace) continue;
         int glyph = 0;
         const Font* font = fontFor(fonts, codepoint, &glyph);
         if (font == NULL) continue;
@@ -105,9 +115,22 @@ float layoutLine(Canvas* canvas, const Fonts& fonts, const std::string& text, fl
 
 }  // namespace
 
-bool loadFont(Font& font, const unsigned char* data) {
-    font.loaded = data != NULL && stbtt_InitFont(&font.info, data, stbtt_GetFontOffsetForIndex(data, 0)) != 0;
+bool addFont(Fonts& fonts, const unsigned char* data) {
+    if (data == NULL || fonts.count >= Fonts::kMax) return false;
+    Font& font = fonts.list[fonts.count];
+    font.loaded = stbtt_InitFont(&font.info, data, stbtt_GetFontOffsetForIndex(data, 0)) != 0;
+    if (font.loaded) fonts.count++;
     return font.loaded;
+}
+
+bool drawsAll(const Fonts& fonts, const std::string& utf8) {
+    for (size_t index = 0; index < utf8.size();) {
+        const uint32_t codepoint = nextCodepoint(utf8, index);
+        if (codepoint == ' ' || codepoint == kZeroWidthSpace || isNoBreakSpace(codepoint)) continue;
+        int glyph = 0;
+        if (fontFor(fonts, codepoint, &glyph) == NULL) return false;
+    }
+    return true;
 }
 
 void fillRect(Canvas& canvas, int x, int y, int w, int h, Color color) { blendRect(canvas, x, y, w, h, color, 255); }
@@ -205,15 +228,20 @@ int drawText(Canvas& canvas, const Fonts& fonts, const std::string& utf8, int x,
 
 int drawParagraph(Canvas& canvas, const Fonts& fonts, const std::string& utf8, int x, int baseline, int maxWidth,
                   float size, int lineHeight, Color color) {
-    std::string line;
+    // A piece runs to the next space or U+200B; what ended the piece before
+    // it is what joins the two on one line: a space, or nothing.
+    std::string line, joiner;
     size_t start = 0;
     while (start < utf8.size()) {
-        size_t end = utf8.find(' ', start);
+        const size_t space = utf8.find(' ', start), zwsp = utf8.find(kZeroWidthSpaceUtf8, start);
+        size_t end = space < zwsp ? space : zwsp;
         if (end == std::string::npos) end = utf8.size();
         std::string word = utf8.substr(start, end - start);
-        start = end + 1;
+        const bool atSpace = end == space;
+        start = end == utf8.size() ? end : end + (atSpace ? 1 : 3);
         if (word.empty()) continue;
-        std::string candidate = line.empty() ? word : line + " " + word;
+        std::string candidate = line.empty() ? word : line + joiner + word;
+        joiner = atSpace ? " " : "";
         if (!line.empty() && textWidth(fonts, candidate, size) > maxWidth) {
             drawText(canvas, fonts, line, x, baseline, size, color);
             baseline += lineHeight;

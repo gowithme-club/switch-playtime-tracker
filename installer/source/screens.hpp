@@ -1,7 +1,7 @@
 #pragma once
 
 // What the installer shows, one full screen at a time, in the console's
-// language (Russian, otherwise English). Like canvas.hpp, free of libnx.
+// language (strings.hpp). Like canvas.hpp, free of libnx.
 
 #include <stdint.h>
 
@@ -9,10 +9,9 @@
 #include <vector>
 
 #include "canvas.hpp"
+#include "language.hpp"
 
 namespace app {
-
-enum class Lang { Ru, En };
 
 enum class Screen {
     Welcome,        ///< what this is, for a console not linked yet
@@ -35,7 +34,7 @@ enum class Failure {
 };
 
 struct ScreenState {
-    Lang lang = Lang::En;
+    Lang lang = LANG_EN;
     Screen screen = Screen::Installing;
     int welcomePage = 0;  ///< of kWelcomePages
     std::string version;  ///< this installer's, which is its module's
@@ -110,6 +109,10 @@ struct Assets {
 /// "L+R+DUP" as the controller's own button glyphs, "" when a key is not one
 /// the overlay's config knows.
 std::string overlayComboGlyphs(const std::string& combo);
+
+/// Whether `fonts` draw every string the screens show in `lang`: a console
+/// whose fonts lack a script is better shown English than gaps.
+bool fontsCover(const Fonts& fonts, Lang lang);
 
 /// Paints the whole 1280×720 screen for `state`.
 void drawScreen(Canvas& canvas, const Assets& assets, const ScreenState& state);

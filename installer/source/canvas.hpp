@@ -32,15 +32,23 @@ struct Font {
     bool loaded = false;
 };
 
-/// The system's own fonts: the standard one for text, and Nintendo's
-/// extension font for the controller buttons it draws at private-use code
+/// The system's own fonts, in the order a character is looked for: the
+/// shared fonts as the system orders them for the console's language (the
+/// standard one, or the Chinese or Korean one first), and Nintendo's
+/// extension font, which draws the controller buttons at private-use code
 /// points (U+E0E0 is the A button).
 struct Fonts {
-    Font text;
-    Font symbols;
+    static constexpr int kMax = 8;
+    Font list[kMax];
+    int count = 0;
 };
 
-bool loadFont(Font& font, const unsigned char* data);
+/// Puts a font at the end of the order; false when `data` is not one or
+/// there is no room.
+bool addFont(Fonts& fonts, const unsigned char* data);
+/// Whether the fonts draw every character of `utf8`. Spaces, no-break spaces
+/// and U+200B need no glyph of their own.
+bool drawsAll(const Fonts& fonts, const std::string& utf8);
 
 void fillRect(Canvas& canvas, int x, int y, int w, int h, Color color);
 /// Blends `color` at `alpha` (0–255) over what is already there.
@@ -57,7 +65,8 @@ int textWidth(const Fonts& fonts, const std::string& utf8, float size);
 /// Draws one line with its baseline at `baseline`; returns its width.
 int drawText(Canvas& canvas, const Fonts& fonts, const std::string& utf8, int x, int baseline, float size,
              Color color);
-/// Wraps on spaces within `maxWidth`; returns the baseline of the last line.
+/// Wraps within `maxWidth` at spaces and at U+200B, which Japanese and Chinese
+/// put between phrases; returns the baseline of the last line.
 int drawParagraph(Canvas& canvas, const Fonts& fonts, const std::string& utf8, int x, int baseline, int maxWidth,
                   float size, int lineHeight, Color color);
 /// A QR code for `text` on a white square `size` pixels wide, quiet zone

@@ -199,16 +199,19 @@ icons:
 			>> assets/$$name.rgba; \
 	done
 
-# The screens rendered on this machine, in both languages, as PPM files:
-#   make preview FONT=<standard.ttf> SYMBOLS=<extension.ttf> OUT=<dir>
+# The screens rendered on this machine, in every language, as PPM files:
+#   make preview FONT=<standard.ttf> SYMBOLS=<extension.ttf> OUT=<dir> \
+#       EXTRA="ko=<korean.ttf> zh-Hans=<chinese.ttf> zh-Hant=<chinese.ttf>"
 # The console's fonts are Nintendo's; dump them with plGetSharedFontByType.
+# EXTRA puts a font of a language's own first, as the console does for
+# Chinese and Korean.
 .PHONY: preview
 preview:
 	@mkdir -p $(OUT) build/preview
 	@cc -c -O1 third_party/qrcodegen.c -o build/preview/qrcodegen.o
-	@c++ -std=c++17 -O1 -Isource -Ithird_party tools/preview.cpp source/canvas.cpp source/screens.cpp \
+	@c++ -std=c++17 -O1 -Isource -I../common -Ithird_party tools/preview.cpp source/canvas.cpp source/screens.cpp \
 		build/preview/qrcodegen.o -o build/preview/preview
-	@build/preview/preview $(FONT) $(SYMBOLS) assets $(OUT)
+	@build/preview/preview $(FONT) $(SYMBOLS) assets $(OUT) $(EXTRA)
 
 #---------------------------------------------------------------------------------
 clean:

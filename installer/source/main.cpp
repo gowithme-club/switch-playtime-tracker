@@ -73,14 +73,36 @@ class App {
 public:
     bool init() {
         romfsInit();
+        // The console's language, and the shared fonts in the order the
+        // system draws it with: Chinese and Korean have fonts of their own.
+        u64 languageCode = 0;
+        Lang lang = LANG_EN;
+        if (R_SUCCEEDED(setInitialize())) {
+            SetLanguage language;
+            if (R_SUCCEEDED(setGetSystemLanguage(&languageCode)) &&
+                R_SUCCEEDED(setMakeLanguage(languageCode, &language))) {
+                lang = languageFromSystem(language);
+            }
+            setExit();
+        }
         plInitialize(PlServiceType_User);
-        PlFontData standard = {}, extension = {};
-        if (R_SUCCEEDED(plGetSharedFontByType(&standard, PlSharedFontType_Standard))) {
-            loadFont(assets_.fonts.text, static_cast<const unsigned char*>(standard.address));
+        PlFontData fonts[PlSharedFontType_Total] = {};
+        s32 total = 0;
+        if (R_FAILED(plGetSharedFont(languageCode, fonts, PlSharedFontType_Total, &total))) total = 0;
+        bool standard = false, extension = false;
+        for (s32 i = 0; i < total; i++) {
+            addFont(assets_.fonts, static_cast<const unsigned char*>(fonts[i].address));
+            standard = standard || fonts[i].type == PlSharedFontType_Standard;
+            extension = extension || fonts[i].type == PlSharedFontType_NintendoExt;
         }
-        if (R_SUCCEEDED(plGetSharedFontByType(&extension, PlSharedFontType_NintendoExt))) {
-            loadFont(assets_.fonts.symbols, static_cast<const unsigned char*>(extension.address));
+        PlFontData font = {};
+        if (!standard && R_SUCCEEDED(plGetSharedFontByType(&font, PlSharedFontType_Standard))) {
+            addFont(assets_.fonts, static_cast<const unsigned char*>(font.address));
         }
+        if (!extension && R_SUCCEEDED(plGetSharedFontByType(&font, PlSharedFontType_NintendoExt))) {
+            addFont(assets_.fonts, static_cast<const unsigned char*>(font.address));
+        }
+        state_.lang = fontsCover(assets_.fonts, lang) ? lang : LANG_EN;
         images_[0] = readFile("romfs:/wordmark.rgba");
         images_[1] = readFile("romfs:/telegram.rgba");
         images_[2] = readFile("romfs:/discord.rgba");
@@ -92,13 +114,6 @@ public:
 
         state_.version = INSTALLER_VERSION;
         state_.overlayCombo = readOverlayCombo();
-        if (R_SUCCEEDED(setInitialize())) {
-            u64 code = 0;
-            if (R_SUCCEEDED(setGetSystemLanguage(&code)) && strncmp(reinterpret_cast<const char*>(&code), "ru", 2) == 0) {
-                state_.lang = Lang::Ru;
-            }
-            setExit();
-        }
         if (R_SUCCEEDED(setsysInitialize())) {
             SetSysDeviceNickName nickname = {};
             if (R_SUCCEEDED(setsysGetDeviceNickname(&nickname))) {
@@ -119,7 +134,7 @@ public:
 
         framebufferCreate(&framebuffer_, nwindowGetDefault(), kWidth, kHeight, PIXEL_FORMAT_RGBA_8888, 2);
         framebufferMakeLinear(&framebuffer_);
-        return assets_.fonts.text.loaded;
+        return assets_.fonts.count > 0;
     }
 
     void exit() {

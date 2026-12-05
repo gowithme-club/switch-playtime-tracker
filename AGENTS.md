@@ -4,9 +4,11 @@ Canonical instructions for any agent working in this repository. `CLAUDE.md` onl
 
 ## What this is
 
-One Atmosphere sysmodule for a CFW Nintendo Switch — `sysmodule/`, Title ID `4200000000505341`, versioned by `VERSION` at the repo root — which reports play activity to the gowithme.club server, and the installer a person actually runs: `installer/`, a homebrew app (`gowithme.club.nro`) that carries the module in its romfs, puts it in place and starts it through `pm:shell` without a reboot, and links the console by the server's pairing code with a QR code (ingest v1, "Pairing by code"). `common/` holds what both build (the console id). `make` builds both and leaves `dist/switch/gowithme.club.nro`.
+One Atmosphere sysmodule for a CFW Nintendo Switch — `sysmodule/`, Title ID `4200000000505341`, versioned by `VERSION` at the repo root — which reports play activity to the gowithme.club server, and the installer a person actually runs: `installer/`, a homebrew app (`gowithme.club.nro`) that carries the module in its romfs, puts it in place and starts it through `pm:shell` without a reboot, and links the console by the server's pairing code with a QR code (ingest v1, "Pairing by code"). `common/` holds what both build (the console id, and which language a console gets). `make` builds both and leaves `dist/switch/gowithme.club.nro`.
 
-The installer draws its screens itself (`installer/source/canvas.cpp`, `screens.cpp`: libnx framebuffer, the system's shared fonts through stb_truetype, nayuki's qrcodegen); those two files touch no libnx, so `make -C installer preview` renders every screen on a workstation. Its texts are listed in the server's DESIGN.md, "Copy outside the site".
+The installer draws its screens itself (`installer/source/canvas.cpp`, `screens.cpp`: libnx framebuffer, the system's shared fonts through stb_truetype, nayuki's qrcodegen); those two files touch no libnx, so `make -C installer preview` renders every screen in every language on a workstation. The fonts are loaded in the order the system gives for its language, which puts Chinese and Korean first where they are the language; a language the loaded fonts cannot draw falls back to English rather than show blanks (`fontsCover`). Its texts are listed in the server's DESIGN.md, "Copy outside the site".
+
+What a player sees on the console — the installer's screens and the module's toasts — speaks the console's system language, in every language the Switch offers, English for anything else (owner decision, 2026-12-05): `installer/source/strings.hpp` and `sysmodule/source/messages.hpp` hold one row per string and one entry per language. A new string goes into every language at once; `make test` checks that each keeps English's placeholders and that every toast fits its buffer. Japanese and Chinese mark where a paragraph may break with U+200B; the toasts carry none.
 
 There is no remote-restart module. The reloader module (`4200000000505342`), which restarted this one over LAN TCP, was deleted because its listener wedged in a `poll` that never returned; it is in git history.
 
@@ -44,7 +46,7 @@ There is no CI and no container recipe in the repo — that was deliberate, do n
 
 ## Testing
 
-There is no test suite and no host-runnable code — everything depends on Horizon services. Verification is a real console: install, then read `sdmc:/config/gowithme.club/log.txt`. Compiling is the only check available from a workstation.
+`make test` runs the host tests in `tests/` with plain `c++`, no devkitPro: the strings of every language, and the toasts built from them with the longest values they can get. Everything else depends on Horizon services, so verification is a real console: install, then read `sdmc:/config/gowithme.club/log.txt`.
 
 The console's SD card is reachable over FTP (an FTP sysmodule such as sys-ftpd, port 5000) — that is how new builds go over and how logs and configs are read back without touching the card:
 
