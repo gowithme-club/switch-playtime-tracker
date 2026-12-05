@@ -73,7 +73,16 @@ struct ScreenState {
 
     Failure failure = Failure::None;
     std::string failureDetail;  ///< a result code or HTTP status, for support
+
+    Screen helpFrom = Screen::Linked;  ///< where help was opened, and where B on it goes back to
 };
+
+/// Whether the help screen also offers to link again and to remove the
+/// module: only when it was opened from a linked console, and not while the
+/// history uploads, which either would cut off.
+inline bool helpManages(const ScreenState& state) {
+    return state.helpFrom == Screen::Linked && !state.historyBehind;
+}
 
 /// The onboarding a console not linked yet opens on, page by page.
 constexpr int kWelcomePages = 2;
