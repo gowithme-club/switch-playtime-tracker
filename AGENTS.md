@@ -12,7 +12,7 @@ What a player sees on the console — the installer's screens and the module's t
 
 There is no remote-restart module. The reloader module (`4200000000505342`), which restarted this one over LAN TCP, was deleted because its listener wedged in a `poll` that never returned; it is in git history.
 
-The server contract is `docs/ingest-api-v1.md` in the server repo, with a client-author version at `docs/ingest-api-v1-client.md`. `README.md` (English) and `README.ru.md` are the short public pages for people installing the module — keep them in step with each other and with the site's setup guide; `docs/DEVELOPMENT.ru.md` holds the full install, config and reasoning. Documents, code comments, tool output and commit messages are English; Russian stays only in `README.ru.md` and in what a console set to Russian shows (owner decision, 2026-12-04).
+The server contract is `docs/ingest-api-v1.md` in the server repo, with a client-author version at `docs/ingest-api-v1-client.md`. `README.md` (English) and its translations, `docs/readme/README.<lang>.md` in the 27 other languages the PS5 offers, are the short public pages for people installing the module — keep them in step with each other and with the site's setup guide (a change to `README.md` goes into every translation, and every page carries the same switcher of all 28 languages under the banner); `docs/DEVELOPMENT.ru.md` holds the full install, config and reasoning. Documents, code comments, tool output and commit messages are English; other languages appear only in the README's translations and in what a player sees on the console (owner decision, 2026-12-04).
 
 ## Sibling repositories
 
