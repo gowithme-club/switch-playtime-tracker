@@ -61,16 +61,48 @@ void strokePath(Canvas& canvas, const float* xy, int count, float width, Color c
 /// Straight RGBA bytes, blended by their own alpha.
 void blitRgba(Canvas& canvas, const uint8_t* rgba, int w, int h, int x, int y);
 
-int textWidth(const Fonts& fonts, const std::string& utf8, float size);
-/// Draws one line with its baseline at `baseline`; returns its width.
-int drawText(Canvas& canvas, const Fonts& fonts, const std::string& utf8, int x, int baseline, float size,
-             Color color);
+/// How far above its baseline a line of `size` reaches: the first font's
+/// ascent. With the system font a size is its ascent plus its descent, as in
+/// CSS, so a line box of height h puts the baseline at
+/// (h - size) / 2 + fontAscent(size) below its top.
+float fontAscent(const Fonts& fonts, float size);
+
+/// `tracking` is added after every character, as CSS letter-spacing is.
+int textWidth(const Fonts& fonts, const std::string& utf8, float size, float tracking = 0);
+/// Draws one line with its baseline at `baseline`; returns its width. `bold`
+/// thickens every stroke by that many pixels on each side, for a font of one
+/// weight, without moving the characters apart.
+int drawText(Canvas& canvas, const Fonts& fonts, const std::string& utf8, float x, int baseline, float size,
+             Color color, float bold = 0, float tracking = 0);
+
+/// A stretch of a paragraph, bytes `from` to `to`, drawn in a colour of its own.
+struct Mark {
+    size_t from = 0;
+    size_t to = 0;
+    Color color = 0;
+};
+
+/// How many lines `utf8` takes within `maxWidth`, wrapped as drawParagraph
+/// wraps it.
+int paragraphLines(const Fonts& fonts, const std::string& utf8, int maxWidth, float size);
 /// Wraps within `maxWidth` at spaces and at U+200B, which Japanese and Chinese
-/// put between phrases; returns the baseline of the last line.
-int drawParagraph(Canvas& canvas, const Fonts& fonts, const std::string& utf8, int x, int baseline, int maxWidth,
-                  float size, int lineHeight, Color color);
-/// A QR code for `text` on a white square `size` pixels wide, quiet zone
-/// included. Returns false when the text does not fit a QR code.
-bool drawQr(Canvas& canvas, const std::string& text, int x, int y, int size);
+/// put between phrases, the first line's baseline at `baseline` and each next
+/// one `lineHeight` lower; returns how many lines it took.
+int drawParagraph(Canvas& canvas, const Fonts& fonts, const std::string& utf8, float x, float baseline, int maxWidth,
+                  float size, float lineHeight, Color color, float bold = 0, const Mark* mark = nullptr);
+
+/// One character of `utf8`, its ink centred on `cx`, `cy`, at the size that
+/// makes the ink `inkHeight` pixels tall: a controller button of Nintendo's
+/// extension font as a disc of a given size.
+void drawSymbol(Canvas& canvas, const Fonts& fonts, const std::string& utf8, float cx, float cy, float inkHeight,
+                Color color);
+/// One character at `size`, its ink centred on `cx`, `cy`: a digit in a disc.
+void drawCentred(Canvas& canvas, const Fonts& fonts, const std::string& utf8, float cx, float cy, float size,
+                 Color color, float bold = 0);
+
+/// A QR code for `text` on a white square `size` pixels wide with corners
+/// rounded by `radius`; the modules fill all of it but `padding` on each side.
+/// Returns false when the text does not fit a QR code.
+bool drawQr(Canvas& canvas, const std::string& text, int x, int y, int size, int padding, int radius);
 
 }  // namespace app

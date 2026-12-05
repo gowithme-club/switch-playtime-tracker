@@ -45,6 +45,9 @@ struct ScreenState {
     /// The newer installer being offered or downloaded; empty while it is
     /// looked for.
     std::string updateVersion;
+    /// The person put the newer installer off ("Later"): the header names it
+    /// beside this version, and the linked screen offers it on X.
+    bool updateWaiting = false;
     /// What it changes, newest release first: every release since this
     /// one, for a person may open the app again only months later.
     std::vector<ReleaseNotes> updateNotes;
@@ -65,10 +68,11 @@ struct ScreenState {
     /// The owner's page on the site (PROFILE_FILE), empty until the module's
     /// heartbeat has brought it or while the owner has no nickname.
     std::string profileUrl;
-
-    /// The overlay's key combination as its config writes it ("L+R+DUP"),
-    /// empty when no overlay is installed.
-    std::string overlayCombo;
+    /// What this console has recorded to the owner's profile (PROFILE_FILE);
+    /// the linked screen shows it only when known.
+    bool statsKnown = false;
+    int statSeconds = 0;
+    int statGames = 0;
 
     // The module's journal upload (HISTORY_FILE), while the console is linked.
     bool historyKnown = false;
@@ -116,11 +120,9 @@ struct Assets {
     Image telegram;
     Image discord;
     Image github;
+    /// The gamepad drawn beside a module that is not running.
+    Image emblem;
 };
-
-/// "L+R+DUP" as the controller's own button glyphs, "" when a key is not one
-/// the overlay's config knows.
-std::string overlayComboGlyphs(const std::string& combo);
 
 /// Whether `fonts` draw every string the screens show in `lang`: a console
 /// whose fonts lack a script is better shown English than gaps.

@@ -185,19 +185,31 @@ romfs:
 	@cp assets/*.rgba romfs/
 	@rm -f $(TARGET).nro
 
-# The marks on the help screen, rasterised from the SVGs beside them (the
-# site's own marks) at the size the screen draws them. Needs ImageMagick; the
-# .rgba files are committed, so a build does not. The format is the
-# wordmark's: width and height as 32-bit little-endian words, then RGBA.
+# The marks the screens draw, rasterised from the SVGs beside them (the site's
+# own marks) at the size the screens draw them: the services on the help
+# screen, the wordmark in the header, and the gamepad beside a module that is
+# not running, in the theme's `raised`. Needs ImageMagick; the .rgba files are
+# committed, so a build does not. The format: width and height as 32-bit
+# little-endian words, then straight RGBA.
 ICONS := telegram discord github
-ICON_SIZE := 28
+ICON_SIZE := 24
+WORDMARK_HEIGHT := 30
+EMBLEM_WIDTH := 300
+EMBLEM_COLOR := rgb(43,46,49)
+RASTER := magick -background none -density 600
 .PHONY: icons
 icons:
 	@for name in $(ICONS); do \
 		perl -e 'print pack("VV", @ARGV)' $(ICON_SIZE) $(ICON_SIZE) > assets/$$name.rgba; \
-		magick -background none -density 600 assets/$$name.svg -resize $(ICON_SIZE)x$(ICON_SIZE) -depth 8 RGBA:- \
-			>> assets/$$name.rgba; \
+		$(RASTER) assets/$$name.svg -resize $(ICON_SIZE)x$(ICON_SIZE) -depth 8 RGBA:- >> assets/$$name.rgba; \
 	done
+	@$(RASTER) assets/wordmark.svg -resize x$(WORDMARK_HEIGHT) -format '%w %h' info: \
+		| xargs perl -e 'print pack("VV", @ARGV)' > assets/wordmark.rgba
+	@$(RASTER) assets/wordmark.svg -resize x$(WORDMARK_HEIGHT) -depth 8 RGBA:- >> assets/wordmark.rgba
+	@$(RASTER) assets/emblem.svg -resize $(EMBLEM_WIDTH)x -format '%w %h' info: \
+		| xargs perl -e 'print pack("VV", @ARGV)' > assets/emblem.rgba
+	@$(RASTER) assets/emblem.svg -resize $(EMBLEM_WIDTH)x -fill '$(EMBLEM_COLOR)' -colorize 100 -depth 8 RGBA:- \
+		>> assets/emblem.rgba
 
 # The screens rendered on this machine, in every language, as PPM files:
 #   make preview FONT=<standard.ttf> SYMBOLS=<extension.ttf> OUT=<dir> \

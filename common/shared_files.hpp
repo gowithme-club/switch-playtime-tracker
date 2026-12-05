@@ -11,8 +11,10 @@
 #define HISTORY_FILE "sdmc:/config/gowithme.club/history.json"
 
 /// Written by the module from its heartbeat's answer, read by the installer to
-/// name the owner and show their page as a QR code: {"url": "<profileUrl>"}.
-/// Absent while the owner has no page on the site; the installer removes it
+/// name the owner, show their page as a QR code and say what this console has
+/// recorded: {"url": "<profileUrl>", "seconds": of play, "games": told apart}.
+/// "url" is empty while the owner has no page on the site, and the two counts
+/// are left out when the server sent none. The installer removes the file
 /// when it links the console again.
 #define PROFILE_FILE "sdmc:/config/gowithme.club/profile.json"
 

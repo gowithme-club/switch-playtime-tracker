@@ -70,7 +70,7 @@
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="主機上的安裝程式：「連動這台主機」、6位數驗證碼和QR碼" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="連結後的安裝程式：「主機已連動」、已載入的遊玩紀錄和個人檔案的QR碼" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="連結後的安裝程式：個人檔案的QR碼" width="49%">
 </p>
 
 不用編寫設定檔。若要更新，開啟安裝程式即可：如有新版本，它會自動從GitHub下載，並直接替換模組。模組的日誌會寫入SD卡的`config/gowithme.club/log.txt`。
@@ -105,7 +105,7 @@ NX Activity Log在主機上顯示主機的遊玩日誌。這個追蹤器讀取�
 遊戲的Title ID和名稱、每次遊玩的開始與結束時間、遊玩時間，以及主機使用者的暱稱。
 
 **如何移除？**
-開啟安裝程式，按−進入說明，再按X選擇**移除sysmodule**。
+開啟安裝程式，按−進入說明，再按X選擇**移除追蹤器**。
 
 **我的Switch沒有改機。**
 未改機的Switch可以在gowithme.club上透過好友編號連結，不需要任何自製軟體。

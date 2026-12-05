@@ -80,7 +80,7 @@ enda installationsapp sätter upp allt och länkar konsolen med en QR-kod.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Installationsappen på konsolen: ”Link this console”, en sexsiffrig kod och en QR-kod" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="Installationsappen efter länkningen: ”Console linked”, inläst spelhistorik och en QR-kod till profilen" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="Installationsappen efter länkningen: en QR-kod till profilen" width="49%">
 </p>
 
 Ingen konfigurationsfil att skriva. Uppdatera genom att öppna
@@ -125,7 +125,7 @@ Spelets title ID och namn, start- och sluttider för spelpassen, speltid och
 konsolprofilens smeknamn.
 
 **Hur tar jag bort den?**
-Öppna installationsappen, tryck på − för Help och sedan på X för **Remove the sysmodule**.
+Öppna installationsappen, tryck på − för Help och sedan på X för **Remove the tracker**.
 
 **Jag har en omoddad Switch.**
 En omoddad Switch länkas på gowithme.club med vänkod (Friend Code), utan

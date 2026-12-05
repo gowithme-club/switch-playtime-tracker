@@ -81,7 +81,7 @@ de console via een QR-code.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Het installatieprogramma op de console: “Koppel deze console”, een zescijferige code en een QR-code" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="Het installatieprogramma na het koppelen: “Console gekoppeld”, de geladen speelgeschiedenis en een QR-code van het profiel" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="Het installatieprogramma na het koppelen: een QR-code van het profiel" width="49%">
 </p>
 
 Geen configuratiebestand om te schrijven. Om bij te werken, open je het
@@ -127,7 +127,7 @@ De title ID en naam van de game, de begin- en eindtijd van sessies, de speeltijd
 en de bijnaam van het consoleprofiel.
 
 **Hoe verwijder ik hem?**
-Open het installatieprogramma, druk op − voor Help en daarna op X **Sysmodule verwijderen**.
+Open het installatieprogramma, druk op − voor Help en daarna op X **Tracker verwijderen**.
 
 **Ik heb een Switch zonder mods.**
 Een Switch zonder mods koppel je op gowithme.club met je vriendcode, zonder

@@ -82,7 +82,7 @@ mediante un código QR.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="El instalador en la consola: «Vincula esta consola», un código de seis dígitos y un código QR" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="El instalador tras la vinculación: «Consola vinculada», el historial de juego cargado y el código QR del perfil" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="El instalador tras la vinculación: el código QR del perfil" width="49%">
 </p>
 
 Sin archivos de configuración que escribir. Para actualizar, abre el instalador:
@@ -129,7 +129,7 @@ El title ID y el nombre del juego, las horas de inicio y fin de cada sesión, el
 tiempo de juego y el apodo del perfil de la consola.
 
 **¿Cómo lo desinstalo?**
-Abre el instalador, pulsa − para ir a Ayuda y luego X **Eliminar el sysmodule**.
+Abre el instalador, pulsa − para ir a Ayuda y luego X **Eliminar el tracker**.
 
 **Tengo una Switch sin modificar.**
 Una Switch sin modificar se vincula en gowithme.club con el código de amigo,

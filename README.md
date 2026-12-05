@@ -80,7 +80,7 @@ console by a QR code.
 
 <p align="center">
   <img src=".github/assets/installer-pairing.png" alt="The installer on the console: Link this console, a six-digit code and a QR code" width="49%">
-  <img src=".github/assets/installer-linked.png" alt="The installer after linking: Console linked, play history loaded and a QR code of the profile" width="49%">
+  <img src=".github/assets/installer-linked.png" alt="The installer after linking: a QR code of the profile" width="49%">
 </p>
 
 No config file to write. To update, open the installer: when a newer release is
@@ -125,7 +125,7 @@ The game's title ID and name, session start and end times, playtime and the
 console profile nickname.
 
 **How do I remove it?**
-Open the installer, press − for Help, then X **Remove the sysmodule**.
+Open the installer, press − for Help, then X **Remove the tracker**.
 
 **I have a stock Switch.**
 A stock Switch connects on gowithme.club by Friend Code, with no homebrew.

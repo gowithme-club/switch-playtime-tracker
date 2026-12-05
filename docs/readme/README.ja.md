@@ -70,7 +70,7 @@ CFWのAtmosphereを導入したNintendo Switch向けの、オープンソース�
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="本体上のインストーラー：「この本体を連携」、6桁のコード、QRコード" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="リンク後のインストーラー：「本体は連携済みです」、読み込まれたプレイ履歴、プロフィールのQRコード" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="リンク後のインストーラー：プロフィールのQRコード" width="49%">
 </p>
 
 設定ファイルの作成は不要です。アップデートするには、インストーラーを開きます。新しいリリースがあれば、GitHubから自動でダウンロードし、モジュールをその場で置き換えます。モジュールのログはSDカードの`config/gowithme.club/log.txt`に出力されます。
@@ -105,7 +105,7 @@ NX Activity Logは、本体のプレイログを本体上で表示します。�
 ゲームのタイトルIDと名前、プレイの開始・終了時刻、プレイ時間、本体のユーザーのニックネームです。
 
 **アンインストールするには？**
-インストーラーを開き、−でヘルプを開いてから、Xで**sysmoduleを削除**を選びます。
+インストーラーを開き、−でヘルプを開いてから、Xで**トラッカーを削除**を選びます。
 
 **CFWを導入していないSwitchを使っています。**
 CFWを導入していないSwitchも、homebrewなしでフレンドコードを使ってgowithme.clubにリンクできます。

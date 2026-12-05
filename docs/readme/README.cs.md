@@ -80,7 +80,7 @@ a propojí konzoli přes QR kód.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Instalátor na konzoli: „Link this console“, šestimístný kód a QR kód" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="Instalátor po propojení: „Console linked“, načtená herní historie a QR kód profilu" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="Instalátor po propojení: QR kód profilu" width="49%">
 </p>
 
 Žádný konfigurační soubor není potřeba psát. Pro aktualizaci otevři instalátor:
@@ -123,7 +123,7 @@ Title ID a název hry, začátek a konec relací, herní čas a přezdívku prof
 na konzoli.
 
 **Jak ho odstranit?**
-Otevři instalátor, tlačítkem − přejdi do Help a pak zvol X **Remove the sysmodule**.
+Otevři instalátor, tlačítkem − přejdi do Help a pak zvol X **Remove the tracker**.
 
 **Mám neupravený Switch.**
 Neupravený Switch se na gowithme.club propojí přes kód přítele (Friend Code),

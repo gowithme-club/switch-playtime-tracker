@@ -81,7 +81,7 @@ Um único app instalador configura tudo e vincula o console por um código QR.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="O instalador no console: “Vincule este console”, um código de seis dígitos e um código QR" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="O instalador depois da vinculação: “Console vinculado”, o histórico de jogo carregado e um código QR do perfil" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="O instalador depois da vinculação: um código QR do perfil" width="49%">
 </p>
 
 Sem arquivo de configuração para escrever. Para atualizar, abra o instalador:
@@ -128,7 +128,7 @@ O title ID e o nome do jogo, os horários de início e fim das sessões, o tempo
 jogo e o apelido do perfil do console.
 
 **Como removo?**
-Abra o instalador, pressione − (Ajuda) e depois X **Remover o sysmodule**.
+Abra o instalador, pressione − (Ajuda) e depois X **Remover o rastreador**.
 
 **Tenho um Switch sem modificações.**
 Um Switch sem modificações se conecta ao gowithme.club pelo código de amigo, sem

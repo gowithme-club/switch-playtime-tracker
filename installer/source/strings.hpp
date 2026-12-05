@@ -24,9 +24,6 @@ enum Text {
     T_LINK_AGAIN,
     T_REMOVE_MODULE,
     T_LINK_SWITCH,
-    T_MODULE_MISSING,
-    T_MODULE_RUNNING,
-    T_MODULE_STOPPED,
     T_LINK_CONSOLE,
     T_PAIR_LEAD,
     T_PAIR_RETRYING,
@@ -38,16 +35,10 @@ enum Text {
     T_UPDATE_NOW,
     T_UPDATE_LATER,
     T_LINKED_TITLE,
-    T_LINKED_LEAD,
-    T_LINKED_LEAD_SITE,
-    T_LINKED_STOPPED,
-    T_PROFILE_CAPTION,
     T_HISTORY_SOON,
     T_HISTORY_LOADED,
     T_HISTORY_LOADING,
     T_HISTORY_REACHED,
-    T_CLOSE_HINT,
-    T_OVERLAY_HINT,
     T_GAMES_0,
     T_GAMES_1,
     T_GAMES_2,
@@ -84,16 +75,31 @@ enum Text {
     T_REMOVE_LEAD,
     T_REMOVED_TITLE,
     T_REMOVED_LEAD,
-    T_WELCOME_HISTORY,
-    T_WELCOME_PROFILE,
     T_WELCOME_LEAD,
-    T_WELCOME_PLATFORMS,
     T_STEPS_TITLE,
     T_STEP_LINK_TEXT,
     T_STEP_SIGN_IN,
     T_STEP_SIGN_IN_TEXT,
     T_STEP_PLAY,
     T_STEP_PLAY_TEXT,
+    T_WELCOME_TITLE,
+    T_POINT_BACKGROUND,
+    T_POINT_LINK,
+    T_POINT_FREE,
+    T_TRACKER_DOWN,
+    T_NOT_COUNTED,
+    T_STARTS,
+    T_RUNS_BACKGROUND,
+    T_RUNS_YOUR_PROFILE,
+    T_YOUR_PROFILE,
+    T_RECORDED_HERE,
+    T_UPDATE_TO,
+    T_STAT_HOURS_0,
+    T_STAT_HOURS_1,
+    T_STAT_HOURS_2,
+    T_STAT_GAMES_0,
+    T_STAT_GAMES_1,
+    T_STAT_GAMES_2,
     T_COUNT
 };
 
@@ -254,19 +260,19 @@ static const char* const kTexts[][LANG_COUNT] = {
         "重新連動",  // zh-Hant
     },
     {  // T_REMOVE_MODULE
-        "Remove the sysmodule",  // en
-        "Удалить sysmodule",  // ru
-        "sysmoduleを削除",  // ja
-        "Supprimer le sysmodule",  // fr
-        "Eliminar el sysmodule",  // es
-        "Sysmodule entfernen",  // de
-        "Rimuovi il sysmodule",  // it
-        "Sysmodule verwijderen",  // nl
-        "Remover o sysmodule",  // pt
-        "Remover o sysmodule",  // pt-BR
-        "sysmodule 삭제",  // ko
-        "移除sysmodule",  // zh-Hans
-        "移除sysmodule",  // zh-Hant
+        "Remove the tracker",  // en
+        "Удалить трекер",  // ru
+        "トラッカーを削除",  // ja
+        "Supprimer le suivi",  // fr
+        "Eliminar el tracker",  // es
+        "Tracker entfernen",  // de
+        "Rimuovi il tracker",  // it
+        "Tracker verwijderen",  // nl
+        "Remover o rastreador",  // pt
+        "Remover o rastreador",  // pt-BR
+        "트래커 삭제",  // ko
+        "卸载追踪器",  // zh-Hans
+        "移除追蹤器",  // zh-Hant
     },
     {  // T_LINK_SWITCH
         "Link this Switch",  // en
@@ -282,51 +288,6 @@ static const char* const kTexts[][LANG_COUNT] = {
         "이\u00a0Switch 연동하기",  // ko
         "连动这台Switch",  // zh-Hans
         "連動這台Switch",  // zh-Hant
-    },
-    {  // T_MODULE_MISSING
-        "The sysmodule is not installed",  // en
-        "Sysmodule не установлен",  // ru
-        "sysmodule未インストール",  // ja
-        "Le sysmodule n’est pas installé",  // fr
-        "El sysmodule no está instalado",  // es
-        "Sysmodule nicht installiert",  // de
-        "Il sysmodule non è installato",  // it
-        "Sysmodule niet geïnstalleerd",  // nl
-        "O sysmodule não está instalado",  // pt
-        "O sysmodule não está instalado",  // pt-BR
-        "sysmodule이 설치되지 않음",  // ko
-        "sysmodule未安装",  // zh-Hans
-        "sysmodule未安裝",  // zh-Hant
-    },
-    {  // T_MODULE_RUNNING
-        "Sysmodule {} is running",  // en
-        "Sysmodule {} работает",  // ru
-        "sysmodule {}が動作中",  // ja
-        "Sysmodule {} actif",  // fr
-        "Sysmodule {} en ejecución",  // es
-        "Sysmodule {} läuft",  // de
-        "Sysmodule {} in esecuzione",  // it
-        "Sysmodule {} is actief",  // nl
-        "Sysmodule {} em execução",  // pt
-        "Sysmodule {} em execução",  // pt-BR
-        "sysmodule {} 실행 중",  // ko
-        "sysmodule {}正在运行",  // zh-Hans
-        "sysmodule {}執行中",  // zh-Hant
-    },
-    {  // T_MODULE_STOPPED
-        "Sysmodule {} is not running",  // en
-        "Sysmodule {} не запущен",  // ru
-        "sysmodule {}が動作していません",  // ja
-        "Sysmodule {} inactif",  // fr
-        "Sysmodule {} detenido",  // es
-        "Sysmodule {} läuft nicht",  // de
-        "Sysmodule {} non avviato",  // it
-        "Sysmodule {} is niet actief",  // nl
-        "Sysmodule {} parado",  // pt
-        "Sysmodule {} parado",  // pt-BR
-        "sysmodule {} 실행되지 않음",  // ko
-        "sysmodule {}未运行",  // zh-Hans
-        "sysmodule {}未執行",  // zh-Hant
     },
     {  // T_LINK_CONSOLE
         "Link this console",  // en
@@ -404,19 +365,19 @@ static const char* const kTexts[][LANG_COUNT] = {
         "正在取得驗證碼…",  // zh-Hant
     },
     {  // T_INSTALLING
-        "Installing the sysmodule…",  // en
-        "Устанавливаем sysmodule…",  // ru
-        "sysmoduleをインストール中…",  // ja
-        "Installation du sysmodule…",  // fr
-        "Instalando el sysmodule…",  // es
-        "Sysmodule wird installiert\u00a0…",  // de
-        "Installazione del sysmodule…",  // it
-        "Sysmodule wordt geïnstalleerd…",  // nl
-        "A instalar o sysmodule…",  // pt
-        "Instalando o sysmodule…",  // pt-BR
-        "sysmodule 설치 중…",  // ko
-        "正在安装sysmodule…",  // zh-Hans
-        "正在安裝sysmodule…",  // zh-Hant
+        "Installing the tracker…",  // en
+        "Устанавливаем трекер…",  // ru
+        "トラッカーを\u200bインストール中…",  // ja
+        "Installation du suivi…",  // fr
+        "Instalando el tracker…",  // es
+        "Tracker wird installiert …",  // de
+        "Installazione del tracker…",  // it
+        "Tracker wordt geïnstalleerd…",  // nl
+        "A instalar o rastreador…",  // pt
+        "Instalando o rastreador…",  // pt-BR
+        "트래커 설치 중…",  // ko
+        "正在\u200b安装追踪器…",  // zh-Hans
+        "正在\u200b安裝追蹤器…",  // zh-Hant
     },
     {  // T_UPDATING
         "Updating to {}…",  // en
@@ -493,66 +454,6 @@ static const char* const kTexts[][LANG_COUNT] = {
         "主机已连动",  // zh-Hans
         "主機已連動",  // zh-Hant
     },
-    {  // T_LINKED_LEAD
-        "The sysmodule runs in the background: games and hours go to the profile",  // en
-        "Sysmodule работает в фоне: игры и часы загружаются в профиль",  // ru
-        "sysmoduleがバックグラウンドで、ゲームとプレイ時間をプロフィールへ",  // ja
-        "Le sysmodule tourne en arrière-plan\u00a0: jeux et heures vers le profil",  // fr
-        "En segundo plano, el sysmodule envía juegos y horas al perfil",  // es
-        "Das sysmodule läuft im Hintergrund: Spiele und Stunden ins Profil",  // de
-        "In background, il sysmodule invia giochi e ore al profilo",  // it
-        "De sysmodule draait op de achtergrond: games en uren naar je profiel",  // nl
-        "Em segundo plano, o sysmodule envia jogos e horas ao perfil",  // pt
-        "Em segundo plano, o sysmodule envia jogos e horas ao perfil",  // pt-BR
-        "sysmodule이 백그라운드에서 게임과 플레이 시간을 프로필로",  // ko
-        "sysmodule在后台运行：游戏和游玩时间会同步到个人资料",  // zh-Hans
-        "sysmodule在背景執行：遊戲和遊玩時間會同步至個人檔案",  // zh-Hant
-    },
-    {  // T_LINKED_LEAD_SITE
-        "The sysmodule runs in the background: games and hours go to your gowithme.club profile.",  // en
-        "Sysmodule работает в фоне: игры и часы загружаются в ваш профиль на gowithme.club",  // ru
-        "sysmoduleが\u200bバックグラウンドで、\u200bゲームと\u200bプレイ時間を\u200bgowithme.clubの\u200bプロフィールへ\u200b送ります。",  // ja
-        "Le sysmodule tourne en arrière-plan\u00a0: vos jeux et vos heures sont envoyés sur votre profil gowithme.club.",  // fr
-        "En segundo plano, el sysmodule envía juegos y horas a tu perfil de gowithme.club.",  // es
-        "Das sysmodule läuft im Hintergrund: Spiele und Stunden landen in deinem Profil auf gowithme.club.",  // de
-        "In background, il sysmodule invia giochi e ore al tuo profilo su gowithme.club.",  // it
-        "De sysmodule draait op de achtergrond: games en uren gaan naar je profiel op gowithme.club.",  // nl
-        "Em segundo plano, o sysmodule envia jogos e horas ao teu perfil no gowithme.club.",  // pt
-        "Em segundo plano, o sysmodule envia jogos e horas ao seu perfil no gowithme.club.",  // pt-BR
-        "sysmodule이 백그라운드에서 게임과 플레이 시간을 gowithme.club 프로필로 보냅니다.",  // ko
-        "sysmodule\u200b在后台运行：\u200b游戏和游玩时间\u200b会同步到\u200bgowithme.club上的\u200b个人资料。",  // zh-Hans
-        "sysmodule\u200b在背景執行：\u200b遊戲和遊玩時間\u200b會同步至\u200bgowithme.club上的\u200b個人檔案。",  // zh-Hant
-    },
-    {  // T_LINKED_STOPPED
-        "The sysmodule isn't running: open this app again and it will start it.",  // en
-        "Sysmodule не запущен: откройте это приложение ещё раз, и оно его запустит.",  // ru
-        "sysmoduleが\u200b動作していません。\u200bこのアプリを\u200bもう一度\u200b開くと\u200b起動します。",  // ja
-        "Le sysmodule n’est pas actif\u00a0: rouvrez cette application pour le relancer.",  // fr
-        "El sysmodule no está en ejecución: vuelve a abrir esta app para iniciarlo.",  // es
-        "Das sysmodule läuft nicht. Öffne diese App erneut, um es zu starten.",  // de
-        "Il sysmodule non è in esecuzione: riapri questa app per avviarlo.",  // it
-        "De sysmodule is niet actief. Open deze app opnieuw om hem te starten.",  // nl
-        "O sysmodule não está em execução: abre esta app outra vez para o iniciar.",  // pt
-        "O sysmodule não está em execução: abra este app de novo para iniciá-lo.",  // pt-BR
-        "sysmodule이 실행 중이 아닙니다. 이 앱을 다시 열면 실행됩니다.",  // ko
-        "sysmodule\u200b未运行：\u200b再次打开\u200b本应用\u200b即可启动。",  // zh-Hans
-        "sysmodule\u200b未執行：\u200b再次開啟\u200b本程式\u200b即可啟動。",  // zh-Hant
-    },
-    {  // T_PROFILE_CAPTION
-        "profile on gowithme.club",  // en
-        "профиль на gowithme.club",  // ru
-        "gowithme.clubのプロフィール",  // ja
-        "profil sur gowithme.club",  // fr
-        "perfil en gowithme.club",  // es
-        "Profil auf gowithme.club",  // de
-        "profilo su gowithme.club",  // it
-        "profiel op gowithme.club",  // nl
-        "perfil no gowithme.club",  // pt
-        "perfil no gowithme.club",  // pt-BR
-        "gowithme.club 프로필",  // ko
-        "gowithme.club个人资料",  // zh-Hans
-        "gowithme.club個人檔案",  // zh-Hant
-    },
     {  // T_HISTORY_SOON
         "Your play history starts loading within a minute.",  // en
         "Загрузка истории игр начнётся в течение минуты.",  // ru
@@ -612,36 +513,6 @@ static const char* const kTexts[][LANG_COUNT] = {
         "{}까지 완료",  // ko
         "已上传至{}",  // zh-Hans
         "已上傳至{}",  // zh-Hant
-    },
-    {  // T_CLOSE_HINT
-        "You can close this app: the sysmodule loads the history on its own.",  // en
-        "Приложение можно закрыть: sysmodule загрузит историю сам.",  // ru
-        "このアプリを閉じても、sysmoduleが履歴の送信を続けます。",  // ja
-        "Vous pouvez fermer l’application\u00a0: le sysmodule s’occupe du reste.",  // fr
-        "Puedes cerrar esta app: el sysmodule cargará el historial por sí solo.",  // es
-        "Du kannst die App schließen: Das sysmodule lädt die Historie selbst.",  // de
-        "Puoi chiudere questa app: il sysmodule caricherà la cronologia da solo.",  // it
-        "Je kunt deze app sluiten: de sysmodule laadt de geschiedenis zelf.",  // nl
-        "Podes fechar esta app: o sysmodule carrega o historial sozinho.",  // pt
-        "Você pode fechar este app: o sysmodule carrega o histórico sozinho.",  // pt-BR
-        "이 앱은 닫아도 됩니다. 기록은 sysmodule이 알아서 전송합니다.",  // ko
-        "可以关闭本应用，sysmodule会自行上传游玩记录。",  // zh-Hans
-        "可以關閉本程式，sysmodule會自行上傳遊玩紀錄。",  // zh-Hant
-    },
-    {  // T_OVERLAY_HINT
-        "Sysmodules in the overlay",  // en
-        "Sysmodules в оверлее",  // ru
-        "オーバーレイのSysmodules",  // ja
-        "Sysmodules dans l’overlay",  // fr
-        "Sysmodules en el overlay",  // es
-        "Sysmodules im Overlay",  // de
-        "Sysmodules nell’overlay",  // it
-        "Sysmodules in de overlay",  // nl
-        "Sysmodules no overlay",  // pt
-        "Sysmodules no overlay",  // pt-BR
-        "오버레이의 Sysmodules",  // ko
-        "插件中的Sysmodules",  // zh-Hans
-        "外掛中的Sysmodules",  // zh-Hant
     },
     {  // T_GAMES_0
         "{} game",  // en
@@ -974,19 +845,19 @@ static const char* const kTexts[][LANG_COUNT] = {
         ",",  // zh-Hant
     },
     {  // T_HELP_LEAD
-        "Got a question, or something isn't working? Write to us, we're happy to help.",  // en
-        "Есть вопрос или что-то не работает? Пишите — с радостью поможем.",  // ru
-        "ご質問や\u200b不具合が\u200bあれば、\u200bお気軽に\u200bご連絡ください。",  // ja
-        "Une question ou un souci\u00a0? Écrivez-nous, nous serons ravis de vous aider.",  // fr
-        "¿Tienes alguna duda o algo no funciona? Escríbenos, te ayudaremos encantados.",  // es
-        "Eine Frage oder klappt etwas nicht? Schreib uns, wir helfen gern.",  // de
-        "Hai una domanda o qualcosa non funziona? Scrivici, saremo felici di aiutarti.",  // it
-        "Een vraag of werkt iets niet? Stuur ons een bericht, we helpen graag.",  // nl
-        "Tens dúvidas ou algo não funciona? Escreve-nos, teremos gosto em ajudar.",  // pt
-        "Tem dúvidas ou algo não funciona? Fale conosco, teremos prazer em ajudar.",  // pt-BR
-        "궁금한 점이나 문제가 있나요? 편하게 문의해 주세요. 기꺼이 도와드릴게요.",  // ko
-        "有疑问或遇到问题？\u200b欢迎联系我们，\u200b我们很乐意帮忙。",  // zh-Hans
-        "有疑問或遇到問題？\u200b歡迎聯絡我們，\u200b我們很樂意協助。",  // zh-Hant
+        "A question, or something isn't working? Write to us.",  // en
+        "Вопрос или что-то не работает? Напишите нам.",  // ru
+        "ご質問や\u200b不具合が\u200bあれば、\u200bご連絡ください。",  // ja
+        "Une question, ou quelque chose ne marche pas ? Écrivez-nous.",  // fr
+        "¿Tienes una pregunta o algo no funciona? Escríbenos.",  // es
+        "Eine Frage, oder funktioniert etwas nicht? Schreib uns.",  // de
+        "Hai una domanda o qualcosa non funziona? Scrivici.",  // it
+        "Een vraag, of werkt er iets niet? Stuur ons een bericht.",  // nl
+        "Tens alguma dúvida ou algo não funciona? Escreve-nos.",  // pt
+        "Tem alguma dúvida ou algo não está funcionando? Escreva para a gente.",  // pt-BR
+        "궁금한 점이 있거나 작동하지 않나요? 연락 주세요.",  // ko
+        "有疑问，\u200b或者\u200b遇到问题？\u200b请联系我们。",  // zh-Hans
+        "有疑問，\u200b或是\u200b遇到問題嗎？\u200b請聯絡我們。",  // zh-Hant
     },
     {  // T_SUPPORT_CHANNEL
         "The #support channel",  // en
@@ -1019,19 +890,19 @@ static const char* const kTexts[][LANG_COUNT] = {
         "開放原始碼",  // zh-Hant
     },
     {  // T_INSTALL_FAILED
-        "Couldn't install the sysmodule",  // en
-        "Не удалось установить sysmodule",  // ru
-        "sysmoduleをインストールできませんでした",  // ja
-        "Impossible d’installer le sysmodule",  // fr
-        "No se pudo instalar el sysmodule",  // es
-        "Sysmodule konnte nicht installiert werden",  // de
-        "Impossibile installare il sysmodule",  // it
-        "Sysmodule installeren mislukt",  // nl
-        "Não foi possível instalar o sysmodule",  // pt
-        "Não foi possível instalar o sysmodule",  // pt-BR
-        "sysmodule을 설치하지 못했습니다",  // ko
-        "无法安装sysmodule",  // zh-Hans
-        "無法安裝sysmodule",  // zh-Hant
+        "Couldn't install the tracker",  // en
+        "Не удалось установить трекер",  // ru
+        "トラッカーを\u200bインストールできませんでした",  // ja
+        "Impossible d’installer le suivi",  // fr
+        "No se pudo instalar el tracker",  // es
+        "Tracker konnte nicht installiert werden",  // de
+        "Impossibile installare il tracker",  // it
+        "Kan de tracker niet installeren",  // nl
+        "Não foi possível instalar o rastreador",  // pt
+        "Não foi possível instalar o rastreador",  // pt-BR
+        "트래커를 설치할 수 없음",  // ko
+        "无法\u200b安装追踪器",  // zh-Hans
+        "無法\u200b安裝追蹤器",  // zh-Hant
     },
     {  // T_INSTALL_FAILED_LEAD
         "Check that the SD card has free space, and try again.",  // en
@@ -1124,19 +995,19 @@ static const char* const kTexts[][LANG_COUNT] = {
         "錯誤代碼：{}",  // zh-Hant
     },
     {  // T_REMOVE_TITLE
-        "Remove the sysmodule?",  // en
-        "Удалить sysmodule?",  // ru
-        "sysmoduleを削除しますか？",  // ja
-        "Supprimer le sysmodule\u00a0?",  // fr
-        "¿Eliminar el sysmodule?",  // es
-        "Sysmodule entfernen?",  // de
-        "Rimuovere il sysmodule?",  // it
-        "Sysmodule verwijderen?",  // nl
-        "Remover o sysmodule?",  // pt
-        "Remover o sysmodule?",  // pt-BR
-        "sysmodule을 삭제할까요?",  // ko
-        "要移除sysmodule吗？",  // zh-Hans
-        "要移除sysmodule嗎？",  // zh-Hant
+        "Remove the tracker?",  // en
+        "Удалить трекер?",  // ru
+        "トラッカーを\u200b削除しますか？",  // ja
+        "Supprimer le suivi ?",  // fr
+        "¿Eliminar el tracker?",  // es
+        "Tracker entfernen?",  // de
+        "Rimuovere il tracker?",  // it
+        "Tracker verwijderen?",  // nl
+        "Remover o rastreador?",  // pt
+        "Remover o rastreador?",  // pt-BR
+        "트래커를 삭제할까요?",  // ko
+        "要卸载\u200b追踪器吗？",  // zh-Hans
+        "要移除\u200b追蹤器嗎？",  // zh-Hant
     },
     {  // T_REMOVE_LEAD
         "The console will stop sending games to gowithme.club. The history on your profile stays.",  // en
@@ -1154,19 +1025,19 @@ static const char* const kTexts[][LANG_COUNT] = {
         "這台主機\u200b將不再\u200b向gowithme.club\u200b同步遊戲。\u200b個人檔案中的\u200b歷史紀錄\u200b會保留。",  // zh-Hant
     },
     {  // T_REMOVED_TITLE
-        "Sysmodule removed",  // en
-        "Sysmodule удалён",  // ru
-        "sysmoduleを削除しました",  // ja
-        "Sysmodule supprimé",  // fr
-        "Sysmodule eliminado",  // es
-        "Sysmodule entfernt",  // de
-        "Sysmodule rimosso",  // it
-        "Sysmodule verwijderd",  // nl
-        "Sysmodule removido",  // pt
-        "Sysmodule removido",  // pt-BR
-        "sysmodule 삭제됨",  // ko
-        "sysmodule已移除",  // zh-Hans
-        "sysmodule已移除",  // zh-Hant
+        "Tracker removed",  // en
+        "Трекер удалён",  // ru
+        "トラッカーを\u200b削除しました",  // ja
+        "Suivi supprimé",  // fr
+        "Tracker eliminado",  // es
+        "Tracker entfernt",  // de
+        "Tracker rimosso",  // it
+        "Tracker verwijderd",  // nl
+        "Rastreador removido",  // pt
+        "Rastreador removido",  // pt-BR
+        "트래커 삭제됨",  // ko
+        "追踪器\u200b已卸载",  // zh-Hans
+        "追蹤器\u200b已移除",  // zh-Hant
     },
     {  // T_REMOVED_LEAD
         "Open this app again to bring it back.",  // en
@@ -1183,80 +1054,35 @@ static const char* const kTexts[][LANG_COUNT] = {
         "再次打开\u200b本应用\u200b即可恢复。",  // zh-Hans
         "再次開啟\u200b本程式\u200b即可恢復。",  // zh-Hant
     },
-    {  // T_WELCOME_HISTORY
-        "Your whole gaming history.",  // en
-        "Вся ваша игровая история.",  // ru
-        "すべてのゲーム履歴。",  // ja
-        "Tout votre historique de jeu.",  // fr
-        "Todo tu historial de juego.",  // es
-        "Deine ganze Gaming-Geschichte.",  // de
-        "Tutta la tua storia di gioco.",  // it
-        "Je hele gamegeschiedenis.",  // nl
-        "Todo o teu historial de jogos.",  // pt
-        "Todo o seu histórico de jogos.",  // pt-BR
-        "모든 게임 기록.",  // ko
-        "全部游戏历程。",  // zh-Hans
-        "所有遊戲歷程。",  // zh-Hant
-    },
-    {  // T_WELCOME_PROFILE
-        "In one profile.",  // en
-        "В одном профиле.",  // ru
-        "ひとつのプロフィールに。",  // ja
-        "Dans un seul profil.",  // fr
-        "En un solo perfil.",  // es
-        "In einem Profil.",  // de
-        "In un unico profilo.",  // it
-        "In één profiel.",  // nl
-        "Num só perfil.",  // pt
-        "Em um só perfil.",  // pt-BR
-        "하나의 프로필에.",  // ko
-        "尽在一份个人资料。",  // zh-Hans
-        "盡在一份個人檔案。",  // zh-Hant
-    },
     {  // T_WELCOME_LEAD
-        "Free cross-platform game tracker.",  // en
-        "Бесплатный кросс-платформенный трекер игровой статистики.",  // ru
-        "クロスプラットフォームの無料ゲームトラッカー。",  // ja
-        "Suivi de jeux multiplateforme gratuit.",  // fr
-        "Tracker de juegos gratuito y multiplataforma.",  // es
-        "Kostenloser plattformübergreifender Spiele-Tracker.",  // de
-        "Tracker di gioco gratuito e multipiattaforma.",  // it
-        "Gratis gametracker voor alle platforms.",  // nl
-        "Estatísticas de jogos gratuitas e multiplataforma.",  // pt
-        "Estatísticas de jogos gratuitas e multiplataforma.",  // pt-BR
-        "무료 크로스 플랫폼 게임 트래커.",  // ko
-        "免费跨平台游戏追踪器。",  // zh-Hans
-        "免費跨平台遊戲追蹤器。",  // zh-Hant
-    },
-    {  // T_WELCOME_PLATFORMS
-        "PlayStation, Steam, Xbox, Nintendo and jailbroken consoles",  // en
-        "PlayStation, Steam, Xbox, Nintendo и прошитые консоли",  // ru
-        "PlayStation、Steam、Xbox、Nintendo、改造機",  // ja
-        "PlayStation, Steam, Xbox, Nintendo et consoles hackées",  // fr
-        "PlayStation, Steam, Xbox, Nintendo y consolas hackeadas",  // es
-        "PlayStation, Steam, Xbox, Nintendo und gemoddete Konsolen",  // de
-        "PlayStation, Steam, Xbox, Nintendo e console modificate",  // it
-        "PlayStation, Steam, Xbox, Nintendo en gemodde consoles",  // nl
-        "PlayStation, Steam, Xbox, Nintendo e consolas desbloqueadas",  // pt
-        "PlayStation, Steam, Xbox, Nintendo e consoles desbloqueados",  // pt-BR
-        "PlayStation, Steam, Xbox, Nintendo 및 커펌 콘솔",  // ko
-        "PlayStation、Steam、Xbox、Nintendo和破解主机",  // zh-Hans
-        "PlayStation、Steam、Xbox、Nintendo和破解主機",  // zh-Hant
+        "gowithme.club records what you play and for how long, and shows it in your profile on the site.",  // en
+        "gowithme.club записывает, во что и сколько вы играете, и показывает это в вашем профиле на сайте.",  // ru
+        "gowithme.clubは、\u200bプレイした\u200bゲームと\u200bプレイ時間を\u200b記録し、\u200bサイトの\u200bプロフィールに\u200b表示します。",  // ja
+        "gowithme.club enregistre vos jeux et votre temps de jeu, et les affiche dans votre profil sur le site.",  // fr
+        "gowithme.club registra a qué juegas y cuánto tiempo, y lo muestra en tu perfil en la web.",  // es
+        "gowithme.club erfasst, was und wie lange du spielst, und zeigt alles in deinem Profil auf der Website.",  // de
+        "gowithme.club registra a cosa giochi e per quanto tempo, e mostra tutto nel tuo profilo sul sito.",  // it
+        "gowithme.club legt vast wat je speelt en hoe lang, en toont het in je profiel op de website.",  // nl
+        "gowithme.club regista o que jogas e durante quanto tempo, e mostra tudo no teu perfil no site.",  // pt
+        "gowithme.club registra o que você joga e por quanto tempo, e mostra tudo no seu perfil no site.",  // pt-BR
+        "gowithme.club은 플레이한 게임과 플레이 시간을 기록하여 사이트의 프로필에 표시합니다.",  // ko
+        "gowithme.club\u200b会记录\u200b你玩的游戏\u200b和游戏时长，\u200b并显示在\u200b网站的\u200b个人资料中。",  // zh-Hans
+        "gowithme.club\u200b會記錄\u200b你玩的遊戲\u200b和遊戲時數，\u200b並顯示在\u200b網站的\u200b個人檔案中。",  // zh-Hant
     },
     {  // T_STEPS_TITLE
-        "Three steps. The rest runs itself.",  // en
-        "Три шага — дальше всё само.",  // ru
-        "3ステップで、あとは自動",  // ja
-        "Trois étapes. Le reste se fait tout seul.",  // fr
-        "Tres pasos. El resto es automático.",  // es
-        "Drei Schritte. Der Rest läuft von selbst.",  // de
-        "Tre passi. Il resto è automatico.",  // it
-        "Drie stappen. De rest gaat vanzelf.",  // nl
-        "Três passos. O resto é automático.",  // pt
-        "Três passos. O resto é automático.",  // pt-BR
-        "단 세 단계. 나머지는 자동으로 진행됩니다.",  // ko
-        "只需三步，其余全自动",  // zh-Hans
-        "只需三步，其餘全自動",  // zh-Hant
+        "Three steps",  // en
+        "Три шага",  // ru
+        "3つの\u200bステップ",  // ja
+        "Trois étapes",  // fr
+        "Tres pasos",  // es
+        "Drei Schritte",  // de
+        "Tre passaggi",  // it
+        "Drie stappen",  // nl
+        "Três passos",  // pt
+        "Três passos",  // pt-BR
+        "세 단계",  // ko
+        "三个步骤",  // zh-Hans
+        "三個步驟",  // zh-Hant
     },
     {  // T_STEP_LINK_TEXT
         "Scan the QR code on the next screen with your phone.",  // en
@@ -1332,6 +1158,276 @@ static const char* const kTexts[][LANG_COUNT] = {
         "게임과 플레이 시간이 지난 기록까지 프로필에 표시됩니다.",  // ko
         "游戏和游玩时间会显示在个人资料中，包括往年的记录。",  // zh-Hans
         "遊戲和遊玩時間會顯示在個人檔案中，包括往年的紀錄。",  // zh-Hant
+    },
+    {  // T_WELCOME_TITLE
+        "Switch playtime tracker",  // en
+        "Трекер игрового времени для Switch",  // ru
+        "Switch用\u200bプレイ時間\u200bトラッカー",  // ja
+        "Suivi du temps de jeu pour Switch",  // fr
+        "Tracker de tiempo de juego para Switch",  // es
+        "Spielzeit-Tracker für Switch",  // de
+        "Tracker del tempo di gioco per Switch",  // it
+        "Speeltijdtracker voor Switch",  // nl
+        "Rastreador de tempo de jogo para Switch",  // pt
+        "Rastreador de tempo de jogo para Switch",  // pt-BR
+        "Switch용 플레이 시간 트래커",  // ko
+        "Switch\u200b游戏时长\u200b追踪器",  // zh-Hans
+        "Switch\u200b遊戲時數\u200b追蹤器",  // zh-Hant
+    },
+    {  // T_POINT_BACKGROUND
+        "Runs by itself in the background",  // en
+        "Работает сам, в фоне",  // ru
+        "バックグラウンドで\u200b自動的に\u200b動作",  // ja
+        "Fonctionne tout seul en arrière-plan",  // fr
+        "Funciona solo en segundo plano",  // es
+        "Läuft von selbst im Hintergrund",  // de
+        "Funziona da solo in background",  // it
+        "Draait vanzelf op de achtergrond",  // nl
+        "Funciona sozinho em segundo plano",  // pt
+        "Funciona sozinho em segundo plano",  // pt-BR
+        "백그라운드에서 자동으로 실행됩니다",  // ko
+        "在后台\u200b自动运行",  // zh-Hans
+        "在背景\u200b自動執行",  // zh-Hant
+    },
+    {  // T_POINT_LINK
+        "Linking takes a minute",  // en
+        "Привязка занимает минуту",  // ru
+        "リンクは\u200b1分で\u200b完了",  // ja
+        "L’association prend une minute",  // fr
+        "La vinculación lleva un minuto",  // es
+        "Verknüpfen dauert eine Minute",  // de
+        "Il collegamento richiede un minuto",  // it
+        "Koppelen duurt een minuut",  // nl
+        "A vinculação demora um minuto",  // pt
+        "A vinculação leva um minuto",  // pt-BR
+        "연결은 1분이면 끝납니다",  // ko
+        "关联\u200b只需\u200b一分钟",  // zh-Hans
+        "連結\u200b只需\u200b一分鐘",  // zh-Hant
+    },
+    {  // T_POINT_FREE
+        "Free and open source",  // en
+        "Бесплатно, код открыт",  // ru
+        "無料・\u200bオープンソース",  // ja
+        "Gratuit et open source",  // fr
+        "Gratis y de código abierto",  // es
+        "Kostenlos und Open Source",  // de
+        "Gratuito e a codice aperto",  // it
+        "Gratis en open source",  // nl
+        "Gratuito e de código aberto",  // pt
+        "Gratuito e de código aberto",  // pt-BR
+        "무료, 오픈 소스",  // ko
+        "免费，\u200b开源",  // zh-Hans
+        "免費，\u200b開放原始碼",  // zh-Hant
+    },
+    {  // T_TRACKER_DOWN
+        "The tracker isn't running",  // en
+        "Трекер не запущен",  // ru
+        "トラッカーが\u200b起動していません",  // ja
+        "Le suivi n’est pas actif",  // fr
+        "El tracker no está en ejecución",  // es
+        "Der Tracker läuft nicht",  // de
+        "Il tracker non è in esecuzione",  // it
+        "De tracker is niet actief",  // nl
+        "O rastreador não está em execução",  // pt
+        "O rastreador não está em execução",  // pt-BR
+        "트래커가 실행 중이 아닙니다",  // ko
+        "追踪器\u200b未运行",  // zh-Hans
+        "追蹤器\u200b未執行",  // zh-Hant
+    },
+    {  // T_NOT_COUNTED
+        "Nothing is recorded while it is off.",  // en
+        "Пока он не запущен, игры не записываются.",  // ru
+        "起動していない間は、\u200bゲームは\u200b記録されません。",  // ja
+        "Tant qu’il n’est pas lancé, rien n’est enregistré.",  // fr
+        "Mientras no esté en marcha, no se registra nada.",  // es
+        "Solange er nicht läuft, wird nichts erfasst.",  // de
+        "Finché non è in esecuzione, non viene registrato nulla.",  // it
+        "Zolang hij niet draait, wordt er niets vastgelegd.",  // nl
+        "Enquanto não estiver a funcionar, nada é registado.",  // pt
+        "Enquanto ele não estiver em execução, nada é registrado.",  // pt-BR
+        "실행되지 않는 동안에는 게임이 기록되지 않습니다.",  // ko
+        "未运行时\u200b不会记录\u200b游戏。",  // zh-Hans
+        "未執行時\u200b不會記錄\u200b遊戲。",  // zh-Hant
+    },
+    {  // T_STARTS
+        "Open this app again. The tracker starts by itself.",  // en
+        "Откройте это приложение ещё раз — трекер запустится сам.",  // ru
+        "このアプリを\u200bもう一度\u200b開くと、\u200bトラッカーが\u200b自動で\u200b起動します。",  // ja
+        "Rouvrez cette application\u00a0: le suivi se lancera tout seul.",  // fr
+        "Vuelve a abrir esta app: el tracker se iniciará solo.",  // es
+        "Öffne diese App erneut – der Tracker startet von selbst.",  // de
+        "Riapri questa app: il tracker si avvierà da solo.",  // it
+        "Open deze app opnieuw – de tracker start vanzelf.",  // nl
+        "Abre esta app outra vez: o rastreador arranca sozinho.",  // pt
+        "Abra este app de novo: o rastreador inicia sozinho.",  // pt-BR
+        "이 앱을 다시 열면 트래커가 자동으로 실행됩니다.",  // ko
+        "再次打开\u200b本应用，\u200b追踪器\u200b会自动启动。",  // zh-Hans
+        "再次開啟\u200b本程式，\u200b追蹤器\u200b會自動啟動。",  // zh-Hant
+    },
+    {  // T_RUNS_BACKGROUND
+        "Runs in the background. You can close this app",  // en
+        "Работает в фоне — приложение можно закрыть",  // ru
+        "バックグラウンドで\u200b動作中。\u200bアプリは\u200b終了できます",  // ja
+        "Actif en arrière-plan : vous pouvez fermer l’application",  // fr
+        "Funciona en segundo plano: puedes cerrar la aplicación",  // es
+        "Läuft im Hintergrund – du kannst die App schließen",  // de
+        "Funziona in background: puoi chiudere questa app",  // it
+        "Draait op de achtergrond – je kunt deze app sluiten",  // nl
+        "Funciona em segundo plano: podes fechar a aplicação",  // pt
+        "Funciona em segundo plano: você pode fechar o app",  // pt-BR
+        "백그라운드에서 실행 중. 앱은 닫아도 됩니다",  // ko
+        "正在\u200b后台运行，\u200b可以关闭\u200b此应用",  // zh-Hans
+        "正在\u200b背景執行，\u200b可以關閉\u200b此應用程式",  // zh-Hant
+    },
+    {  // T_RUNS_YOUR_PROFILE
+        "Games and hours will show up in your gowithme.club profile.",  // en
+        "Игры и часы появятся в вашем профиле на gowithme.club.",  // ru
+        "ゲームと\u200bプレイ時間が\u200bgowithme.clubの\u200bプロフィールに\u200b表示されます。",  // ja
+        "Les jeux et les heures apparaîtront dans votre profil gowithme.club.",  // fr
+        "Los juegos y las horas aparecerán en tu perfil de gowithme.club.",  // es
+        "Spiele und Stunden erscheinen in deinem Profil auf gowithme.club.",  // de
+        "Giochi e ore compariranno nel tuo profilo gowithme.club.",  // it
+        "Games en uren verschijnen in je profiel op gowithme.club.",  // nl
+        "Os jogos e as horas vão aparecer no teu perfil no gowithme.club.",  // pt
+        "Os jogos e as horas vão aparecer no seu perfil no gowithme.club.",  // pt-BR
+        "게임과 플레이 시간이 gowithme.club 프로필에 표시됩니다.",  // ko
+        "游戏\u200b和时长\u200b会显示在\u200bgowithme.club上的\u200b个人资料中。",  // zh-Hans
+        "遊戲\u200b和時數\u200b會顯示在\u200bgowithme.club上的\u200b個人檔案中。",  // zh-Hant
+    },
+    {  // T_YOUR_PROFILE
+        "Your profile",  // en
+        "Ваш профиль",  // ru
+        "あなたのプロフィール",  // ja
+        "Votre profil",  // fr
+        "Tu perfil",  // es
+        "Dein Profil",  // de
+        "Il tuo profilo",  // it
+        "Je profiel",  // nl
+        "O teu perfil",  // pt
+        "Seu perfil",  // pt-BR
+        "내 프로필",  // ko
+        "我的个人资料",  // zh-Hans
+        "我的個人檔案",  // zh-Hant
+    },
+    {  // T_RECORDED_HERE
+        "recorded on this console",  // en
+        "записано с этой консоли",  // ru
+        "この本体での記録",  // ja
+        "enregistrés sur cette console",  // fr
+        "registrados en esta consola",  // es
+        "auf dieser Konsole erfasst",  // de
+        "registrati su questa console",  // it
+        "vastgelegd op deze console",  // nl
+        "registados nesta consola",  // pt
+        "registrados neste console",  // pt-BR
+        "이 콘솔에서 기록됨",  // ko
+        "这台主机的记录",  // zh-Hans
+        "這台主機的紀錄",  // zh-Hant
+    },
+    {  // T_UPDATE_TO
+        "Update to {}",  // en
+        "Обновить до {}",  // ru
+        "{}にアップデート",  // ja
+        "Mettre à jour vers {}",  // fr
+        "Actualizar a {}",  // es
+        "Update auf {}",  // de
+        "Aggiorna alla {}",  // it
+        "Bijwerken naar {}",  // nl
+        "Atualizar para {}",  // pt
+        "Atualizar para {}",  // pt-BR
+        "{} 업데이트",  // ko
+        "更新至{}",  // zh-Hans
+        "更新至{}",  // zh-Hant
+    },
+    {  // T_STAT_HOURS_0
+        "hour",  // en
+        "час",  // ru
+        "時間",  // ja
+        "heure",  // fr
+        "hora",  // es
+        "Stunde",  // de
+        "ora",  // it
+        "uur",  // nl
+        "hora",  // pt
+        "hora",  // pt-BR
+        "시간",  // ko
+        "小时",  // zh-Hans
+        "小時",  // zh-Hant
+    },
+    {  // T_STAT_HOURS_1
+        "hours",  // en
+        "часа",  // ru
+        "時間",  // ja
+        "heures",  // fr
+        "horas",  // es
+        "Stunden",  // de
+        "ore",  // it
+        "uur",  // nl
+        "horas",  // pt
+        "horas",  // pt-BR
+        "시간",  // ko
+        "小时",  // zh-Hans
+        "小時",  // zh-Hant
+    },
+    {  // T_STAT_HOURS_2
+        "hours",  // en
+        "часов",  // ru
+        "時間",  // ja
+        "heures",  // fr
+        "horas",  // es
+        "Stunden",  // de
+        "ore",  // it
+        "uur",  // nl
+        "horas",  // pt
+        "horas",  // pt-BR
+        "시간",  // ko
+        "小时",  // zh-Hans
+        "小時",  // zh-Hant
+    },
+    {  // T_STAT_GAMES_0
+        "game",  // en
+        "игра",  // ru
+        "ゲーム",  // ja
+        "jeu",  // fr
+        "juego",  // es
+        "Spiel",  // de
+        "gioco",  // it
+        "game",  // nl
+        "jogo",  // pt
+        "jogo",  // pt-BR
+        "게임",  // ko
+        "游戏",  // zh-Hans
+        "遊戲",  // zh-Hant
+    },
+    {  // T_STAT_GAMES_1
+        "games",  // en
+        "игры",  // ru
+        "ゲーム",  // ja
+        "jeux",  // fr
+        "juegos",  // es
+        "Spiele",  // de
+        "giochi",  // it
+        "games",  // nl
+        "jogos",  // pt
+        "jogos",  // pt-BR
+        "게임",  // ko
+        "游戏",  // zh-Hans
+        "遊戲",  // zh-Hant
+    },
+    {  // T_STAT_GAMES_2
+        "games",  // en
+        "игр",  // ru
+        "ゲーム",  // ja
+        "jeux",  // fr
+        "juegos",  // es
+        "Spiele",  // de
+        "giochi",  // it
+        "games",  // nl
+        "jogos",  // pt
+        "jogos",  // pt-BR
+        "게임",  // ko
+        "游戏",  // zh-Hans
+        "遊戲",  // zh-Hant
     },
 };
 static_assert(sizeof(kTexts) / sizeof(kTexts[0]) == T_COUNT, "one row per string");

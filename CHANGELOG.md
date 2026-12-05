@@ -2,10 +2,10 @@
 
 ## 1.5.0
 
-- The installer updates itself. Opened, it checks GitHub for a newer release;
-  when one is out, it shows what the new version changes and, if you choose to
-  update, downloads it next to itself and opens it. The new version updates
-  the module.
+- The installer updates itself: when a newer release is out, it shows what
+  changed and, if you agree, downloads and opens it.
+- New screens: the first one says what you have opened, and the linked one
+  shows your profile with the hours and games recorded on this console.
 
 ## 1.4.0
 

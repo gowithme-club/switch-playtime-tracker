@@ -81,7 +81,7 @@ codice QR.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="L’installer sulla console: «Collega questa console», un codice a sei cifre e un codice QR" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="L’installer dopo il collegamento: «Console collegata», la cronologia di gioco caricata e il codice QR del profilo" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="L’installer dopo il collegamento: il codice QR del profilo" width="49%">
 </p>
 
 Nessun file di configurazione da scrivere. Per aggiornare, apri l’installer: se
@@ -129,7 +129,7 @@ Il title ID e il nome del gioco, gli orari di inizio e fine delle sessioni, il
 tempo di gioco e il nickname del profilo della console.
 
 **Come lo rimuovo?**
-Apri l’installer, premi − per Aiuto, poi X **Rimuovi il sysmodule**.
+Apri l’installer, premi − per Aiuto, poi X **Rimuovi il tracker**.
 
 **Ho una Switch non modificata.**
 Una Switch non modificata si collega su gowithme.club tramite codice amico,

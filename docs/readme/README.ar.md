@@ -79,7 +79,7 @@ Nintendo Switch Online. تطبيق تثبيت واحد يجهّز كل شيء و
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="برنامج التثبيت على الجهاز: «Link this console»، ورمز من ستة أرقام ورمز QR" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="برنامج التثبيت بعد الربط: «Console linked»، وسجل اللعب وقد تم تحميله، ورمز QR لملف التعريف" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="برنامج التثبيت بعد الربط: رمز QR لملف التعريف" width="49%">
 </p>
 
 لا حاجة إلى كتابة ملف إعدادات. للتحديث، افتح برنامج التثبيت: إذا صدر إصدار أحدث،
@@ -121,7 +121,7 @@ Nintendo Switch Online. تطبيق تثبيت واحد يجهّز كل شيء و
 الجهاز.
 
 **كيف أزيله؟**
-افتح برنامج التثبيت، واضغط − لفتح Help، ثم X لاختيار **Remove the sysmodule**.
+افتح برنامج التثبيت، واضغط − لفتح Help، ثم X لاختيار **Remove the tracker**.
 
 **لدي جهاز Switch غير معدّل.**
 يُربط جهاز Switch غير المعدّل على gowithme.club عبر رمز الصديق (Friend Code)، دون

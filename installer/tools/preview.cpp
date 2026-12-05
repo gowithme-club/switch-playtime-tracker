@@ -74,13 +74,25 @@ int main(int argc, char** argv) {
     std::vector<unsigned char> wordmark = readFile((dir + "/wordmark.rgba").c_str()),
                                telegram = readFile((dir + "/telegram.rgba").c_str()),
                                discord = readFile((dir + "/discord.rgba").c_str()),
-                               github = readFile((dir + "/github.rgba").c_str());
+                               github = readFile((dir + "/github.rgba").c_str()),
+                               emblem = readFile((dir + "/emblem.rgba").c_str());
     Assets assets;
     if (text.empty()) return fprintf(stderr, "no font %s\n", argv[1]), 1;
     assets.wordmark = imageFrom(wordmark);
     assets.telegram = imageFrom(telegram);
     assets.discord = imageFrom(discord);
     assets.github = imageFrom(github);
+    assets.emblem = imageFrom(emblem);
+
+    // What the update screen lists: the newest release in CHANGELOG.md, shown
+    // as the next one, so the screen carries the file's real wording.
+    std::vector<unsigned char> changelogBytes = readFile((dir + "/../../CHANGELOG.md").c_str());
+    const std::string changelog(changelogBytes.begin(), changelogBytes.end());
+    static std::vector<ReleaseNotes> latest = changesSince(changelog, "1.4.0", "1.5.0");
+    if (latest.empty()) latest = {{"1.5.0", {"A change worth a line or two."}}};
+    latest.front().version = "1.6.0";
+    // A person on 1.2.0 who skipped every release since.
+    static std::vector<ReleaseNotes> skipped = changesSince(changelog, "1.2.0", "1.5.0");
 
     std::vector<uint32_t> pixels(1280 * 720);
     Canvas canvas{pixels.data(), 1280, 720, 1280};
@@ -94,7 +106,6 @@ int main(int argc, char** argv) {
     base.pairAddress = "gowithme.club/switch";
     base.secondsLeft = 581;
     base.consoleName = "Switch";
-    base.overlayCombo = "L+R+DUP";
     base.profileUrl = "https://gowithme.club/player/skyrunner";
 
     struct Case {
@@ -103,25 +114,44 @@ int main(int argc, char** argv) {
         void (*tweak)(ScreenState&);
     };
     const Case cases[] = {
-        {"updating", Screen::Updating, [](ScreenState& s) { s.updateVersion = "1.5.0"; s.updateFraction = 0.4f; }},
-        {"update-offer", Screen::UpdateOffer,
+        // The screens of the standard, by its names.
+        {"welcome", Screen::Welcome, [](ScreenState&) {}},
+        {"steps", Screen::Welcome, [](ScreenState& s) { s.welcomePage = 1; }},
+        {"pairing", Screen::Pairing, [](ScreenState&) {}},
+        {"linked", Screen::Linked,
+         [](ScreenState& s) {
+             s.historyKnown = true;
+             s.statsKnown = true;
+             s.statSeconds = 73 * 3600;
+             s.statGames = 42;
+         }},
+        {"linked-update", Screen::Linked,
+         [](ScreenState& s) {
+             s.historyKnown = true;
+             s.statsKnown = true;
+             s.statSeconds = 73 * 3600;
+             s.statGames = 42;
+             s.updateWaiting = true;
+             s.updateVersion = "1.6.0";
+         }},
+        {"down", Screen::Linked, [](ScreenState& s) { s.historyKnown = true; s.moduleRunning = false; }},
+        {"update", Screen::UpdateOffer,
          [](ScreenState& s) {
              s.updateVersion = "1.6.0";
-             s.updateNotes = {{"1.6.0",
-                               {"A game started with R held, which opens the homebrew menu in its place, no longer "
-                                "counts as playing that game.",
-                                "The console sends the name an installed title gives itself, so ports and forwarders "
-                                "the site does not know are identified sooner.",
-                                "The \"playing\" notification shows that name when the site has none."}}};
+             s.updateNotes = latest;
          }},
-        // A person who skipped releases: more changes than fit, scrolled.
-        {"update-offer-many", Screen::UpdateOffer, [](ScreenState& s) { manyNotes(s, 0); }},
-        {"update-offer-scrolled", Screen::UpdateOffer, [](ScreenState& s) { manyNotes(s, 420); }},
-        {"update-offer-bare", Screen::UpdateOffer, [](ScreenState& s) { s.updateVersion = "1.6.0"; }},
-        {"welcome", Screen::Welcome, [](ScreenState&) {}},
-        {"welcome-steps", Screen::Welcome, [](ScreenState& s) { s.welcomePage = 1; }},
+        {"help", Screen::Help, [](ScreenState&) {}},
+        // The states between them.
+        {"updating", Screen::Updating, [](ScreenState& s) { s.updateVersion = "1.6.0"; s.updateFraction = 0.4f; }},
+        {"update-many", Screen::UpdateOffer,
+         [](ScreenState& s) {
+             s.version = "1.2.0";
+             s.updateVersion = "1.5.0";
+             s.updateNotes = skipped;
+         }},
+        {"update-scrolled", Screen::UpdateOffer, [](ScreenState& s) { manyNotes(s, 420); }},
+        {"update-bare", Screen::UpdateOffer, [](ScreenState& s) { s.updateVersion = "1.6.0"; }},
         {"installing", Screen::Installing, [](ScreenState&) {}},
-        {"pairing", Screen::Pairing, [](ScreenState&) {}},
         {"pairing-retrying", Screen::Pairing, [](ScreenState& s) { s.retrying = true; }},
         {"linked-new", Screen::Linked, [](ScreenState& s) { s.justPaired = true; s.profileUrl.clear(); }},
         {"linked-loading", Screen::Linked,
@@ -136,10 +166,29 @@ int main(int argc, char** argv) {
              s.historySeconds = 990000;
              s.clockMs = 700;
          }},
-        {"linked", Screen::Linked, [](ScreenState& s) { s.historyKnown = true; }},
+        // Numbers and a nickname as long as they get.
+        {"linked-big", Screen::Linked,
+         [](ScreenState& s) {
+             s.historyKnown = true;
+             s.statsKnown = true;
+             s.statSeconds = 12345 * 3600;
+             s.statGames = 1037;
+             s.profileUrl = "https://gowithme.club/player/A_very-long_nickname_24c";
+         }},
+        {"linked-no-nick-stats", Screen::Linked,
+         [](ScreenState& s) {
+             s.historyKnown = true;
+             s.statsKnown = true;
+             s.statSeconds = 73 * 3600;
+             s.statGames = 42;
+             s.profileUrl.clear();
+         }},
+        {"pairing-down", Screen::Pairing, [](ScreenState& s) { s.moduleRunning = false; }},
+        // Linked with nothing more known: no stats, no update.
+        {"linked-plain", Screen::Linked, [](ScreenState& s) { s.historyKnown = true; }},
         {"linked-no-nick", Screen::Linked, [](ScreenState& s) { s.historyKnown = true; s.profileUrl.clear(); }},
-        {"linked-stopped", Screen::Linked, [](ScreenState& s) { s.historyKnown = true; s.moduleRunning = false; }},
-        {"help", Screen::Help, [](ScreenState&) {}},
+        {"down-no-nick", Screen::Linked,
+         [](ScreenState& s) { s.historyKnown = true; s.profileUrl.clear(); s.moduleRunning = false; }},
         {"help-pairing", Screen::Help, [](ScreenState& s) { s.helpFrom = Screen::Pairing; }},
         {"confirm-remove", Screen::ConfirmRemove, [](ScreenState&) {}},
         {"removed", Screen::Removed, [](ScreenState& s) { s.moduleVersion.clear(); }},

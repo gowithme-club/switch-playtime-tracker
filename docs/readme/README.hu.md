@@ -83,7 +83,7 @@ csatolja a konzolt.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="A telepítő a konzolon: „Link this console”, hatjegyű kód és QR-kód" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="A telepítő csatolás után: „Console linked”, betöltött játékelőzmények és a profil QR-kódja" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="A telepítő csatolás után: a profil QR-kódja" width="49%">
 </p>
 
 Konfigurációs fájlt nem kell írni. Frissítéshez nyisd meg a telepítőt: ha újabb
@@ -129,7 +129,7 @@ A játék title ID-ját és nevét, a játékmenetek kezdetét és végét, a j�
 a konzolprofil becenevét.
 
 **Hogyan távolíthatom el?**
-Nyisd meg a telepítőt, nyomd meg a − gombot a Help megnyitásához, majd az X gombot a **Remove the sysmodule** lehetőséghez.
+Nyisd meg a telepítőt, nyomd meg a − gombot a Help megnyitásához, majd az X gombot a **Remove the tracker** lehetőséghez.
 
 **Nem moddolt Switch konzolom van.**
 Nem moddolt Switch konzolt homebrew nélkül, barátkóddal (Friend Code) lehet

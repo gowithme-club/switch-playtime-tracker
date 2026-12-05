@@ -81,7 +81,7 @@ cod QR.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Programul de instalare pe consolă: „Link this console”, un cod din șase cifre și un cod QR" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="Programul de instalare după legare: „Console linked”, istoricul de joc încărcat și codul QR al profilului" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="Programul de instalare după legare: codul QR al profilului" width="49%">
 </p>
 
 Nu ai nevoie de fișier de configurare. Pentru actualizare, deschide programul de
@@ -127,7 +127,7 @@ Title ID-ul și numele jocului, ora de început și de sfârșit a sesiunilor,
 timpul de joc și pseudonimul profilului de pe consolă.
 
 **Cum îl dezinstalez?**
-Deschide programul de instalare, apasă − pentru Help, apoi X **Remove the sysmodule**.
+Deschide programul de instalare, apasă − pentru Help, apoi X **Remove the tracker**.
 
 **Am un Switch nemodat.**
 Un Switch nemodat se conectează pe gowithme.club prin codul de prieten (Friend
