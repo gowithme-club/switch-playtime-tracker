@@ -140,8 +140,6 @@ dkp-pacman -S switch-libjson-c switch-curl
 make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
-Klucze konfiguracji, budżet pamięci i pomiary na konsoli: [docs/DEVELOPMENT.ru.md](../DEVELOPMENT.ru.md) (po rosyjsku).
-
 ## Inne platformy
 
 - **Przerobione konsole:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [PS3 playtime tracker](https://github.com/gowithme-club/ps3-playtime-tracker)

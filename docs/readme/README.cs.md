@@ -138,9 +138,6 @@ dkp-pacman -S switch-libjson-c switch-curl
 make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
-Konfigurační klíče, rozpočet paměti a měření na konzoli:
-[docs/DEVELOPMENT.ru.md](../DEVELOPMENT.ru.md) (rusky).
-
 ## Další platformy
 
 - **Upravené konzole:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [PS3 playtime tracker](https://github.com/gowithme-club/ps3-playtime-tracker)

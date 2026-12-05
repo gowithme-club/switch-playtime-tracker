@@ -144,8 +144,6 @@ dkp-pacman -S switch-libjson-c switch-curl
 make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
-Konfigurációs kulcsok, memóriakeret és mérések a konzolon: [docs/DEVELOPMENT.ru.md](../DEVELOPMENT.ru.md) (oroszul).
-
 ## Más platformok
 
 - **Moddolt konzolok:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [PS3 playtime tracker](https://github.com/gowithme-club/ps3-playtime-tracker)

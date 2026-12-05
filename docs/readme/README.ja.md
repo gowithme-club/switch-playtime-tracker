@@ -119,8 +119,6 @@ dkp-pacman -S switch-libjson-c switch-curl
 make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
-設定キー、メモリの使用量、本体での計測については[docs/DEVELOPMENT.ru.md](../DEVELOPMENT.ru.md)（ロシア語）をご覧ください。
-
 ## ほかのプラットフォーム
 
 - **脱獄・CFW導入済みのゲーム機**：[PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [PS3 playtime tracker](https://github.com/gowithme-club/ps3-playtime-tracker)

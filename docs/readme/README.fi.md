@@ -145,8 +145,6 @@ dkp-pacman -S switch-libjson-c switch-curl
 make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
-Asetusavaimet, muistibudjetti ja konsolilla tehdyt mittaukset: [docs/DEVELOPMENT.ru.md](../DEVELOPMENT.ru.md) (venäjäksi).
-
 ## Muut alustat
 
 - **Modatut konsolit:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [PS3 playtime tracker](https://github.com/gowithme-club/ps3-playtime-tracker)

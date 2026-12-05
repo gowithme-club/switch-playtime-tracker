@@ -140,8 +140,6 @@ dkp-pacman -S switch-libjson-c switch-curl
 make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
-Các khóa cấu hình, giới hạn bộ nhớ và số liệu đo trên máy (tiếng Nga): [docs/DEVELOPMENT.ru.md](../DEVELOPMENT.ru.md).
-
 ## Nền tảng khác
 
 - **Máy đã mod:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [PS3 playtime tracker](https://github.com/gowithme-club/ps3-playtime-tracker)

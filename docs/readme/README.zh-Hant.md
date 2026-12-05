@@ -119,8 +119,6 @@ dkp-pacman -S switch-libjson-c switch-curl
 make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
-設定鍵、記憶體預算和主機實測數據：[docs/DEVELOPMENT.ru.md](../DEVELOPMENT.ru.md)（俄文）。
-
 ## 其他平台
 
 - **已越獄或改機的主機**：[PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [PS3 playtime tracker](https://github.com/gowithme-club/ps3-playtime-tracker)

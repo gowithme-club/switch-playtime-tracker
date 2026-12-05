@@ -119,8 +119,6 @@ dkp-pacman -S switch-libjson-c switch-curl
 make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
-คีย์การตั้งค่า งบหน่วยความจำ และค่าที่วัดจากคอนโซล: [docs/DEVELOPMENT.ru.md](../DEVELOPMENT.ru.md) (ภาษารัสเซีย)
-
 ## แพลตฟอร์มอื่น
 
 - **คอนโซลที่เจลเบรกหรือลง CFW แล้ว:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [PS3 playtime tracker](https://github.com/gowithme-club/ps3-playtime-tracker)

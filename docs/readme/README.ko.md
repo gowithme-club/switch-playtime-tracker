@@ -119,8 +119,6 @@ dkp-pacman -S switch-libjson-c switch-curl
 make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
-설정 키, 메모리 예산, 콘솔 측정값: [docs/DEVELOPMENT.ru.md](../DEVELOPMENT.ru.md)(러시아어).
-
 ## 다른 플랫폼
 
 - **탈옥·CFW 콘솔:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [PS3 playtime tracker](https://github.com/gowithme-club/ps3-playtime-tracker)
