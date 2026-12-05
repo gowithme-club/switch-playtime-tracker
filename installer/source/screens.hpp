@@ -10,11 +10,13 @@
 
 #include "canvas.hpp"
 #include "language.hpp"
+#include "release_notes.hpp"
 
 namespace app {
 
 enum class Screen {
     Updating,       ///< looking for a newer installer, then downloading it
+    UpdateOffer,    ///< a newer installer is out: what it changes, and whether to take it
     Welcome,        ///< what this is, for a console not linked yet
     Installing,     ///< copying the module onto the card
     Connecting,     ///< asking the server for a code
@@ -40,8 +42,13 @@ struct ScreenState {
     int welcomePage = 0;  ///< of kWelcomePages
     std::string version;  ///< this installer's, which is its module's
 
-    /// The newer installer being downloaded; empty while it is looked for.
+    /// The newer installer being offered or downloaded; empty while it is
+    /// looked for.
     std::string updateVersion;
+    /// What it changes, newest release first: every release since this
+    /// one, for a person may open the app again only months later.
+    std::vector<ReleaseNotes> updateNotes;
+    int updateScroll = 0;  ///< how far down the changes are scrolled, in pixels
     float updateFraction = 0;  ///< of its download, 0–1
 
     std::string moduleVersion;  ///< installed now; empty when there is none
@@ -118,6 +125,10 @@ std::string overlayComboGlyphs(const std::string& combo);
 /// Whether `fonts` draw every string the screens show in `lang`: a console
 /// whose fonts lack a script is better shown English than gaps.
 bool fontsCover(const Fonts& fonts, Lang lang);
+
+/// How far the changes on `UpdateOffer` can be scrolled down: 0 when they
+/// fit.
+int updateScrollLimit(const Assets& assets, const ScreenState& state);
 
 /// Paints the whole 1280×720 screen for `state`.
 void drawScreen(Canvas& canvas, const Assets& assets, const ScreenState& state);

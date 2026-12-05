@@ -45,6 +45,17 @@ static void writePpm(const Canvas& canvas, const std::string& path) {
     fclose(file);
 }
 
+static void manyNotes(ScreenState& s, int scroll) {
+    s.updateVersion = "1.9.0";
+    s.updateScroll = scroll;
+    const char* sentence = "A change worth a line or two, long enough to show how an item wraps in its column.";
+    for (const char* version : {"1.9.0", "1.8.0", "1.7.0", "1.6.0"}) {
+        ReleaseNotes release{version, {}};
+        for (int i = 0; i < 5; i++) release.items.push_back(i % 2 ? "A short change." : sentence);
+        s.updateNotes.push_back(release);
+    }
+}
+
 int main(int argc, char** argv) {
     if (argc < 5) {
         fprintf(stderr, "usage: preview <standard.ttf> <extension.ttf> <assets-dir> <out-dir> [<lang>=<font>...]\n");
@@ -75,8 +86,8 @@ int main(int argc, char** argv) {
     Canvas canvas{pixels.data(), 1280, 720, 1280};
 
     ScreenState base;
-    base.version = "1.3.1";
-    base.moduleVersion = "1.3.1";
+    base.version = "1.5.0";
+    base.moduleVersion = "1.5.0";
     base.moduleRunning = true;
     base.code = "482915";
     base.pairUrl = "https://gowithme.club/switch?code=482915";
@@ -93,6 +104,20 @@ int main(int argc, char** argv) {
     };
     const Case cases[] = {
         {"updating", Screen::Updating, [](ScreenState& s) { s.updateVersion = "1.5.0"; s.updateFraction = 0.4f; }},
+        {"update-offer", Screen::UpdateOffer,
+         [](ScreenState& s) {
+             s.updateVersion = "1.6.0";
+             s.updateNotes = {{"1.6.0",
+                               {"A game started with R held, which opens the homebrew menu in its place, no longer "
+                                "counts as playing that game.",
+                                "The console sends the name an installed title gives itself, so ports and forwarders "
+                                "the site does not know are identified sooner.",
+                                "The \"playing\" notification shows that name when the site has none."}}};
+         }},
+        // A person who skipped releases: more changes than fit, scrolled.
+        {"update-offer-many", Screen::UpdateOffer, [](ScreenState& s) { manyNotes(s, 0); }},
+        {"update-offer-scrolled", Screen::UpdateOffer, [](ScreenState& s) { manyNotes(s, 420); }},
+        {"update-offer-bare", Screen::UpdateOffer, [](ScreenState& s) { s.updateVersion = "1.6.0"; }},
         {"welcome", Screen::Welcome, [](ScreenState&) {}},
         {"welcome-steps", Screen::Welcome, [](ScreenState& s) { s.welcomePage = 1; }},
         {"installing", Screen::Installing, [](ScreenState&) {}},

@@ -210,7 +210,7 @@ preview:
 	@mkdir -p $(OUT) build/preview
 	@cc -c -O1 third_party/qrcodegen.c -o build/preview/qrcodegen.o
 	@c++ -std=c++17 -O1 -Isource -I../common -Ithird_party tools/preview.cpp source/canvas.cpp source/screens.cpp \
-		build/preview/qrcodegen.o -o build/preview/preview
+		source/release_notes.cpp build/preview/qrcodegen.o -o build/preview/preview
 	@build/preview/preview $(FONT) $(SYMBOLS) assets $(OUT) $(EXTRA)
 
 #---------------------------------------------------------------------------------

@@ -184,14 +184,14 @@ public:
         padConfigureInput(1, HidNpadStyleSet_NpadStandard);
         PadState pad;
         padInitializeDefault(&pad);
-        if (updateSelf(updateFolder)) return;
-        start(false);
+        updateFolder_ = updateFolder;
+        if (!offerUpdate()) start(false);
         render();
         while (appletMainLoop()) {
             padUpdate(&pad);
             const u64 down = padGetButtonsDown(&pad);
             if (down & HidNpadButton_Plus) break;
-            if (!step(down)) break;
+            if (!step(down, padGetButtons(&pad))) break;
             svcSleepThread(33'000'000ULL);
         }
     }
@@ -210,6 +210,8 @@ private:
     u64 nextModuleCheckAt_ = 0;
     u64 nextHeartbeatAt_ = 0;
     unsigned heartbeat_ = 0;
+    std::string updateFolder_;
+    Release release_;
 
     void render() {
         u32 stride = 0;
@@ -309,19 +311,28 @@ private:
         state_.historySeconds = 0;
     }
 
-    // A newer release takes this copy's place before anything is installed,
-    // for it carries a newer module: it is downloaded beside this file and
-    // opened by the homebrew loader once this copy exits. Not where the
-    // loader cannot open a file next, as from a forwarder.
-    bool updateSelf(const std::string& folder) {
-        if (folder.empty() || !envHasNextLoad()) return false;
+    // A newer release is offered before anything is installed, for it
+    // carries a newer module. Not where the loader cannot open a file next,
+    // as from a forwarder.
+    bool offerUpdate() {
+        if (updateFolder_.empty() || !envHasNextLoad()) return false;
         state_.screen = Screen::Updating;
         render();
-        Release release;
-        if (!findNewerRelease(INSTALLER_VERSION, &release)) return false;
-        state_.updateVersion = release.version;
+        if (!findNewerRelease(INSTALLER_VERSION, &release_)) return false;
+        state_.updateVersion = release_.version;
+        state_.updateNotes = release_.notes;
+        state_.updateScroll = 0;
+        state_.screen = Screen::UpdateOffer;
+        return true;
+    }
+
+    // Downloads the offered release beside this file and has the homebrew
+    // loader open it once this copy exits; false when it did not come whole.
+    bool takeUpdate() {
+        state_.screen = Screen::Updating;
+        state_.updateFraction = 0;
         render();
-        const std::string path = downloadRelease(release, folder, [this](float fraction) {
+        const std::string path = downloadRelease(release_, updateFolder_, [this](float fraction) {
             state_.updateFraction = fraction;
             render();
         });
@@ -365,8 +376,9 @@ private:
         state_.screen = Screen::Pairing;
     }
 
-    // One pass of the loop for the screen on show; false to leave the app.
-    bool step(u64 down) {
+    // One pass of the loop for the screen on show, with the buttons pressed
+    // since the last and those held; false to leave the app.
+    bool step(u64 down, u64 held) {
         bool dirty = false;
         const u64 now = nowSeconds();
         if (watchHistory(now)) dirty = true;
@@ -387,6 +399,25 @@ private:
             return true;
         }
         switch (state_.screen) {
+            case Screen::UpdateOffer:
+                if (down & HidNpadButton_A) {
+                    if (takeUpdate()) return false;
+                    start(false);
+                    dirty = true;
+                } else if (down & HidNpadButton_B) {
+                    start(false);
+                    dirty = true;
+                } else if (held & (HidNpadButton_AnyUp | HidNpadButton_AnyDown)) {
+                    // Either stick or the + Control Pad, a line every few frames.
+                    const int limit = updateScrollLimit(assets_, state_);
+                    int scroll = state_.updateScroll + ((held & HidNpadButton_AnyDown) ? 12 : -12);
+                    scroll = scroll < 0 ? 0 : scroll > limit ? limit : scroll;
+                    if (scroll != state_.updateScroll) {
+                        state_.updateScroll = scroll;
+                        dirty = true;
+                    }
+                }
+                break;
             case Screen::Help:
                 if (down & (HidNpadButton_B | HidNpadButton_Minus)) {
                     state_.screen = state_.helpFrom;

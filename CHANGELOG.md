@@ -3,8 +3,9 @@
 ## 1.5.0
 
 - The installer updates itself. Opened, it checks GitHub for a newer release;
-  when one is out, it downloads it next to itself and opens it, and the new
-  version updates the module.
+  when one is out, it shows what the new version changes and, if you choose to
+  update, downloads it next to itself and opens it. The new version updates
+  the module.
 
 ## 1.4.0
 
