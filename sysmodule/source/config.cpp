@@ -147,10 +147,10 @@ bool loadConfigIfChanged(IngestConfig* cfg) {
     trimTrailingSlash(&next.baseUrl);
 
     // There is no TLS in this build — it was dropped so the console keeps enough
-    // system memory to open an applet, see docs/DEVELOPMENT.ru.md. An https:// URL has to be
-    // refused here rather than in the transport: accepted, it would log as
-    // loaded, report a healthy config, and then fail every single POST with a
-    // line about the scheme far away from the file that chose it.
+    // system memory to open an applet. An https:// URL has to be refused here
+    // rather than in the transport: accepted, it would log as loaded, report a
+    // healthy config, and then fail every single POST with a line about the
+    // scheme far away from the file that chose it.
     if (next.baseUrl.compare(0, 8, "https://") == 0) {
         writeToLog("[Config] ingestUrl is https:// but this module has no TLS — use http:// — idling.");
         *cfg = IngestConfig();

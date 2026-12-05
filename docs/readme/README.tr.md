@@ -146,9 +146,6 @@ dkp-pacman -S switch-libjson-c switch-curl
 make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
-Yapılandırma anahtarları, bellek bütçesi ve konsol ölçümleri:
-[docs/DEVELOPMENT.ru.md](../DEVELOPMENT.ru.md) (Rusça).
-
 ## Diğer platformlar
 
 - **Modlu konsollar:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [PS3 playtime tracker](https://github.com/gowithme-club/ps3-playtime-tracker)

@@ -119,8 +119,6 @@ dkp-pacman -S switch-libjson-c switch-curl
 make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
-配置项、内存预算和主机实测数据：[docs/DEVELOPMENT.ru.md](../DEVELOPMENT.ru.md)（俄文）。
-
 ## 其他平台
 
 - **已越狱或装有自制系统的主机**：[PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [PS3 playtime tracker](https://github.com/gowithme-club/ps3-playtime-tracker)

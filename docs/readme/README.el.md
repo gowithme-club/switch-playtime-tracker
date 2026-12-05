@@ -151,9 +151,6 @@ dkp-pacman -S switch-libjson-c switch-curl
 make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
-Κλειδιά ρυθμίσεων, όριο μνήμης και μετρήσεις στην κονσόλα:
-[docs/DEVELOPMENT.ru.md](../DEVELOPMENT.ru.md) (στα ρωσικά).
-
 ## Άλλες πλατφόρμες
 
 - **Τροποποιημένες κονσόλες:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [PS3 playtime tracker](https://github.com/gowithme-club/ps3-playtime-tracker)

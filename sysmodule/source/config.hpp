@@ -20,7 +20,6 @@ struct AccountMapping {
 #define HEARTBEAT_SECONDS 60
 
 /// Everything the module needs, read from sdmc:/config/gowithme.club/config.json.
-/// See docs/DEVELOPMENT.ru.md for the file format.
 struct IngestConfig {
     bool valid = false;            ///< false when the file is missing or unusable
     std::string baseUrl;           ///< DEFAULT_INGEST_URL unless overridden, no trailing slash
