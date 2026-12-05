@@ -25,7 +25,9 @@ struct PlayJournalEvent {
 
 struct PlayJournalSession {
     u64 titleId;
-    std::string title;
+    /// The name the title gives itself on this console (getTitleName), empty
+    /// when it has none. A hint for the server, never the title's identity.
+    std::string consoleTitle;
     std::string accountHint;
     std::vector<PlayJournalEvent> events;
     /// What turns this slice's user-clock timestamps into real time. Its own,

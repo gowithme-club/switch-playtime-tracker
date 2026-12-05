@@ -8,7 +8,7 @@ void waitForNetworkReady();
 typedef struct {
     u64 pid;               ///< process id of the running application
     u64 tid;               ///< program (title) id
-    char title_name[513];  ///< NACP title name, 512 + null terminator
+    char title_name[513];  ///< the title's own name (getTitleName), empty when it has none
 } AppInfo;
 
 /// Longest nickname acc returns (0x20 bytes) plus a terminator.
@@ -21,11 +21,9 @@ struct UserInfo {
 };
 
 /// Fills `info` with the currently running application. Returns 0 on success,
-/// a libnx Result otherwise (including when no application is running).
+/// a libnx Result otherwise: when no application is running, and when the
+/// homebrew menu runs in a game's place (isHomebrewTakeover), with `tid` 0.
 Result get_app_info(AppInfo* info);
-
-/// Reads a title's localized NACP name without allocating its JPEG icon.
-bool getTitleName(u64 titleId, char* out, size_t outSize);
 
 /// Opens acc and pdm:qry, and closes them again. Everything below needs them,
 /// and nothing below keeps them: a sysmodule that initializes a service at boot

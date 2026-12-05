@@ -146,8 +146,8 @@ static void announceUpdate(const IngestConfig& cfg) {
 // its TLS stack out of this module altogether.
 //
 // What has to fit: the socket driver's transfer memory (see the formula at
-// socketInitialize — 128 KB), curl, json-c, the psc thread's stack, a 0x4000
-// control-data read, and a response that never reaches a kilobyte. 0x20000 was
+// socketInitialize — 128 KB), curl, json-c, the psc thread's stack, and a
+// response that never reaches a kilobyte. 0x20000 was
 // one step too far — the psc thread could not get its stack, and the module
 // died quietly at startup. Measured here: 201 KB in use at boot, peaking at
 // 223 KB during a journal backfill.
@@ -162,7 +162,8 @@ static void announceUpdate(const IngestConfig& cfg) {
 // refused its memory does instead.
 //
 // So the ceiling is real, it is somewhere below 0x80000, and it is worth more
-// than a game's name. Names are the server's job now; see getTitleName.
+// than the 144 KB read. A title's name is read from its control.nacp instead,
+// which needs no heap (getTitleName).
 #define INNER_HEAP_SIZE 0x50000
 
 #ifdef __cplusplus
@@ -304,9 +305,8 @@ void __appInit(void) {
     curl_global_init(CURL_GLOBAL_DEFAULT);
 
     pmdmntInitialize();
-    nsInitialize();
-    setInitialize();  // nacpGetLanguageEntry needs the system language
-    // acc and pdm:qry are deliberately *not* opened here — see openUserServices.
+    // acc, pdm:qry and ncm are deliberately *not* opened here — see
+    // openUserServices and getTitleName.
     pscmInitialize();
 
     smExit();
@@ -327,8 +327,6 @@ void __appExit(void) {
     curl_global_cleanup();
     socketExit();
     closeUserServices();
-    setExit();
-    nsExit();
     pmdmntExit();
     nifmExit();
     timeExit();
