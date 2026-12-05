@@ -61,6 +61,7 @@ um código QR.
 - Estado «a jogar agora» em tempo real no teu perfil; uma notificação mostra quanto tempo jogaste.
 - Os dias jogados sem ligação são recuperados do registo quando a consola voltar a ter ligação.
 - Arranca com o sistema e funciona em segundo plano.
+- Instalador e notificações em 13 idiomas, no idioma da consola.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Estatísticas de Switch do mesmo perfil: horas e jogos, um calendário de atividade, recordes e horas por mês" width="100%">
@@ -79,8 +80,8 @@ um código QR.
    Telegram ou Discord; no primeiro início de sessão é criada uma conta nova.
 
 <p align="center">
-  <img src="../../.github/assets/installer-pairing.png" alt="O instalador na consola: «Link this console», um código de seis dígitos e um código QR" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="O instalador depois da vinculação: «Console linked», o historial de jogo carregado e um código QR do perfil" width="49%">
+  <img src="../../.github/assets/installer-pairing.png" alt="O instalador na consola: «Vincula esta consola», um código de seis dígitos e um código QR" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="O instalador depois da vinculação: «Consola vinculada», o historial de jogo carregado e um código QR do perfil" width="49%">
 </p>
 
 Sem ficheiro de configuração para escrever. Para atualizar, abre um instalador
@@ -126,7 +127,7 @@ O title ID e o nome do jogo, as horas de início e de fim das sessões, o tempo 
 jogo e a alcunha do perfil da consola.
 
 **Como o removo?**
-Abre o instalador e escolhe **Remove the sysmodule**.
+Abre o instalador, prime − (Ajuda) e depois X **Remover o sysmodule**.
 
 **A minha Switch não está modificada.**
 Uma Switch não modificada é vinculada no gowithme.club pelo código de amigo,

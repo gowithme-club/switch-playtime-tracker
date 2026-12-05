@@ -60,6 +60,7 @@ installasjonsapp setter alt opp og kobler til konsollen med en QR-kode.
 - Sanntidsstatus «spiller nå» på profilen din; et varsel viser hvor lenge du har spilt.
 - Dager spilt uten nett fylles inn fra loggen når konsollen er på nett.
 - Starter med systemet og kjører i bakgrunnen.
+- Installasjonsprogrammet og varslene finnes på 13 språk og følger språket på konsollen.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Statistikken for Switch i samme profil: timer og spill, en aktivitetskalender, rekorder og timer per måned" width="100%">
@@ -124,7 +125,7 @@ Spillets title ID og navn, start- og sluttidspunkt for øktene, spilletid og
 kallenavnet til profilen på konsollen.
 
 **Hvordan fjerner jeg den?**
-Åpne installasjonsprogrammet og velg **Remove the sysmodule**.
+Åpne installasjonsprogrammet, trykk − for Help og deretter X **Remove the sysmodule**.
 
 **Jeg har en Switch uten modding.**
 En Switch uten modding kobles til på gowithme.club med vennekode (Friend Code),

@@ -60,6 +60,7 @@ thiết lập mọi thứ và liên kết máy bằng mã QR.
 - Trạng thái “đang chơi” trực tiếp trên hồ sơ của bạn; một thông báo nhỏ cho biết bạn đã chơi bao lâu.
 - Những ngày chơi khi không có mạng được bổ sung từ nhật ký ngay khi máy có mạng.
 - Tự khởi động cùng hệ thống và chạy nền.
+- Trình cài đặt và thông báo có 13 ngôn ngữ, theo ngôn ngữ của máy.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Thống kê Switch của cùng hồ sơ đó: số giờ và game, lịch hoạt động, kỷ lục và số giờ theo tháng" width="100%">
@@ -124,7 +125,7 @@ Title ID và tên game, thời điểm bắt đầu và kết thúc phiên chơi
 và biệt danh của hồ sơ trên máy.
 
 **Gỡ bỏ thế nào?**
-Mở trình cài đặt và chọn **Remove the sysmodule**.
+Mở trình cài đặt, nhấn − để vào Help, rồi X **Remove the sysmodule**.
 
 **Tôi dùng Switch chưa mod.**
 Switch chưa mod có thể kết nối trên gowithme.club bằng mã bạn bè (Friend Code),

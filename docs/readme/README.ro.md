@@ -61,6 +61,7 @@ cod QR.
 - Starea „joacă acum” în timp real pe profilul tău; o notificare îți arată cât ai jucat.
 - Zilele jucate offline sunt completate din jurnal când consola revine online.
 - Pornește odată cu sistemul și rulează în fundal.
+- Programul de instalare și notificările în 13 limbi, în limba consolei.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Statisticile aceluiași profil pentru Switch: ore și jocuri, un calendar de activitate, recorduri și ore pe luni" width="100%">
@@ -125,7 +126,7 @@ Title ID-ul și numele jocului, ora de început și de sfârșit a sesiunilor,
 timpul de joc și pseudonimul profilului de pe consolă.
 
 **Cum îl dezinstalez?**
-Deschide programul de instalare și alege **Remove the sysmodule**.
+Deschide programul de instalare, apasă − pentru Help, apoi X **Remove the sysmodule**.
 
 **Am un Switch nemodat.**
 Un Switch nemodat se conectează pe gowithme.club prin codul de prieten (Friend

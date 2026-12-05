@@ -60,6 +60,7 @@ kurar ve konsolu QR koduyla ilişkilendirir.
 - Profilinizde canlı “şu an oynuyor” durumu; kısa bir bildirim ne kadar oynadığınızı gösterir.
 - Çevrimdışı oynanan günler, konsol çevrimiçi olunca günlükten tamamlanır.
 - Sistemle birlikte başlar ve arka planda çalışır.
+- Yükleyici ve bildirimler 13 dilde, konsolun diline göre.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Aynı profilin Switch istatistikleri: saatler ve oyunlar, etkinlik takvimi, rekorlar ve aylara göre saatler" width="100%">
@@ -128,7 +129,7 @@ Oyunun title ID'si ve adı, oturumların başlangıç ve bitiş zamanları, oyna
 süresi ve konsol profilinin takma adı.
 
 **Nasıl kaldırılır?**
-Yükleyiciyi açın ve **Remove the sysmodule** seçeneğini seçin.
+Yükleyiciyi açın, Help için − tuşuna, ardından X ile **Remove the sysmodule** seçeneğine basın.
 
 **Modsuz bir Switch'im var.**
 Modsuz bir Switch, homebrew olmadan Arkadaş Kodu (Friend Code) ile

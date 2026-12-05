@@ -61,6 +61,7 @@ konsollen med en QR-kode.
 - Live-status »spiller nu« på din profil; en kort besked på skærmen viser, hvor længe du har spillet.
 - Dage, hvor du har spillet offline, hentes efterfølgende fra loggen, når konsollen er online.
 - Starter sammen med systemet og kører i baggrunden.
+- Installationsprogrammet og meddelelser på 13 sprog, der følger konsollens sprog.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Samme profils statistik for Switch: timer og spil, en aktivitetskalender, rekorder og timer pr. måned" width="100%">
@@ -125,7 +126,7 @@ Spillets title ID og navn, start- og sluttidspunkter for sessioner, spilletid
 og konsolprofilens kaldenavn.
 
 **Hvordan fjerner jeg den?**
-Åbn installationsprogrammet, og vælg **Remove the sysmodule**.
+Åbn installationsprogrammet, tryk på − for Help og derefter på X for **Remove the sysmodule**.
 
 **Jeg har en umoddet Switch.**
 En umoddet Switch kan tilknyttes på gowithme.club med en vennekode

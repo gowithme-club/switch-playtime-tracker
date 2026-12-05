@@ -56,6 +56,7 @@ Atmosphere CFW를 설치한 Nintendo Switch용 오픈 소스 홈브류 플레이
 - 프로필에 실시간으로 “플레이 중” 상태가 표시되고, 화면 알림으로 플레이한 시간을 보여 줍니다.
 - 오프라인으로 플레이한 날의 기록도 콘솔이 온라인이 되면 로그에서 채워 넣습니다.
 - 시스템과 함께 시작되어 백그라운드에서 실행됩니다.
+- 설치 프로그램과 알림은 콘솔 언어에 맞춰 13개 언어로 표시됩니다.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="같은 프로필의 Switch 통계: 플레이 시간과 게임 수, 활동 캘린더, 최고 기록, 월별 플레이 시간" width="100%">
@@ -68,8 +69,8 @@ Atmosphere CFW를 설치한 Nintendo Switch용 오픈 소스 홈브류 플레이
 3. 스마트폰으로 QR 코드를 스캔하거나 [gowithme.club/switch](https://gowithme.club/switch)에서 코드를 입력하세요. Google, Telegram, Discord 중 하나로 로그인하면 됩니다. 처음 로그인하면 새 계정이 만들어집니다.
 
 <p align="center">
-  <img src="../../.github/assets/installer-pairing.png" alt="콘솔의 설치 프로그램: “Link this console”, 6자리 코드, QR 코드" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="연결 후의 설치 프로그램: “Console linked”, 불러온 플레이 기록, 프로필 QR 코드" width="49%">
+  <img src="../../.github/assets/installer-pairing.png" alt="콘솔의 설치 프로그램: “이 콘솔을 연동하세요”, 6자리 코드, QR 코드" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="연결 후의 설치 프로그램: “콘솔 연동 완료”, 불러온 플레이 기록, 프로필 QR 코드" width="49%">
 </p>
 
 직접 작성할 설정 파일은 없습니다. 업데이트하려면 새 버전의 설치 프로그램을 여세요. 모듈이 그 자리에서 교체됩니다. 모듈의 로그는 SD 카드의 `config/gowithme.club/log.txt`에 저장됩니다.
@@ -104,7 +105,7 @@ NX Activity Log는 콘솔의 플레이 로그를 콘솔 화면에서 보여 줍�
 게임의 타이틀 ID와 이름, 플레이 시작·종료 시각, 플레이 시간, 콘솔 사용자 닉네임입니다.
 
 **어떻게 삭제하나요?**
-설치 프로그램을 열고 **Remove the sysmodule**을 선택하세요.
+설치 프로그램을 열고 −를 눌러 도움말로 이동한 다음, X **sysmodule 삭제**를 누르세요.
 
 **순정 Switch를 쓰고 있습니다.**
 순정 Switch는 홈브류 없이 gowithme.club에서 친구 코드로 연결할 수 있습니다.
