@@ -84,9 +84,10 @@ Um único app instalador configura tudo e vincula o console por um código QR.
   <img src="../../.github/assets/installer-linked.png" alt="O instalador depois da vinculação: “Console vinculado”, o histórico de jogo carregado e um código QR do perfil" width="49%">
 </p>
 
-Sem arquivo de configuração para escrever. Para atualizar, abra um instalador
-mais recente; ele substitui o módulo instalado. O módulo grava o log em
-`config/gowithme.club/log.txt` no cartão SD.
+Sem arquivo de configuração para escrever. Para atualizar, abra o instalador:
+quando sai uma versão mais recente, ele mesmo a baixa do GitHub e substitui o
+módulo instalado. O módulo grava o log em `config/gowithme.club/log.txt` no
+cartão SD.
 
 ## Perguntas frequentes
 

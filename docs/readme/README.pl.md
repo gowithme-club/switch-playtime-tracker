@@ -83,9 +83,9 @@ instalacyjna wszystko konfiguruje i łączy konsolę przez kod QR.
   <img src="../../.github/assets/installer-linked.png" alt="Instalator po połączeniu: Console linked, wczytana historia gier i kod QR profilu" width="49%">
 </p>
 
-Bez pisania pliku konfiguracyjnego. Aby zaktualizować, otwórz nowszy instalator;
-zastąpi moduł na miejscu. Moduł zapisuje log w `config/gowithme.club/log.txt`
-na karcie SD.
+Bez pisania pliku konfiguracyjnego. Aby zaktualizować, otwórz instalator: gdy
+wyjdzie nowsza wersja, sam pobierze ją z GitHuba i zastąpi moduł na miejscu.
+Moduł zapisuje log w `config/gowithme.club/log.txt` na karcie SD.
 
 ## Najczęstsze pytania
 

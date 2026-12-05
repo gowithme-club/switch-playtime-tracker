@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0
+
+- The installer updates itself. Opened, it checks GitHub for a newer release;
+  when one is out, it downloads it next to itself and opens it, and the new
+  version updates the module.
+
 ## 1.4.0
 
 - A game started with R held, which opens the homebrew menu in its place, no

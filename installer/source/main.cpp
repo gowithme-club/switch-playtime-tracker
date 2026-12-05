@@ -3,7 +3,8 @@
 // Opened from the homebrew menu, it puts the module it carries in place and
 // starts it (no reboot), then links the console by a code shown with a QR
 // code, the way the PS5 payload does. The module reads the token it writes.
-// Opened again, it updates the module and shows where things stand.
+// Opened again, it updates the module and shows where things stand. A newer
+// release on GitHub, once out, replaces it first (self_update.hpp).
 
 #include <curl/curl.h>
 #include <json-c/json.h>
@@ -19,6 +20,7 @@
 #include "old_copies.hpp"
 #include "pairing.hpp"
 #include "screens.hpp"
+#include "self_update.hpp"
 #include "settings_file.hpp"
 #include "shared_files.hpp"
 #include "version.hpp"
@@ -177,10 +179,12 @@ public:
         }
     }
 
-    void run() {
+    /// `updateFolder` is where a newer installer goes, "" to look for none.
+    void run(const std::string& updateFolder) {
         padConfigureInput(1, HidNpadStyleSet_NpadStandard);
         PadState pad;
         padInitializeDefault(&pad);
+        if (updateSelf(updateFolder)) return;
         start(false);
         render();
         while (appletMainLoop()) {
@@ -303,6 +307,27 @@ private:
         state_.historySessions = 0;
         state_.historyGames = 0;
         state_.historySeconds = 0;
+    }
+
+    // A newer release takes this copy's place before anything is installed,
+    // for it carries a newer module: it is downloaded beside this file and
+    // opened by the homebrew loader once this copy exits. Not where the
+    // loader cannot open a file next, as from a forwarder.
+    bool updateSelf(const std::string& folder) {
+        if (folder.empty() || !envHasNextLoad()) return false;
+        state_.screen = Screen::Updating;
+        render();
+        Release release;
+        if (!findNewerRelease(INSTALLER_VERSION, &release)) return false;
+        state_.updateVersion = release.version;
+        render();
+        const std::string path = downloadRelease(release, folder, [this](float fraction) {
+            state_.updateFraction = fraction;
+            render();
+        });
+        if (path.empty()) return false;
+        const std::string arguments = "\"" + path + "\" " + kUpdatedArgument;
+        return R_SUCCEEDED(envSetNextLoad(path.c_str(), arguments.c_str()));
     }
 
     void apply(const ModuleState& module) {
@@ -464,9 +489,11 @@ private:
 int main(int argc, char** argv) {
     App app;
     if (app.init()) {
+        const char* self = argc > 0 ? argv[0] : NULL;
         // Only a copy that can draw its screens takes the others away.
-        removeOldCopies("sdmc:/switch", argc > 0 ? argv[0] : NULL, INSTALLER_VERSION);
-        app.run();
+        removeOldCopies("sdmc:/switch", self, INSTALLER_VERSION);
+        const bool updated = argc > 1 && strcmp(argv[1], kUpdatedArgument) == 0;
+        app.run(updated ? "" : cardFolder(self));
     }
     app.exit();
     return 0;

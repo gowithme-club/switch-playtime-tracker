@@ -1,6 +1,7 @@
 // The installer's cleanup of its other copies, run on a folder laid out like
 // the card's `switch` folder: what goes, what stays, and that nothing goes
-// when the open copy cannot be told apart.
+// when the open copy cannot be told apart. Also where a newer release it
+// downloads is put, and under which name.
 //
 //   make test
 
@@ -15,6 +16,7 @@
 #include <vector>
 
 #include "old_copies.hpp"
+#include "versions.hpp"
 
 using namespace app;
 
@@ -65,6 +67,7 @@ static const char* const kGone[] = {
     "gowithme.club_v1.3.1 (1).nro",
     "sub/gowithme.club.nro",
     "sub/Gowithme.Club_v1.3.0.NRO",
+    "gowithme.club_v1.5.0.nro.part",     // a download cut off
 };
 
 static const char* const kKept[] = {
@@ -75,6 +78,7 @@ static const char* const kKept[] = {
     "gowithme.club (1).nro",
     "._gowithme.club.nro",               // a Mac's resource fork
     "other.nro",
+    "other.nro.part",
     "sub/other.nro",
     "sub/deeper/gowithme.club.nro",      // the menu does not look this deep
     "gowithme.club_v1.0.0.nro",          // a folder
@@ -114,6 +118,26 @@ static void checkNames() {
     CHECK(!samePath("sdmc:/switch/a.nro", "sdmc:/switch/sub/a.nro"), "different folders");
 }
 
+static void checkDownloadNames() {
+    std::string version;
+    CHECK(installerFileName("1.5.0") == "gowithme.club_v1.5.0.nro", "a release's file name");
+    CHECK(installerCopyVersion(installerFileName("1.5.0"), &version) && version == "1.5.0", "read back");
+
+    CHECK(cardFolder("sdmc:/switch/gowithme.club_v1.4.0.nro") == "sdmc:/switch", "the switch folder");
+    CHECK(cardFolder("\"sdmc:/switch/sub/a.nro\"") == "sdmc:/switch/sub", "quoted, in a subfolder");
+    CHECK(cardFolder("/switch/a.nro") == "sdmc:/switch", "without the device");
+    CHECK(cardFolder("SDMC:/switch/a.nro") == "sdmc:/switch", "the device in capitals");
+    CHECK(cardFolder("sdmc:/a.nro") == "sdmc:/", "the card's root");
+    const char* const unknown[] = {"romfs:/a.nro", "a.nro", "sdmc:a.nro", "sdmc:/switch/", "", "\"\""};
+    for (const char* path : unknown) CHECK(cardFolder(path).empty(), "a folder for \"%s\"", path);
+    CHECK(cardFolder(NULL).empty(), "a folder for no path");
+
+    for (const char* good : {"1.5.0", "10.20.300", "0.0.1"}) CHECK(isVersion(good), "%s is a version", good);
+    const char* const bad[] = {"", "1.5", "1.5.0.1", "v1.5.0", "1.5.0/../x", "1..0", ".1.5", "1.5.", "1.5.0 ",
+                               "1.5.x", "12345.0.0"};
+    for (const char* value : bad) CHECK(!isVersion(value), "\"%s\" is not a version", value);
+}
+
 static void checkRemoval() {
     const std::string self = root + "/gowithme.club_v1.3.1.nro";
     const int total = (int)(sizeof(kGone) / sizeof(kGone[0]) + sizeof(kKept) / sizeof(kKept[0]));
@@ -151,7 +175,7 @@ static void checkRemoval() {
 
     // An older copy opened keeps the newer ones.
     layOut();
-    CHECK(removeOldCopies(root, (root + "/gowithme.club_v1.2.0.nro").c_str(), "1.2.0") == 2 &&
+    CHECK(removeOldCopies(root, (root + "/gowithme.club_v1.2.0.nro").c_str(), "1.2.0") == 3 &&
               exists("gowithme.club_v1.3.1.nro") && exists("sub/Gowithme.Club_v1.3.0.NRO"),
           "an older copy opened");
     removeTree(root);
@@ -164,6 +188,7 @@ int main() {
     if (mkdtemp(folder) == NULL) return 1;
     root = std::string(cwd) + "/" + folder;
     checkNames();
+    checkDownloadNames();
     checkRemoval();
     if (failures > 0) {
         fprintf(stderr, "%d of %d failed\n", failures, checks);

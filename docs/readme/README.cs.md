@@ -83,9 +83,9 @@ a propojí konzoli přes QR kód.
   <img src="../../.github/assets/installer-linked.png" alt="Instalátor po propojení: „Console linked“, načtená herní historie a QR kód profilu" width="49%">
 </p>
 
-Žádný konfigurační soubor není potřeba psát. Pro aktualizaci otevři novější
-instalátor; modul nahradí na místě. Modul zapisuje log do
-`config/gowithme.club/log.txt` na SD kartě.
+Žádný konfigurační soubor není potřeba psát. Pro aktualizaci otevři instalátor:
+když vyjde novější verze, sám ji stáhne z GitHubu a modul nahradí na místě.
+Modul zapisuje log do `config/gowithme.club/log.txt` na SD kartě.
 
 ## Časté dotazy
 

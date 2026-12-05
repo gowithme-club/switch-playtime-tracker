@@ -83,9 +83,9 @@ thiết lập mọi thứ và liên kết máy bằng mã QR.
   <img src="../../.github/assets/installer-linked.png" alt="Trình cài đặt sau khi liên kết: “Console linked”, lịch sử chơi đã được tải và mã QR của hồ sơ" width="49%">
 </p>
 
-Không cần viết tệp cấu hình. Để cập nhật, hãy mở trình cài đặt mới hơn; module
-được thay thế ngay tại chỗ. Module ghi log vào `config/gowithme.club/log.txt`
-trên thẻ SD.
+Không cần viết tệp cấu hình. Để cập nhật, hãy mở trình cài đặt; nếu có bản phát
+hành mới hơn, trình cài đặt sẽ tự tải về từ GitHub và thay thế module ngay tại
+chỗ. Module ghi log vào `config/gowithme.club/log.txt` trên thẻ SD.
 
 ## Câu hỏi thường gặp
 

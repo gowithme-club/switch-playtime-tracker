@@ -84,8 +84,9 @@ Satu aplikasi installer memasang semuanya dan menautkan konsol lewat kode QR.
   <img src="../../.github/assets/installer-linked.png" alt="Installer setelah konsol tertaut: “Console linked”, riwayat bermain yang sudah dimuat, dan kode QR profil" width="49%">
 </p>
 
-Tidak perlu menulis file konfigurasi. Untuk memperbarui, buka installer yang
-lebih baru; modul lama akan langsung diganti. Modul menulis log ke
+Tidak perlu menulis file konfigurasi. Untuk memperbarui, buka installer: jika
+ada rilis yang lebih baru, installer akan mengunduhnya sendiri dari GitHub dan
+langsung mengganti modul lama. Modul menulis log ke
 `config/gowithme.club/log.txt` di kartu SD.
 
 ## Pertanyaan umum

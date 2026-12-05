@@ -85,9 +85,10 @@ konsollen med en QR-kode.
   <img src="../../.github/assets/installer-linked.png" alt="Installationsprogrammet efter tilknytning: »Console linked«, indlæst spilhistorik og en QR-kode til profilen" width="49%">
 </p>
 
-Ingen konfigurationsfil at skrive. Du opdaterer ved at åbne et nyere
-installationsprogram; det erstatter modulet på stedet. Modulet skriver sin log
-til `config/gowithme.club/log.txt` på SD-kortet.
+Ingen konfigurationsfil at skrive. Du opdaterer ved at åbne
+installationsprogrammet: når der er en nyere udgivelse, henter det den selv fra
+GitHub og erstatter modulet på stedet. Modulet skriver sin log til
+`config/gowithme.club/log.txt` på SD-kortet.
 
 ## Ofte stillede spørgsmål
 

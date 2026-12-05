@@ -84,8 +84,9 @@ um código QR.
   <img src="../../.github/assets/installer-linked.png" alt="O instalador depois da vinculação: «Consola vinculada», o historial de jogo carregado e um código QR do perfil" width="49%">
 </p>
 
-Sem ficheiro de configuração para escrever. Para atualizar, abre um instalador
-mais recente; este substitui o módulo no mesmo sítio. O módulo guarda o log em
+Sem ficheiro de configuração para escrever. Para atualizar, abre o instalador:
+quando sai uma versão mais recente, ele próprio a transfere do GitHub e
+substitui o módulo no mesmo sítio. O módulo guarda o log em
 `config/gowithme.club/log.txt` no cartão SD.
 
 ## Perguntas frequentes

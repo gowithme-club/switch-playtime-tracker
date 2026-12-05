@@ -83,8 +83,9 @@ console by a QR code.
   <img src=".github/assets/installer-linked.png" alt="The installer after linking: Console linked, play history loaded and a QR code of the profile" width="49%">
 </p>
 
-No config file to write. To update, open a newer installer; it replaces the
-module in place. The module logs to `config/gowithme.club/log.txt` on the SD card.
+No config file to write. To update, open the installer: when a newer release is
+out, it downloads it from GitHub itself and replaces the module in place. The
+module logs to `config/gowithme.club/log.txt` on the SD card.
 
 ## FAQ
 

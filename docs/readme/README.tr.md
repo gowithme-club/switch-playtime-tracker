@@ -84,9 +84,10 @@ kurar ve konsolu QR koduyla ilişkilendirir.
   <img src="../../.github/assets/installer-linked.png" alt="İlişkilendirmeden sonra yükleyici: “Console linked”, yüklenen oyun geçmişi ve profilin QR kodu" width="49%">
 </p>
 
-Yapılandırma dosyası yazmanız gerekmez. Güncellemek için daha yeni bir
-yükleyiciyi açın; modülü yerinde değiştirir. Modül, kayıtlarını SD karttaki
-`config/gowithme.club/log.txt` dosyasına yazar.
+Yapılandırma dosyası yazmanız gerekmez. Güncellemek için yükleyiciyi açın; daha
+yeni bir sürüm çıktıysa onu GitHub'dan kendisi indirir ve modülü yerinde
+değiştirir. Modül, kayıtlarını SD karttaki `config/gowithme.club/log.txt`
+dosyasına yazar.
 
 ## Sık sorulan sorular
 

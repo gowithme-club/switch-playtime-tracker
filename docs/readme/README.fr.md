@@ -84,9 +84,10 @@ console par code QR.
   <img src="../../.github/assets/installer-linked.png" alt="L’installateur après l’association : « Console associée », l’historique de jeu chargé et un code QR du profil" width="49%">
 </p>
 
-Aucun fichier de configuration à écrire. Pour mettre à jour, ouvrez un
-installateur plus récent ; il remplace le module sur place. Les logs du module
-sont dans `config/gowithme.club/log.txt` sur la carte SD.
+Aucun fichier de configuration à écrire. Pour mettre à jour, ouvrez
+l’installateur : si une version plus récente est sortie, il la télécharge
+lui-même depuis GitHub et remplace le module sur place. Les logs du module sont
+dans `config/gowithme.club/log.txt` sur la carte SD.
 
 ## Questions fréquentes
 

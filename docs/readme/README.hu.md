@@ -86,9 +86,9 @@ csatolja a konzolt.
   <img src="../../.github/assets/installer-linked.png" alt="A telepítő csatolás után: „Console linked”, betöltött játékelőzmények és a profil QR-kódja" width="49%">
 </p>
 
-Konfigurációs fájlt nem kell írni. Frissítéshez nyiss meg egy újabb telepítőt;
-a helyén lecseréli a modult. A modul az SD-kártyán lévő
-`config/gowithme.club/log.txt` fájlba naplóz.
+Konfigurációs fájlt nem kell írni. Frissítéshez nyisd meg a telepítőt: ha újabb
+kiadás jelent meg, magától letölti a GitHubról, és a helyén lecseréli a modult.
+A modul az SD-kártyán lévő `config/gowithme.club/log.txt` fájlba naplóz.
 
 ## GYIK
 

@@ -84,9 +84,10 @@ de console via een QR-code.
   <img src="../../.github/assets/installer-linked.png" alt="Het installatieprogramma na het koppelen: “Console gekoppeld”, de geladen speelgeschiedenis en een QR-code van het profiel" width="49%">
 </p>
 
-Geen configuratiebestand om te schrijven. Om bij te werken, open je een nieuwer
-installatieprogramma; dat vervangt de module ter plekke. De module schrijft
-zijn log naar `config/gowithme.club/log.txt` op de SD-kaart.
+Geen configuratiebestand om te schrijven. Om bij te werken, open je het
+installatieprogramma: als er een nieuwere versie is, downloadt het die zelf van
+GitHub en vervangt het de module ter plekke. De module schrijft zijn log naar
+`config/gowithme.club/log.txt` op de SD-kaart.
 
 ## Veelgestelde vragen
 

@@ -73,7 +73,7 @@
   <img src="../../.github/assets/installer-linked.png" alt="連結後的安裝程式：「主機已連動」、已載入的遊玩紀錄和個人檔案的QR碼" width="49%">
 </p>
 
-不用編寫設定檔。若要更新，開啟較新的安裝程式即可，它會直接替換模組。模組的日誌會寫入SD卡的`config/gowithme.club/log.txt`。
+不用編寫設定檔。若要更新，開啟安裝程式即可：如有新版本，它會自動從GitHub下載，並直接替換模組。模組的日誌會寫入SD卡的`config/gowithme.club/log.txt`。
 
 ## 常見問題
 

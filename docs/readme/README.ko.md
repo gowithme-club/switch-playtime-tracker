@@ -73,7 +73,7 @@ Atmosphere CFW를 설치한 Nintendo Switch용 오픈 소스 홈브류 플레이
   <img src="../../.github/assets/installer-linked.png" alt="연결 후의 설치 프로그램: “콘솔 연동 완료”, 불러온 플레이 기록, 프로필 QR 코드" width="49%">
 </p>
 
-직접 작성할 설정 파일은 없습니다. 업데이트하려면 새 버전의 설치 프로그램을 여세요. 모듈이 그 자리에서 교체됩니다. 모듈의 로그는 SD 카드의 `config/gowithme.club/log.txt`에 저장됩니다.
+직접 작성할 설정 파일은 없습니다. 업데이트하려면 설치 프로그램을 여세요. 새 버전이 나와 있으면 GitHub에서 직접 내려받아 모듈을 그 자리에서 교체합니다. 모듈의 로그는 SD 카드의 `config/gowithme.club/log.txt`에 저장됩니다.
 
 ## 자주 묻는 질문
 
