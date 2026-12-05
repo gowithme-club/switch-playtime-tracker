@@ -1,14 +1,19 @@
-// Renders every installer screen to a PPM file on a workstation, in both
-// languages, so a change to a screen can be looked at without a console:
+// Renders every installer screen to a PPM file on a workstation, in every
+// language, so a change to a screen can be looked at without a console:
 //
-//   make -C installer preview FONT=<standard.ttf> SYMBOLS=<extension.ttf>
+//   make -C installer preview FONT=<standard.ttf> SYMBOLS=<extension.ttf> \
+//       EXTRA="ko=<korean.ttf> zh-Hans=<chinese.ttf>"
 //
 // The fonts are the console's shared fonts (pl:u), which are Nintendo's and are
-// not in this repository; any TTF with Cyrillic stands in for the first.
+// not in this repository; any TTF with Cyrillic and Japanese stands in for the
+// first, and EXTRA gives a language a font of its own ahead of it, as the
+// console gives Chinese and Korean. A language its fonts do not cover is
+// rendered anyway and named on stderr: the console would show it in English.
 #include <stdio.h>
 #include <stdlib.h>
 
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "screens.hpp"
@@ -42,18 +47,25 @@ static void writePpm(const Canvas& canvas, const std::string& path) {
 
 int main(int argc, char** argv) {
     if (argc < 5) {
-        fprintf(stderr, "usage: preview <standard.ttf> <extension.ttf> <assets-dir> <out-dir>\n");
+        fprintf(stderr, "usage: preview <standard.ttf> <extension.ttf> <assets-dir> <out-dir> [<lang>=<font>...]\n");
         return 1;
     }
     std::vector<unsigned char> text = readFile(argv[1]), symbols = readFile(argv[2]);
+    // A language's own fonts, read once: Fonts point into these bytes.
+    std::vector<std::pair<std::string, std::vector<unsigned char>>> own;
+    for (int i = 5; i < argc; i++) {
+        const std::string arg = argv[i];
+        const size_t equals = arg.find('=');
+        if (equals == std::string::npos) continue;
+        own.emplace_back(arg.substr(0, equals), readFile(arg.substr(equals + 1).c_str()));
+    }
     const std::string dir = argv[3];
     std::vector<unsigned char> wordmark = readFile((dir + "/wordmark.rgba").c_str()),
                                telegram = readFile((dir + "/telegram.rgba").c_str()),
                                discord = readFile((dir + "/discord.rgba").c_str()),
                                github = readFile((dir + "/github.rgba").c_str());
     Assets assets;
-    if (!loadFont(assets.fonts.text, text.data())) return fprintf(stderr, "no font %s\n", argv[1]), 1;
-    loadFont(assets.fonts.symbols, symbols.empty() ? NULL : symbols.data());
+    if (text.empty()) return fprintf(stderr, "no font %s\n", argv[1]), 1;
     assets.wordmark = imageFrom(wordmark);
     assets.telegram = imageFrom(telegram);
     assets.discord = imageFrom(discord);
@@ -63,8 +75,8 @@ int main(int argc, char** argv) {
     Canvas canvas{pixels.data(), 1280, 720, 1280};
 
     ScreenState base;
-    base.version = "1.2.2";
-    base.moduleVersion = "1.2.2";
+    base.version = "1.3.0";
+    base.moduleVersion = "1.3.0";
     base.moduleRunning = true;
     base.code = "482915";
     base.pairUrl = "https://gowithme.club/switch?code=482915";
@@ -109,14 +121,23 @@ int main(int argc, char** argv) {
         {"failed-install", Screen::Failed,
          [](ScreenState& s) { s.failure = Failure::Install; s.failureDetail = "0x2ee202"; s.moduleRunning = false; }},
     };
-    for (Lang lang : {Lang::Ru, Lang::En}) {
+    for (int index = 0; index < LANG_COUNT; index++) {
+        const Lang lang = (Lang)index;
+        const std::string tag = languageTag(lang);
+        assets.fonts = Fonts();
+        for (const auto& font : own) {
+            if (font.first == tag && !font.second.empty()) addFont(assets.fonts, font.second.data());
+        }
+        addFont(assets.fonts, text.data());
+        if (!symbols.empty()) addFont(assets.fonts, symbols.data());
+        if (!fontsCover(assets.fonts, lang)) fprintf(stderr, "%s: the fonts lack some of its characters\n", tag.c_str());
         for (const Case& item : cases) {
             ScreenState state = base;
             state.lang = lang;
             state.screen = item.screen;
             item.tweak(state);
             drawScreen(canvas, assets, state);
-            writePpm(canvas, std::string(argv[4]) + "/" + item.name + (lang == Lang::Ru ? "-ru" : "-en") + ".ppm");
+            writePpm(canvas, std::string(argv[4]) + "/" + item.name + "-" + tag + ".ppm");
         }
     }
     return 0;

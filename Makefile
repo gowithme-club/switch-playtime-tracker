@@ -3,7 +3,7 @@ VERSION := $(strip $(shell cat VERSION))
 
 # $(MODULE) is also a directory name, so without .PHONY make considers the
 # target up to date and never descends into it.
-.PHONY: all clean dist check-version $(MODULE) installer
+.PHONY: all clean dist check-version test $(MODULE) installer
 
 all: dist
 
@@ -26,7 +26,15 @@ dist: check-version installer
 	@cp installer/gowithme.club.nro dist/switch/gowithme.club.nro
 	@echo "Built dist/switch/gowithme.club.nro (version $(VERSION))"
 
+# What a player reads, in every language, checked on this machine: no
+# devkitPro, no console.
+test:
+	@mkdir -p build/test
+	@c++ -std=c++17 -Wall -Wextra -Werror -Wformat=2 -Wno-format-nonliteral -Icommon -Isysmodule/source \
+		-Iinstaller/source tests/strings_test.cpp sysmodule/source/toasts.cpp -o build/test/strings_test
+	@build/test/strings_test
+
 clean:
 	@$(MAKE) --no-print-directory -C $(MODULE) clean
 	@$(MAKE) --no-print-directory -C installer clean
-	@rm -rf dist
+	@rm -rf dist build
