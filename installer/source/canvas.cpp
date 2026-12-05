@@ -145,6 +145,41 @@ void fillCircle(Canvas& canvas, int cx, int cy, int radius, Color color) {
     fillRoundRect(canvas, cx - radius, cy - radius, radius * 2, radius * 2, radius, color);
 }
 
+void strokePath(Canvas& canvas, const float* xy, int count, float width, Color color) {
+    if (count < 2) return;
+    const float half = width / 2;
+    float left = xy[0], right = xy[0], top = xy[1], bottom = xy[1];
+    for (int i = 1; i < count; i++) {
+        left = fminf(left, xy[i * 2]);
+        right = fmaxf(right, xy[i * 2]);
+        top = fminf(top, xy[i * 2 + 1]);
+        bottom = fmaxf(bottom, xy[i * 2 + 1]);
+    }
+    const int x0 = (int)fmaxf(floorf(left - half - 1), 0), y0 = (int)fmaxf(floorf(top - half - 1), 0);
+    const int x1 = (int)fminf(ceilf(right + half + 1), (float)canvas.width);
+    const int y1 = (int)fminf(ceilf(bottom + half + 1), (float)canvas.height);
+    for (int py = y0; py < y1; py++) {
+        for (int px = x0; px < x1; px++) {
+            // The nearest point of the whole path decides the pixel, so it is
+            // blended once however many segments pass by it.
+            const float cx = px + 0.5f, cy = py + 0.5f;
+            float nearest = 1e12f;
+            for (int i = 0; i + 1 < count; i++) {
+                const float ax = xy[i * 2], ay = xy[i * 2 + 1];
+                const float dx = xy[i * 2 + 2] - ax, dy = xy[i * 2 + 3] - ay;
+                const float length = dx * dx + dy * dy;
+                float along = length > 0 ? ((cx - ax) * dx + (cy - ay) * dy) / length : 0;
+                along = along < 0 ? 0 : along > 1 ? 1 : along;
+                const float ex = cx - (ax + along * dx), ey = cy - (ay + along * dy);
+                nearest = fminf(nearest, ex * ex + ey * ey);
+            }
+            const float edge = half - sqrtf(nearest) + 0.5f;
+            blendPixel(&canvas.pixels[py * canvas.stride + px], color,
+                       edge <= 0 ? 0 : edge >= 1 ? 255 : (int)(edge * 255));
+        }
+    }
+}
+
 void blitRgba(Canvas& canvas, const uint8_t* rgba, int w, int h, int x, int y) {
     for (int row = 0; row < h; row++) {
         int py = y + row;

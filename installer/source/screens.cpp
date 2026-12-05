@@ -1,6 +1,7 @@
 #include "screens.hpp"
 
 #include <ctype.h>
+#include <math.h>
 #include <stdio.h>
 
 #include <string>
@@ -31,7 +32,11 @@ constexpr int kLeft = 96;
 constexpr int kRight = kWidth - 96;
 constexpr int kTitleBaseline = 214;
 constexpr int kLeadBaseline = 266;
+constexpr float kLeadSize = 26;
 constexpr int kFooterBaseline = 668;
+// Every QR code stands on this line, whatever its size, so the codes and
+// their captions do not jump between the screens.
+constexpr int kQrBottom = 516;
 
 struct Hint {
     const char* button;
@@ -68,7 +73,7 @@ void drawTitle(Canvas& canvas, const Assets& assets, const std::string& title) {
 }
 
 int drawLead(Canvas& canvas, const Assets& assets, const std::string& text, int maxWidth) {
-    return drawParagraph(canvas, assets.fonts, text, kLeft, kLeadBaseline, maxWidth, 26, 36, kMuted);
+    return drawParagraph(canvas, assets.fonts, text, kLeft, kLeadBaseline, maxWidth, kLeadSize, 36, kMuted);
 }
 
 // Buttons and what they do, right-aligned along the bottom edge.
@@ -111,7 +116,7 @@ std::string spacedCode(const std::string& code) {
 void drawPairing(Canvas& canvas, const Assets& assets, const ScreenState& state) {
     const int qrSize = 344;
     const int qrX = kRight - qrSize;
-    const int qrY = 172;
+    const int qrY = kQrBottom - qrSize;
     drawTitle(canvas, assets, say(state, "Привяжите консоль", "Link this console"));
     drawLead(canvas, assets,
              format(say(state, "Отсканируйте QR-код телефоном или введите код на {}",
@@ -308,53 +313,89 @@ std::string profileNick(const std::string& url) {
     return slash == std::string::npos ? "" : url.substr(slash + 1);
 }
 
+// An arrow from the end of a line of text to what that line names: it leaves
+// the text level with its lowercase letters and sweeps a quarter turn down
+// onto `tipX`, `tipY`. It runs through the middle of the pixels it is given,
+// which keeps both ends of a 3 px line sharp.
+void drawTurnArrow(Canvas& canvas, int fromX, int fromY, int tipX, int tipY, Color color) {
+    const float arm = 14, spread = 0.62f;  // the head: its length, and its angle to the shaft
+    const int steps = 24;
+    float xy[(steps + 4) * 2];
+    int count = 0;
+    auto add = [&](float x, float y) {
+        xy[count * 2] = x;
+        xy[count * 2 + 1] = y;
+        count++;
+    };
+    const float x = tipX + 0.5f, y = tipY + 0.5f;
+    const float reach = x - (fromX + 0.5f), drop = y - (fromY + 0.5f);
+    for (int step = 0; step <= steps; step++) {
+        const float turn = 1.5707963f * step / steps;
+        add(x - reach + reach * sinf(turn), y - drop * cosf(turn));
+    }
+    add(x - arm * sinf(spread), y - arm * cosf(spread));
+    add(x, y);
+    add(x + arm * sinf(spread), y - arm * cosf(spread));
+    strokePath(canvas, xy, count, 3, color);
+}
+
 // Whose profile the games go to: the owner's page as a QR code, with their
 // nickname under it. The code sits in a column of its own on the right,
-// level with the history and the hints, under a lead that runs the full
-// width. Until the module's first heartbeat names the owner, or while they
-// have no nickname, the lead says "your profile" and there is no code.
+// under a lead that runs the full width and ends on "the profile"; an arrow
+// from that word to the code says which. The history starts level with the
+// top of the code and the hints end level with its caption. Until the
+// module's first heartbeat names the owner, or while they have no nickname,
+// the lead says "your profile" and there is no code.
 void drawLinked(Canvas& canvas, const Assets& assets, const ScreenState& state) {
     drawTitle(canvas, assets, say(state, "Консоль привязана", "Console linked"));
     const std::string nick = state.moduleRunning ? profileNick(state.profileUrl) : "";
+    const int qrSize = 196, qrTop = kQrBottom - qrSize;
     int columnWidth = kRight - kLeft;
+    int leadBaseline = kLeadBaseline;
     if (!state.moduleRunning) {
-        drawParagraph(canvas, assets.fonts,
-                      say(state, "Sysmodule не запущен: откройте это приложение ещё раз, и оно его запустит.",
-                          "The sysmodule isn't running: open this app again and it will start it."),
-                      kLeft, kLeadBaseline, kRight - kLeft, 26, 36, kDanger);
+        leadBaseline = drawParagraph(
+            canvas, assets.fonts,
+            say(state, "Sysmodule не запущен: откройте это приложение ещё раз, и оно его запустит.",
+                "The sysmodule isn't running: open this app again and it will start it."),
+            kLeft, kLeadBaseline, kRight - kLeft, kLeadSize, 36, kDanger);
     } else if (nick.empty()) {
-        drawLead(canvas, assets,
-                 say(state, "Sysmodule работает в фоне: игры и часы приходят в ваш профиль на gowithme.club",
-                     "The sysmodule runs in the background: games and hours go to your gowithme.club profile."),
-                 kRight - kLeft);
+        leadBaseline = drawLead(
+            canvas, assets,
+            say(state, "Sysmodule работает в фоне: игры и часы загружаются в ваш профиль на gowithme.club",
+                "The sysmodule runs in the background: games and hours go to your gowithme.club profile."),
+            kRight - kLeft);
     } else {
-        drawLead(canvas, assets,
-                 say(state, "Sysmodule работает в фоне: игры и часы приходят в профиль",
-                     "The sysmodule runs in the background: games and hours go to the profile"),
-                 kRight - kLeft);
+        const std::string lead = say(state, "Sysmodule работает в фоне: игры и часы загружаются в профиль",
+                                     "The sysmodule runs in the background: games and hours go to the profile");
+        leadBaseline = drawLead(canvas, assets, lead, kRight - kLeft);
         const int width = 260;
+        const int qrCentre = kRight - width / 2;
         columnWidth = kRight - width - 64 - kLeft;
-        drawLabelledQr(canvas, assets, state.profileUrl, kRight - width / 2, 304, 196, nullptr, nick, kBrand,
+        drawLabelledQr(canvas, assets, state.profileUrl, qrCentre, qrTop, qrSize, nullptr, nick, kBrand,
                        say(state, "профиль на gowithme.club", "profile on gowithme.club"), width);
+        // The arrow comes down on the middle of the code, or as near to it as
+        // the lead leaves room for; a lead that leaves none, or that runs to
+        // a second line, goes without.
+        const int from = kLeft + textWidth(assets.fonts, lead, kLeadSize) + 16;
+        const int nearest = from + 40;
+        const int tip = nearest > qrCentre ? nearest : qrCentre;
+        if (leadBaseline == kLeadBaseline && tip <= qrCentre + qrSize / 2 - 20) {
+            drawTurnArrow(canvas, from, kLeadBaseline - 8, tip, qrTop - 12, kBrand);
+        }
     }
-    drawHistory(canvas, assets, state, 390, columnWidth);
-    drawCloseHint(canvas, assets, state, 534);
-    drawOverlayHint(canvas, assets, state, 572);
+    // A lead that took a second line moves the history down by as much.
+    drawHistory(canvas, assets, state, qrTop + 17 + leadBaseline - kLeadBaseline, columnWidth);
+    drawCloseHint(canvas, assets, state, kQrBottom + 34);
+    drawOverlayHint(canvas, assets, state, kQrBottom + 72);
     drawFooterRule(canvas);
-    if (state.historyBehind) {
-        drawHints(canvas, assets, {{kButtonMinus, say(state, "Помощь", "Help")}, {kButtonA, say(state, "Готово", "Done")}});
-        return;
-    }
-    drawHints(canvas, assets,
-              {{kButtonMinus, say(state, "Помощь", "Help")},
-               {kButtonY, say(state, "Привязать заново", "Link again")},
-               {kButtonX, say(state, "Удалить sysmodule", "Remove the sysmodule")},
-               {kButtonA, say(state, "Готово", "Done")}});
+    drawHints(canvas, assets, {{kButtonMinus, say(state, "Помощь", "Help")}, {kButtonA, say(state, "Готово", "Done")}});
 }
 
 // Where to write, as QR codes a phone opens: the site's support contacts
 // (src/public/brand.js in the server repository) and this repository, in
-// three equal columns across the screen.
+// three equal columns across the screen. Opened from a linked console it is
+// also where that console is linked again or the module removed: what is
+// seldom needed stays off the screen a person sees every time.
 void drawHelp(Canvas& canvas, const Assets& assets, const ScreenState& state) {
     drawTitle(canvas, assets, say(state, "Помощь", "Help"));
     drawLead(canvas, assets,
@@ -376,10 +417,17 @@ void drawHelp(Canvas& canvas, const Assets& assets, const ScreenState& state) {
     const int count = sizeof(contacts) / sizeof(contacts[0]);
     const int column = (kRight - kLeft) / count;
     for (int i = 0; i < count; i++) {
-        drawLabelledQr(canvas, assets, contacts[i].url, kLeft + column * i + column / 2, 316, 200, contacts[i].icon,
-                       contacts[i].name, kText, contacts[i].detail, column - 32);
+        drawLabelledQr(canvas, assets, contacts[i].url, kLeft + column * i + column / 2, kQrBottom - 200, 200,
+                       contacts[i].icon, contacts[i].name, kText, contacts[i].detail, column - 32);
     }
     drawFooterRule(canvas);
+    if (helpManages(state)) {
+        drawHints(canvas, assets,
+                  {{kButtonY, say(state, "Привязать заново", "Link again")},
+                   {kButtonX, say(state, "Удалить sysmodule", "Remove the sysmodule")},
+                   {kButtonB, say(state, "Назад", "Back")}});
+        return;
+    }
     drawHints(canvas, assets, {{kButtonB, say(state, "Назад", "Back")}});
 }
 

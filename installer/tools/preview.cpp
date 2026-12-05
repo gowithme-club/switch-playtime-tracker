@@ -63,8 +63,8 @@ int main(int argc, char** argv) {
     Canvas canvas{pixels.data(), 1280, 720, 1280};
 
     ScreenState base;
-    base.version = "1.2.1";
-    base.moduleVersion = "1.2.1";
+    base.version = "1.2.2";
+    base.moduleVersion = "1.2.2";
     base.moduleRunning = true;
     base.code = "482915";
     base.pairUrl = "https://gowithme.club/switch?code=482915";
@@ -100,7 +100,9 @@ int main(int argc, char** argv) {
          }},
         {"linked", Screen::Linked, [](ScreenState& s) { s.historyKnown = true; }},
         {"linked-no-nick", Screen::Linked, [](ScreenState& s) { s.historyKnown = true; s.profileUrl.clear(); }},
+        {"linked-stopped", Screen::Linked, [](ScreenState& s) { s.historyKnown = true; s.moduleRunning = false; }},
         {"help", Screen::Help, [](ScreenState&) {}},
+        {"help-pairing", Screen::Help, [](ScreenState& s) { s.helpFrom = Screen::Pairing; }},
         {"confirm-remove", Screen::ConfirmRemove, [](ScreenState&) {}},
         {"removed", Screen::Removed, [](ScreenState& s) { s.moduleVersion.clear(); }},
         {"failed-offline", Screen::Failed, [](ScreenState& s) { s.failure = Failure::Offline; s.failureDetail = "curl 6"; }},

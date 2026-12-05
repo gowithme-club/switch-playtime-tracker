@@ -47,6 +47,9 @@ void fillRect(Canvas& canvas, int x, int y, int w, int h, Color color);
 void blendRect(Canvas& canvas, int x, int y, int w, int h, Color color, int alpha);
 void fillRoundRect(Canvas& canvas, int x, int y, int w, int h, int radius, Color color);
 void fillCircle(Canvas& canvas, int cx, int cy, int radius, Color color);
+/// A line `width` pixels thick through `count` points, given as x, y pairs,
+/// with round ends and joints. The path may run back over itself.
+void strokePath(Canvas& canvas, const float* xy, int count, float width, Color color);
 /// Straight RGBA bytes, blended by their own alpha.
 void blitRgba(Canvas& canvas, const uint8_t* rgba, int w, int h, int x, int y);
 

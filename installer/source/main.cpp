@@ -190,7 +190,6 @@ private:
     u64 nextModuleCheckAt_ = 0;
     u64 nextHeartbeatAt_ = 0;
     unsigned heartbeat_ = 0;
-    Screen helpFrom_ = Screen::Linked;  ///< where B on the help screen goes back to
 
     void render() {
         u32 stride = 0;
@@ -224,7 +223,11 @@ private:
             fprintf(marker, "%u\n", ++heartbeat_);
             fclose(marker);
         }
-        if (state_.screen != Screen::Linked) return false;
+        // Help opened from the linked screen goes on watching: what it offers
+        // depends on whether the history is uploading.
+        const bool linked = state_.screen == Screen::Linked ||
+                            (state_.screen == Screen::Help && state_.helpFrom == Screen::Linked);
+        if (!linked) return false;
         bool changed = false;
         std::string profileUrl = readProfileUrl();
         if (profileUrl != state_.profileUrl) {
@@ -337,7 +340,7 @@ private:
         const bool helpful =
             state_.screen == Screen::Linked || state_.screen == Screen::Pairing || state_.screen == Screen::Failed;
         if ((down & HidNpadButton_Minus) && helpful) {
-            helpFrom_ = state_.screen;
+            state_.helpFrom = state_.screen;
             state_.screen = Screen::Help;
             render();
             return true;
@@ -345,7 +348,20 @@ private:
         switch (state_.screen) {
             case Screen::Help:
                 if (down & (HidNpadButton_B | HidNpadButton_Minus)) {
-                    state_.screen = helpFrom_;
+                    state_.screen = state_.helpFrom;
+                    dirty = true;
+                } else if (!helpManages(state_)) {
+                    break;
+                } else if (down & HidNpadButton_Y) {
+                    // The module stops reporting until the new code is entered.
+                    writeToken("");
+                    forgetHistory();
+                    settings_.token.clear();
+                    state_.justPaired = false;
+                    beginPairing();
+                    dirty = true;
+                } else if (down & HidNpadButton_X) {
+                    state_.screen = Screen::ConfirmRemove;
                     dirty = true;
                 }
                 break;
@@ -381,21 +397,6 @@ private:
             }
             case Screen::Linked:
                 if (down & HidNpadButton_A) return false;
-                // While the history uploads, linking again or removing the
-                // module would cut it off: the screen offers neither.
-                if (state_.historyBehind) break;
-                if (down & HidNpadButton_Y) {
-                    // The module stops reporting until the new code is entered.
-                    writeToken("");
-                    forgetHistory();
-                    settings_.token.clear();
-                    state_.justPaired = false;
-                    beginPairing();
-                    dirty = true;
-                } else if (down & HidNpadButton_X) {
-                    state_.screen = Screen::ConfirmRemove;
-                    dirty = true;
-                }
                 break;
             case Screen::ConfirmRemove:
                 if (down & HidNpadButton_A) {
@@ -403,7 +404,7 @@ private:
                     state_.screen = Screen::Removed;
                     dirty = true;
                 } else if (down & HidNpadButton_B) {
-                    state_.screen = Screen::Linked;
+                    state_.screen = Screen::Help;
                     dirty = true;
                 }
                 break;
