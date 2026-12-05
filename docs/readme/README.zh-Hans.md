@@ -73,7 +73,7 @@
   <img src="../../.github/assets/installer-linked.png" alt="关联后的安装程序：“主机已连动”、已载入的游玩历史和个人资料的二维码" width="49%">
 </p>
 
-无需编写配置文件。更新时，打开新版安装程序即可，它会直接替换模块。模块的日志保存在SD卡的`config/gowithme.club/log.txt`中。
+无需编写配置文件。更新时，打开安装程序即可：如有新版本，它会自动从GitHub下载，并直接替换模块。模块的日志保存在SD卡的`config/gowithme.club/log.txt`中。
 
 ## 常见问题
 

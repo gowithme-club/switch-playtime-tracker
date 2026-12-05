@@ -22,6 +22,23 @@ inline int parsePart(const std::string& value, size_t* index) {
 
 }  // namespace versions_detail
 
+/// Whether `value` is a version as releases are numbered, "1.5.0": three
+/// numbers and nothing else, so it is safe in a file name.
+inline bool isVersion(const std::string& value) {
+    int parts = 0, digits = 0;
+    for (char c : value) {
+        if (c >= '0' && c <= '9') {
+            if (++digits > 4) return false;
+        } else if (c == '.' && digits > 0 && parts < 2) {
+            parts++;
+            digits = 0;
+        } else {
+            return false;
+        }
+    }
+    return parts == 2 && digits > 0;
+}
+
 /// Compares "1.2.3" strings by number; a missing or malformed one sorts first.
 inline int compareVersions(const std::string& a, const std::string& b) {
     size_t i = 0, j = 0;

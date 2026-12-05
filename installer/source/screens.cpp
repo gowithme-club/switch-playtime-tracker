@@ -225,6 +225,16 @@ float fitSize(const Assets& assets, const std::string& text, float size, int max
     return size < 18 ? 18 : size;
 }
 
+// A progress bar from the left margin, `width` long; returns how much of it
+// is filled.
+int drawBar(Canvas& canvas, int y, int width, float fraction) {
+    fillRoundRect(canvas, kLeft, y, width, 8, 4, rgb(0x2b2e31));
+    fraction = fraction < 0 ? 0 : fraction > 1 ? 1 : fraction;
+    const int filled = (int)(width * fraction);
+    if (filled >= 8) fillRoundRect(canvas, kLeft, y, filled, 8, 4, kBrand);
+    return filled;
+}
+
 // The journal upload the module is doing in the background: a bar while the
 // history is still arriving, one line once it is all there.
 void drawHistory(Canvas& canvas, const Assets& assets, const ScreenState& state, int baseline, int width) {
@@ -251,14 +261,8 @@ void drawHistory(Canvas& canvas, const Assets& assets, const ScreenState& state,
                  kMuted);
     }
     const int barY = baseline + 16;
-    const int barWidth = width;
-    fillRoundRect(canvas, kLeft, barY, barWidth, 8, 4, rgb(0x2b2e31));
-    float fraction = state.historyFraction < 0 ? 0 : state.historyFraction > 1 ? 1 : state.historyFraction;
-    const int filled = (int)(barWidth * fraction);
-    if (filled >= 8) {
-        fillRoundRect(canvas, kLeft, barY, filled, 8, 4, kBrand);
-        drawShimmer(canvas, kLeft, barY, filled, 8, state.clockMs);
-    }
+    const int filled = drawBar(canvas, barY, width, state.historyFraction);
+    if (filled >= 8) drawShimmer(canvas, kLeft, barY, filled, 8, state.clockMs);
     if (state.historySessions > 0) {
         drawText(canvas, assets.fonts, historyCounts(state), kLeft, barY + 42, 22, kMuted);
     }
@@ -578,6 +582,14 @@ void drawScreen(Canvas& canvas, const Assets& assets, const ScreenState& state) 
     fillRect(canvas, 0, 0, canvas.width, canvas.height, kBackground);
     drawHeader(canvas, assets, state);
     switch (state.screen) {
+        case Screen::Updating:
+            // Only the header while GitHub is asked: most of the time
+            // nothing newer is out, and the screen moves on in a moment.
+            if (!state.updateVersion.empty()) {
+                drawMessage(canvas, assets, format(say(state, T_UPDATING), state.updateVersion), "");
+                drawBar(canvas, kLeadBaseline - 8, kRight - kLeft, state.updateFraction);
+            }
+            break;
         case Screen::Welcome:
             drawWelcome(canvas, assets, state);
             break;

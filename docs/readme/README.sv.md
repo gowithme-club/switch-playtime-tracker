@@ -83,8 +83,9 @@ enda installationsapp sätter upp allt och länkar konsolen med en QR-kod.
   <img src="../../.github/assets/installer-linked.png" alt="Installationsappen efter länkningen: ”Console linked”, inläst spelhistorik och en QR-kod till profilen" width="49%">
 </p>
 
-Ingen konfigurationsfil att skriva. Uppdatera genom att öppna en nyare
-installationsapp; den ersätter modulen på plats. Modulen loggar till
+Ingen konfigurationsfil att skriva. Uppdatera genom att öppna
+installationsappen: finns det en nyare version laddar appen själv ner den från
+GitHub och ersätter modulen på plats. Modulen loggar till
 `config/gowithme.club/log.txt` på SD-kortet.
 
 ## Vanliga frågor

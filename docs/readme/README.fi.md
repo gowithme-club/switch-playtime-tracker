@@ -85,9 +85,10 @@ tarvita. Yksi asennussovellus asentaa kaiken ja yhdistää konsolin QR-koodilla.
   <img src="../../.github/assets/installer-linked.png" alt="Asennusohjelma yhdistämisen jälkeen: Console linked, ladattu pelihistoria ja profiilin QR-koodi" width="49%">
 </p>
 
-Asetustiedostoa ei tarvitse kirjoittaa. Päivitä avaamalla uudempi
-asennusohjelma; se korvaa moduulin paikallaan. Moduuli kirjoittaa lokinsa
-SD-kortin tiedostoon `config/gowithme.club/log.txt`.
+Asetustiedostoa ei tarvitse kirjoittaa. Päivitä avaamalla asennusohjelma: kun
+uudempi versio on julkaistu, se lataa sen itse GitHubista ja korvaa moduulin
+paikallaan. Moduuli kirjoittaa lokinsa SD-kortin tiedostoon
+`config/gowithme.club/log.txt`.
 
 ## Usein kysyttyä
 

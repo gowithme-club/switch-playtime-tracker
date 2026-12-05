@@ -86,9 +86,10 @@ per QR-Code.
   <img src="../../.github/assets/installer-linked.png" alt="Der Installer nach dem Verknüpfen: „Konsole verknüpft“, der geladene Spielverlauf und ein QR-Code des Profils" width="49%">
 </p>
 
-Keine Konfigurationsdatei nötig. Zum Aktualisieren öffnen Sie einen neueren
-Installer; er ersetzt das Modul direkt. Das Modul schreibt sein Log nach
-`config/gowithme.club/log.txt` auf der SD-Karte.
+Keine Konfigurationsdatei nötig. Zum Aktualisieren öffnen Sie den Installer: Ist
+eine neuere Version erschienen, lädt er sie selbst von GitHub und ersetzt das
+Modul direkt. Das Modul schreibt sein Log nach `config/gowithme.club/log.txt`
+auf der SD-Karte.
 
 ## Häufige Fragen
 

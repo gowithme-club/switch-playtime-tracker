@@ -92,6 +92,7 @@ int main(int argc, char** argv) {
         void (*tweak)(ScreenState&);
     };
     const Case cases[] = {
+        {"updating", Screen::Updating, [](ScreenState& s) { s.updateVersion = "1.5.0"; s.updateFraction = 0.4f; }},
         {"welcome", Screen::Welcome, [](ScreenState&) {}},
         {"welcome-steps", Screen::Welcome, [](ScreenState& s) { s.welcomePage = 1; }},
         {"installing", Screen::Installing, [](ScreenState&) {}},

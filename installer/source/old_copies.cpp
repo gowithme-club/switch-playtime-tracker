@@ -15,6 +15,7 @@ namespace {
 
 const char kName[] = "gowithme.club";
 const char kExtension[] = ".nro";
+const char kPart[] = ".part";
 
 bool endsWith(const std::string& text, const char* suffix, size_t length) {
     return text.size() >= length && strcasecmp(text.c_str() + text.size() - length, suffix) == 0;
@@ -77,6 +78,20 @@ bool installerCopyVersion(const std::string& name, std::string* version) {
     return true;
 }
 
+std::string installerFileName(const std::string& version) { return std::string(kName) + "_v" + version + kExtension; }
+
+std::string cardFolder(const char* path) {
+    if (path == NULL) return "";
+    std::string bare;
+    for (const char* c = path; *c != '\0'; c++) {
+        if (*c != '"') bare += *c;
+    }
+    if (strncasecmp(bare.c_str(), "sdmc:", 5) == 0) bare.erase(0, 5);
+    const size_t slash = bare.rfind('/');
+    if (bare.empty() || bare[0] != '/' || slash == std::string::npos || slash + 1 == bare.size()) return "";
+    return "sdmc:" + bare.substr(0, slash == 0 ? 1 : slash);
+}
+
 bool samePath(const std::string& a, const std::string& b) { return normalized(a) == normalized(b); }
 
 int removeOldCopies(const std::string& root, const char* self, const std::string& ownVersion) {
@@ -91,6 +106,14 @@ int removeOldCopies(const std::string& root, const char* self, const std::string
     bool selfSeen = !inside && isFile(self);
     auto consider = [&](const std::string& folder, const std::string& name) {
         std::string version;
+        // What a download of a newer copy left when it was cut off
+        // (self_update.hpp): the next one starts over.
+        const size_t partLength = sizeof(kPart) - 1;
+        if (endsWith(name, kPart, partLength) &&
+            installerCopyVersion(name.substr(0, name.size() - partLength), &version)) {
+            if (isFile(folder + "/" + name)) copies.push_back(folder + "/" + name);
+            return;
+        }
         if (!installerCopyVersion(name, &version)) return;
         const std::string path = folder + "/" + name;
         if (!isFile(path)) return;

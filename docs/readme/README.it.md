@@ -84,9 +84,10 @@ codice QR.
   <img src="../../.github/assets/installer-linked.png" alt="L’installer dopo il collegamento: «Console collegata», la cronologia di gioco caricata e il codice QR del profilo" width="49%">
 </p>
 
-Nessun file di configurazione da scrivere. Per aggiornare, apri un installer
-più recente: sostituisce il modulo sul posto. Il modulo scrive il log in
-`config/gowithme.club/log.txt` sulla scheda SD.
+Nessun file di configurazione da scrivere. Per aggiornare, apri l’installer: se
+è uscita una versione più recente, la scarica da solo da GitHub e sostituisce il
+modulo sul posto. Il modulo scrive il log in `config/gowithme.club/log.txt`
+sulla scheda SD.
 
 ## Domande frequenti
 

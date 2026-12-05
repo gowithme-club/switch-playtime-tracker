@@ -84,9 +84,10 @@ cod QR.
   <img src="../../.github/assets/installer-linked.png" alt="Programul de instalare după legare: „Console linked”, istoricul de joc încărcat și codul QR al profilului" width="49%">
 </p>
 
-Nu ai nevoie de fișier de configurare. Pentru actualizare, deschide o versiune
-mai nouă a programului de instalare; aceasta înlocuiește modulul pe loc.
-Modulul își scrie logul în `config/gowithme.club/log.txt` de pe cardul SD.
+Nu ai nevoie de fișier de configurare. Pentru actualizare, deschide programul de
+instalare: dacă a apărut o versiune mai nouă, o descarcă singur de pe GitHub și
+înlocuiește modulul pe loc. Modulul își scrie logul în
+`config/gowithme.club/log.txt` de pe cardul SD.
 
 ## Întrebări frecvente
 

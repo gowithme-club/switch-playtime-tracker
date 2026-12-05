@@ -33,6 +33,7 @@ enum Text {
     T_PAIR_EXPIRES,
     T_GETTING_CODE,
     T_INSTALLING,
+    T_UPDATING,
     T_LINKED_TITLE,
     T_LINKED_LEAD,
     T_LINKED_LEAD_SITE,
@@ -413,6 +414,21 @@ static const char* const kTexts[][LANG_COUNT] = {
         "sysmodule 설치 중…",  // ko
         "正在安装sysmodule…",  // zh-Hans
         "正在安裝sysmodule…",  // zh-Hant
+    },
+    {  // T_UPDATING
+        "Updating to {}…",  // en
+        "Обновляемся до {}…",  // ru
+        "バージョン{}に更新中…",  // ja
+        "Mise à jour vers la version {}…",  // fr
+        "Actualizando a la versión {}…",  // es
+        "Update auf Version {} …",  // de
+        "Aggiornamento alla versione {}…",  // it
+        "Bijwerken naar versie {}…",  // nl
+        "A atualizar para a versão {}…",  // pt
+        "Atualizando para a versão {}…",  // pt-BR
+        "{} 버전으로 업데이트 중…",  // ko
+        "正在更新至{}版…",  // zh-Hans
+        "正在更新至{}版…",  // zh-Hant
     },
     {  // T_LINKED_TITLE
         "Console linked",  // en

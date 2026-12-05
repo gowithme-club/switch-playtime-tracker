@@ -14,6 +14,7 @@
 namespace app {
 
 enum class Screen {
+    Updating,       ///< looking for a newer installer, then downloading it
     Welcome,        ///< what this is, for a console not linked yet
     Installing,     ///< copying the module onto the card
     Connecting,     ///< asking the server for a code
@@ -38,6 +39,10 @@ struct ScreenState {
     Screen screen = Screen::Installing;
     int welcomePage = 0;  ///< of kWelcomePages
     std::string version;  ///< this installer's, which is its module's
+
+    /// The newer installer being downloaded; empty while it is looked for.
+    std::string updateVersion;
+    float updateFraction = 0;  ///< of its download, 0–1
 
     std::string moduleVersion;  ///< installed now; empty when there is none
     bool moduleRunning = false;
