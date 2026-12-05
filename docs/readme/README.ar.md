@@ -67,7 +67,7 @@ Nintendo Switch Online. تطبيق تثبيت واحد يجهّز كل شيء و
 
 ## التثبيت
 
-1. نزّل `gowithme.club.nro` من
+1. نزّل `gowithme.club_v<version>.nro` من
    [أحدث إصدار](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest)
    وضعه في مجلد `switch` على بطاقة SD.
 2. افتح قائمة homebrew من الألبوم (Album) أو بتشغيل أي لعبة مع الضغط على R، ثم
@@ -132,7 +132,7 @@ Nintendo Switch Online. تطبيق تثبيت واحد يجهّز كل شيء و
 
 ```bash
 dkp-pacman -S switch-libjson-c switch-curl
-make            # dist/switch/gowithme.club.nro
+make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
 مفاتيح الإعدادات وميزانية الذاكرة والقياسات على الجهاز: [docs/DEVELOPMENT.ru.md](../DEVELOPMENT.ru.md) (بالروسية).

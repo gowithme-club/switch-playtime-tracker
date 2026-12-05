@@ -18,21 +18,27 @@ check-version:
 	@grep -Eq '"version"[[:space:]]*:[[:space:]]*"$(VERSION)"' $(MODULE)/toolbox.json || \
 		(echo "toolbox.json version does not match VERSION=$(VERSION)" >&2; exit 1)
 
-# What a person copies to the SD card: one file, in the folder the homebrew
-# menu reads, so `dist/` can still be dragged onto the card root as-is.
+# What a person copies to the SD card: one file, named with its version, in
+# the folder the homebrew menu reads, so `dist/` can still be dragged onto the
+# card root as-is.
+NRO := gowithme.club_v$(VERSION).nro
+
 dist: check-version installer
 	@rm -rf dist
 	@mkdir -p dist/switch
-	@cp installer/gowithme.club.nro dist/switch/gowithme.club.nro
-	@echo "Built dist/switch/gowithme.club.nro (version $(VERSION))"
+	@cp installer/gowithme.club.nro dist/switch/$(NRO)
+	@echo "Built dist/switch/$(NRO)"
 
-# What a player reads, in every language, checked on this machine: no
-# devkitPro, no console.
+# What a player reads, in every language, and the installer's cleanup of its
+# other copies, checked on this machine: no devkitPro, no console.
 test:
 	@mkdir -p build/test
 	@c++ -std=c++17 -Wall -Wextra -Werror -Wformat=2 -Wno-format-nonliteral -Icommon -Isysmodule/source \
 		-Iinstaller/source tests/strings_test.cpp sysmodule/source/toasts.cpp -o build/test/strings_test
 	@build/test/strings_test
+	@c++ -std=c++17 -Wall -Wextra -Werror -Iinstaller/source tests/old_copies_test.cpp installer/source/old_copies.cpp \
+		-o build/test/old_copies_test
+	@build/test/old_copies_test
 
 clean:
 	@$(MAKE) --no-print-directory -C $(MODULE) clean

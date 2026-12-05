@@ -68,7 +68,7 @@ thiết lập mọi thứ và liên kết máy bằng mã QR.
 
 ## Cài đặt
 
-1. Tải `gowithme.club.nro` từ
+1. Tải `gowithme.club_v<version>.nro` từ
    [bản phát hành mới nhất](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest)
    rồi chép vào thư mục `switch` trên thẻ SD.
 2. Mở menu homebrew (từ Album, hoặc mở một game bất kỳ trong lúc giữ nút R)
@@ -137,7 +137,7 @@ Bạn cần [devkitPro](https://devkitpro.org) với `switch-libjson-c` và `swi
 
 ```bash
 dkp-pacman -S switch-libjson-c switch-curl
-make            # dist/switch/gowithme.club.nro
+make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
 Các khóa cấu hình, giới hạn bộ nhớ và số liệu đo trên máy (tiếng Nga): [docs/DEVELOPMENT.ru.md](../DEVELOPMENT.ru.md).

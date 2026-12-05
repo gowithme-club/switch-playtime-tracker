@@ -16,6 +16,7 @@
 
 #include "console_id.hpp"
 #include "module_files.hpp"
+#include "old_copies.hpp"
 #include "pairing.hpp"
 #include "screens.hpp"
 #include "settings_file.hpp"
@@ -462,7 +463,11 @@ private:
 
 int main(int argc, char** argv) {
     App app;
-    if (app.init()) app.run();
+    if (app.init()) {
+        // Only a copy that can draw its screens takes the others away.
+        removeOldCopies("sdmc:/switch", argc > 0 ? argv[0] : NULL, INSTALLER_VERSION);
+        app.run();
+    }
     app.exit();
     return 0;
 }

@@ -69,7 +69,7 @@ cod QR.
 
 ## Instalare
 
-1. Descarcă `gowithme.club.nro` din
+1. Descarcă `gowithme.club_v<version>.nro` din
    [ultima versiune](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest)
    și pune-l în folderul `switch` de pe cardul SD.
 2. Deschide meniul homebrew (din Album sau din orice joc pornit ținând apăsat
@@ -138,7 +138,7 @@ Ai nevoie de [devkitPro](https://devkitpro.org) cu `switch-libjson-c` și `switc
 
 ```bash
 dkp-pacman -S switch-libjson-c switch-curl
-make            # dist/switch/gowithme.club.nro
+make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
 Cheile de configurare, bugetul de memorie și măsurătorile de pe consolă:

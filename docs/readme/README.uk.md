@@ -72,7 +72,7 @@ Nintendo Switch з Atmosphere CFW. Він записує час гри, ігро
 
 ## Встановлення
 
-1. Завантажте `gowithme.club.nro` з
+1. Завантажте `gowithme.club_v<version>.nro` з
    [останнього релізу](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest)
    і покладіть його в теку `switch` на SD-карті.
 2. Відкрийте меню homebrew — через «Альбом» (Album) або будь-яку гру, запущену
@@ -142,7 +142,7 @@ Title ID і назву гри, час початку й завершення с�
 
 ```bash
 dkp-pacman -S switch-libjson-c switch-curl
-make            # dist/switch/gowithme.club.nro
+make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
 Ключі конфігурації, бюджет пам’яті та вимірювання на консолі: [docs/DEVELOPMENT.ru.md](../DEVELOPMENT.ru.md) (російською).

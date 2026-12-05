@@ -68,7 +68,7 @@ tarvita. Yksi asennussovellus asentaa kaiken ja yhdistää konsolin QR-koodilla.
 
 ## Asennus
 
-1. Lataa `gowithme.club.nro`
+1. Lataa `gowithme.club_v<version>.nro`
    [uusimmasta julkaisusta](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest)
    ja kopioi se SD-kortin kansioon `switch`.
 2. Avaa homebrew-valikko: avaa albumi (Album) tai käynnistä mikä tahansa peli
@@ -141,7 +141,7 @@ Tarvitset ympäristön [devkitPro](https://devkitpro.org) sekä paketit `switch-
 
 ```bash
 dkp-pacman -S switch-libjson-c switch-curl
-make            # dist/switch/gowithme.club.nro
+make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
 Asetusavaimet, muistibudjetti ja konsolilla tehdyt mittaukset: [docs/DEVELOPMENT.ru.md](../DEVELOPMENT.ru.md) (venäjäksi).

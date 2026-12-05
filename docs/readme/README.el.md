@@ -72,7 +72,7 @@ QR.
 
 ## Εγκατάσταση
 
-1. Κατεβάστε το `gowithme.club.nro` από την
+1. Κατεβάστε το `gowithme.club_v<version>.nro` από την
    [τελευταία έκδοση](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest)
    και αντιγράψτε το στον φάκελο `switch` της κάρτας SD.
 2. Ανοίξτε το μενού homebrew από το Άλμπουμ (Album) ή ξεκινώντας οποιοδήποτε
@@ -147,7 +147,7 @@ overlay.
 
 ```bash
 dkp-pacman -S switch-libjson-c switch-curl
-make            # dist/switch/gowithme.club.nro
+make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
 Κλειδιά ρυθμίσεων, όριο μνήμης και μετρήσεις στην κονσόλα:

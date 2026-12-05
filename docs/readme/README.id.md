@@ -68,7 +68,7 @@ Satu aplikasi installer memasang semuanya dan menautkan konsol lewat kode QR.
 
 ## Instalasi
 
-1. Unduh `gowithme.club.nro` dari
+1. Unduh `gowithme.club_v<version>.nro` dari
    [rilis terbaru](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest)
    lalu salin ke folder `switch` di kartu SD.
 2. Buka menu homebrew (lewat Album, atau game apa pun yang dijalankan sambil
@@ -141,7 +141,7 @@ Anda memerlukan [devkitPro](https://devkitpro.org) dengan `switch-libjson-c` dan
 
 ```bash
 dkp-pacman -S switch-libjson-c switch-curl
-make            # dist/switch/gowithme.club.nro
+make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
 Kunci konfigurasi, anggaran memori, dan pengukuran di konsol: [docs/DEVELOPMENT.ru.md](../DEVELOPMENT.ru.md) (dalam bahasa Rusia).

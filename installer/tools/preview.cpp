@@ -75,8 +75,8 @@ int main(int argc, char** argv) {
     Canvas canvas{pixels.data(), 1280, 720, 1280};
 
     ScreenState base;
-    base.version = "1.3.0";
-    base.moduleVersion = "1.3.0";
+    base.version = "1.3.1";
+    base.moduleVersion = "1.3.1";
     base.moduleRunning = true;
     base.code = "482915";
     base.pairUrl = "https://gowithme.club/switch?code=482915";

@@ -68,7 +68,7 @@ instalacyjna wszystko konfiguruje i łączy konsolę przez kod QR.
 
 ## Instalacja
 
-1. Pobierz `gowithme.club.nro` z
+1. Pobierz `gowithme.club_v<version>.nro` z
    [najnowszego wydania](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest)
    i umieść go w folderze `switch` na karcie SD.
 2. Otwórz menu homebrew (przez Album albo dowolną grę uruchomioną z wciśniętym R)
@@ -137,7 +137,7 @@ Potrzebujesz [devkitPro](https://devkitpro.org) z `switch-libjson-c` i `switch-c
 
 ```bash
 dkp-pacman -S switch-libjson-c switch-curl
-make            # dist/switch/gowithme.club.nro
+make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
 Klucze konfiguracji, budżet pamięci i pomiary na konsoli: [docs/DEVELOPMENT.ru.md](../DEVELOPMENT.ru.md) (po rosyjsku).

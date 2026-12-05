@@ -69,7 +69,7 @@ csatolja a konzolt.
 
 ## Telepítés
 
-1. Töltsd le a `gowithme.club.nro` fájlt a
+1. Töltsd le a `gowithme.club_v<version>.nro` fájlt a
    [legújabb kiadásból](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest),
    és másold az SD-kártya `switch` mappájába.
 2. Nyisd meg a homebrew menüt (az Albumból, vagy bármelyik játékot az R gomb
@@ -141,7 +141,7 @@ Szükséged lesz a [devkitPro](https://devkitpro.org) eszközkészletre a `switc
 
 ```bash
 dkp-pacman -S switch-libjson-c switch-curl
-make            # dist/switch/gowithme.club.nro
+make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
 Konfigurációs kulcsok, memóriakeret és mérések a konzolon: [docs/DEVELOPMENT.ru.md](../DEVELOPMENT.ru.md) (oroszul).

@@ -69,7 +69,7 @@ kurar ve konsolu QR koduyla ilişkilendirir.
 ## Kurulum
 
 1. [Son sürüm](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest)
-   sayfasından `gowithme.club.nro` dosyasını indirin ve SD karttaki `switch`
+   sayfasından `gowithme.club_v<version>.nro` dosyasını indirin ve SD karttaki `switch`
    klasörüne koyun.
 2. Albüm (Album) uygulamasını açarak ya da R tuşunu basılı tutup herhangi bir
    oyunu başlatarak homebrew menüsüne girin ve **gowithme.club** uygulamasını
@@ -142,7 +142,7 @@ gowithme.club sitesinde bağlanır.
 
 ```bash
 dkp-pacman -S switch-libjson-c switch-curl
-make            # dist/switch/gowithme.club.nro
+make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
 Yapılandırma anahtarları, bellek bütçesi ve konsol ölçümleri:

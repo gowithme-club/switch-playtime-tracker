@@ -7,6 +7,8 @@
 
 #include <string>
 
+#include "versions.hpp"
+
 namespace app {
 
 constexpr u64 kModuleProgramId = 0x4200000000505341ULL;
@@ -16,9 +18,6 @@ struct ModuleState {
     bool running = false;
     std::string error;    ///< what failed, for the screen; empty on success
 };
-
-/// Compares "1.2.3" strings by number; a missing or malformed one sorts first.
-int compareVersions(const std::string& a, const std::string& b);
 
 /// What is there now, without changing anything.
 ModuleState inspectModule();

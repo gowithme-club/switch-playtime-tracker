@@ -68,7 +68,7 @@ a propojí konzoli přes QR kód.
 
 ## Instalace
 
-1. Stáhni `gowithme.club.nro`
+1. Stáhni `gowithme.club_v<version>.nro`
    z [nejnovějšího vydání](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest)
    a nahraj ho do složky `switch` na SD kartě.
 2. Otevři homebrew menu (přes Album nebo libovolnou hru spuštěnou s podrženým R)
@@ -135,7 +135,7 @@ Potřebuješ [devkitPro](https://devkitpro.org) s balíčky `switch-libjson-c` a
 
 ```bash
 dkp-pacman -S switch-libjson-c switch-curl
-make            # dist/switch/gowithme.club.nro
+make            # dist/switch/gowithme.club_v<version>.nro
 ```
 
 Konfigurační klíče, rozpočet paměti a měření na konzoli:
