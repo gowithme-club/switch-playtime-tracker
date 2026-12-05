@@ -34,6 +34,9 @@ enum Text {
     T_GETTING_CODE,
     T_INSTALLING,
     T_UPDATING,
+    T_UPDATE_AVAILABLE,
+    T_UPDATE_NOW,
+    T_UPDATE_LATER,
     T_LINKED_TITLE,
     T_LINKED_LEAD,
     T_LINKED_LEAD_SITE,
@@ -429,6 +432,51 @@ static const char* const kTexts[][LANG_COUNT] = {
         "{} 버전으로 업데이트 중…",  // ko
         "正在更新至{}版…",  // zh-Hans
         "正在更新至{}版…",  // zh-Hant
+    },
+    {  // T_UPDATE_AVAILABLE
+        "Update available",  // en
+        "Доступно обновление",  // ru
+        "更新データがあります",  // ja
+        "Mise à jour disponible",  // fr
+        "Actualización disponible",  // es
+        "Update verfügbar",  // de
+        "Aggiornamento disponibile",  // it
+        "Update beschikbaar",  // nl
+        "Atualização disponível",  // pt
+        "Atualização disponível",  // pt-BR
+        "업데이트가 있습니다",  // ko
+        "有可用更新",  // zh-Hans
+        "有可用的更新",  // zh-Hant
+    },
+    {  // T_UPDATE_NOW
+        "Update",  // en
+        "Обновить",  // ru
+        "更新する",  // ja
+        "Mettre à jour",  // fr
+        "Actualizar",  // es
+        "Aktualisieren",  // de
+        "Aggiorna",  // it
+        "Bijwerken",  // nl
+        "Atualizar",  // pt
+        "Atualizar",  // pt-BR
+        "업데이트",  // ko
+        "更新",  // zh-Hans
+        "更新",  // zh-Hant
+    },
+    {  // T_UPDATE_LATER
+        "Later",  // en
+        "Позже",  // ru
+        "あとで",  // ja
+        "Plus tard",  // fr
+        "Más tarde",  // es
+        "Später",  // de
+        "Più tardi",  // it
+        "Later",  // nl
+        "Mais tarde",  // pt
+        "Mais tarde",  // pt-BR
+        "나중에",  // ko
+        "稍后",  // zh-Hans
+        "稍後",  // zh-Hant
     },
     {  // T_LINKED_TITLE
         "Console linked",  // en

@@ -62,6 +62,8 @@ void drawImage(Canvas& canvas, const Image& image, int x, int y) {
 
 void drawHeader(Canvas& canvas, const Assets& assets, const ScreenState& state) {
     drawImage(canvas, assets.wordmark, kLeft, 72);
+    // The update offer shows this version beside the newer one instead.
+    if (state.screen == Screen::UpdateOffer) return;
     int width = textWidth(assets.fonts, state.version, 22);
     drawText(canvas, assets.fonts, state.version, kRight - width, 102, 22, kMuted);
 }
@@ -433,6 +435,81 @@ void drawHelp(Canvas& canvas, const Assets& assets, const ScreenState& state) {
     drawHints(canvas, assets, {{kButtonB, say(state, T_BACK)}});
 }
 
+// The changes on the update offer run across the page, from under its title
+// to above the buttons, scrolled when they do not fit.
+constexpr int kNotesX = kLeft;
+constexpr int kNotesTop = 296;
+constexpr int kNotesBottom = 600;
+
+// Lays the changes out onto `canvas` from `baseline` down, and returns the
+// baseline of the last line; on a canvas of no size it only measures. One
+// release goes without its version, which the line under the title shows;
+// several each have theirs above their changes.
+int layOutNotes(Canvas& canvas, const Assets& assets, const ScreenState& state, int baseline) {
+    const int width = kRight - kNotesX;
+    const bool headed = state.updateNotes.size() > 1;
+    int last = baseline;
+    for (size_t r = 0; r < state.updateNotes.size(); r++) {
+        const ReleaseNotes& release = state.updateNotes[r];
+        if (headed) {
+            if (r > 0) baseline += 20;
+            last = baseline;
+            drawText(canvas, assets.fonts, release.version, kNotesX, baseline, 24, kBrand);
+            baseline += 46;
+        }
+        for (size_t i = 0; i < release.items.size(); i++) {
+            if (i > 0) blendRect(canvas, kNotesX, baseline - 46, width, 1, kText, 30);
+            last = drawParagraph(canvas, assets.fonts, release.items[i], kNotesX, baseline, width, 24, 34, kText);
+            baseline = last + 72;
+        }
+    }
+    return last;
+}
+
+// The baseline the changes start at, from the top of their window: clear of
+// the fade at its top edge.
+constexpr int kNotesFirstBaseline = 40;
+
+// Shades the changes into the background across `height` rows from the
+// window's edge at `edge`: solid there, gone `height` rows in. `step` is +1
+// from the top edge, -1 from the bottom. There is more past that edge.
+void drawFade(Canvas& canvas, int edge, int height, int step) {
+    for (int row = 0; row < height; row++) {
+        const float solid = 1.0f - (float)row / height;
+        blendRect(canvas, kNotesX, edge + row * step, kRight - kNotesX, 1, kBackground, (int)(255 * solid * solid));
+    }
+}
+
+// A newer version, what it changes and the choice. The title and the step
+// from this version to the new one open it, as other screens open; the
+// changes run across the page below, between hairlines.
+void drawUpdateOffer(Canvas& canvas, const Assets& assets, const ScreenState& state) {
+    drawTitle(canvas, assets, say(state, T_UPDATE_AVAILABLE));
+    int x = kLeft;
+    x += drawText(canvas, assets.fonts, state.version + "  →  ", x, kLeadBaseline, 30, kMuted);
+    drawText(canvas, assets.fonts, state.updateVersion, x, kLeadBaseline, 30, kBrand);
+
+    // The changes in a window of their own, which cuts off what is past it.
+    const int height = kNotesBottom - kNotesTop;
+    Canvas window{canvas.pixels + kNotesTop * canvas.stride, canvas.width, height, canvas.stride};
+    const int limit = updateScrollLimit(assets, state);
+    const int scroll = state.updateScroll < 0 ? 0 : state.updateScroll > limit ? limit : state.updateScroll;
+    layOutNotes(window, assets, state, kNotesFirstBaseline - scroll);
+    if (limit > 0) {
+        if (scroll > 0) drawFade(canvas, kNotesTop, 48, 1);
+        if (scroll < limit) drawFade(canvas, kNotesBottom - 1, 48, -1);
+        // A scroll bar in the margin, as long beside the window as the window
+        // is beside all the changes.
+        const int content = height + limit;
+        const int thumb = height * height / content < 48 ? 48 : height * height / content;
+        const int x = kRight + 32;
+        fillRoundRect(canvas, x, kNotesTop, 4, height, 2, rgb(0x2b2e31));
+        fillRoundRect(canvas, x, kNotesTop + (height - thumb) * scroll / limit, 4, thumb, 2, kMuted);
+    }
+    drawFooterRule(canvas);
+    drawHints(canvas, assets, {{kButtonB, say(state, T_UPDATE_LATER)}, {kButtonA, say(state, T_UPDATE_NOW)}});
+}
+
 void drawMessage(Canvas& canvas, const Assets& assets, const std::string& title, const std::string& lead) {
     drawTitle(canvas, assets, title);
     if (!lead.empty()) drawLead(canvas, assets, lead, kRight - kLeft);
@@ -578,6 +655,14 @@ bool fontsCover(const Fonts& fonts, Lang lang) {
     return true;
 }
 
+int updateScrollLimit(const Assets& assets, const ScreenState& state) {
+    Canvas none{nullptr, 0, 0, 0};
+    // The last line's letters reach about 10 px below its baseline.
+    const int bottom = layOutNotes(none, assets, state, kNotesFirstBaseline) + 10;
+    const int limit = bottom - (kNotesBottom - kNotesTop);
+    return limit > 0 ? limit : 0;
+}
+
 void drawScreen(Canvas& canvas, const Assets& assets, const ScreenState& state) {
     fillRect(canvas, 0, 0, canvas.width, canvas.height, kBackground);
     drawHeader(canvas, assets, state);
@@ -589,6 +674,9 @@ void drawScreen(Canvas& canvas, const Assets& assets, const ScreenState& state) 
                 drawMessage(canvas, assets, format(say(state, T_UPDATING), state.updateVersion), "");
                 drawBar(canvas, kLeadBaseline - 8, kRight - kLeft, state.updateFraction);
             }
+            break;
+        case Screen::UpdateOffer:
+            drawUpdateOffer(canvas, assets, state);
             break;
         case Screen::Welcome:
             drawWelcome(canvas, assets, state);

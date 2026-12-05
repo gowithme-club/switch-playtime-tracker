@@ -39,6 +39,9 @@ test:
 	@c++ -std=c++17 -Wall -Wextra -Werror -Iinstaller/source tests/old_copies_test.cpp installer/source/old_copies.cpp \
 		-o build/test/old_copies_test
 	@build/test/old_copies_test
+	@c++ -std=c++17 -Wall -Wextra -Werror -Iinstaller/source tests/release_notes_test.cpp \
+		installer/source/release_notes.cpp -o build/test/release_notes_test
+	@build/test/release_notes_test
 
 clean:
 	@$(MAKE) --no-print-directory -C $(MODULE) clean

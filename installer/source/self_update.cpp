@@ -7,6 +7,7 @@
 #include <switch.h>
 
 #include "old_copies.hpp"
+#include "release_notes.hpp"
 #include "version.hpp"
 #include "versions.hpp"
 
@@ -16,6 +17,8 @@ namespace {
 
 constexpr const char* kLatestRelease =
     "https://api.github.com/repos/gowithme-club/switch-playtime-tracker/releases/latest";
+// The changelog as a release's tag holds it, the tag after the last slash.
+constexpr const char* kChangelogAt = "https://raw.githubusercontent.com/gowithme-club/switch-playtime-tracker/";
 
 // The NRO header's magic, at this offset into the file.
 constexpr size_t kMagicOffset = 0x10;
@@ -23,7 +26,8 @@ constexpr char kMagic[] = "NRO0";
 
 size_t collect(char* data, size_t size, size_t count, void* user) {
     std::string* body = static_cast<std::string*>(user);
-    // A release is a few kilobytes of JSON, its notes included.
+    // A release is a few kilobytes of JSON, its notes included, and the
+    // changelog a few more.
     if (body->size() + size * count > 256 * 1024) return 0;
     body->append(data, size * count);
     return size * count;
@@ -92,6 +96,7 @@ bool readRelease(const std::string& body, const std::string& ownVersion, Release
             const long long bytes = json_object_get_int64(size);
             if (bytes <= (long long)(kMagicOffset + 4) || bytes > 64LL * 1024 * 1024) continue;
             release->version = version;
+            release->tag = tag;
             release->url = url;
             release->size = bytes;
             release->sha256.clear();
@@ -138,24 +143,41 @@ size_t store(char* data, size_t size, size_t count, void* user) {
     return length;
 }
 
-}  // namespace
-
-bool findNewerRelease(const std::string& ownVersion, Release* release) {
+// A small text file at `url` into `body`; false unless it came whole.
+bool fetch(const std::string& url, const char* accept, std::string* body) {
     CURL* curl = curl_easy_init();
     if (curl == NULL) return false;
-    std::string body;
-    curl_slist* headers = curl_slist_append(NULL, "Accept: application/vnd.github+json");
-    prepare(curl, kLatestRelease);
-    curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+    curl_slist* headers = accept != NULL ? curl_slist_append(NULL, accept) : NULL;
+    prepare(curl, url.c_str());
+    if (headers != NULL) curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
     curl_easy_setopt(curl, CURLOPT_TIMEOUT, 10L);
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, collect);
-    curl_easy_setopt(curl, CURLOPT_WRITEDATA, &body);
+    curl_easy_setopt(curl, CURLOPT_WRITEDATA, body);
     long status = 0;
     const CURLcode code = curl_easy_perform(curl);
     curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &status);
     curl_easy_cleanup(curl);
     curl_slist_free_all(headers);
-    return code == CURLE_OK && status == 200 && readRelease(body, ownVersion, release);
+    return code == CURLE_OK && status == 200;
+}
+
+}  // namespace
+
+bool findNewerRelease(const std::string& ownVersion, Release* release) {
+    std::string body;
+    if (!fetch(kLatestRelease, "Accept: application/vnd.github+json", &body) ||
+        !readRelease(body, ownVersion, release)) {
+        return false;
+    }
+    // What changed since this copy, from the changelog as the new release
+    // holds it: one file covers every release skipped. The offer stands
+    // without it.
+    std::string changelog;
+    release->notes.clear();
+    if (fetch(kChangelogAt + release->tag + "/CHANGELOG.md", NULL, &changelog)) {
+        release->notes = changesSince(changelog, ownVersion, release->version);
+    }
+    return true;
 }
 
 std::string downloadRelease(const Release& release, const std::string& folder,

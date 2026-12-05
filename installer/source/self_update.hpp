@@ -7,6 +7,9 @@
 
 #include <functional>
 #include <string>
+#include <vector>
+
+#include "release_notes.hpp"
 
 namespace app {
 
@@ -17,14 +20,18 @@ constexpr const char* kUpdatedArgument = "--updated";
 
 struct Release {
     std::string version;  ///< "1.5.0"
+    std::string tag;      ///< as GitHub names it, "v1.5.0"
     std::string url;      ///< the release's .nro
     long long size = 0;   ///< bytes
     std::string sha256;   ///< lowercase hex, empty when GitHub gave none
+    /// What it and every release since this copy's change, newest first;
+    /// empty when they could not be read.
+    std::vector<ReleaseNotes> notes;
 };
 
 /// The latest release, when it is newer than `ownVersion` and carries this
-/// installer's file under its own name. False offline, and when nothing newer
-/// is out.
+/// installer's file under its own name, with what changed since `ownVersion`
+/// as its CHANGELOG.md tells it. False offline, and when nothing newer is out.
 bool findNewerRelease(const std::string& ownVersion, Release* release);
 
 /// Downloads `release` into `folder` (as cardFolder gives it) under its own
