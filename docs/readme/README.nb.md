@@ -80,7 +80,7 @@ installasjonsapp setter alt opp og kobler til konsollen med en QR-kode.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Installasjonsprogrammet på konsollen: «Link this console», en sekssifret kode og en QR-kode" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="Installasjonsprogrammet etter tilkobling: «Console linked», spillhistorikken lastet inn og en QR-kode til profilen" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="Installasjonsprogrammet etter tilkobling: en QR-kode til profilen" width="49%">
 </p>
 
 Ingen konfigurasjonsfil å skrive. For å oppdatere åpner du
@@ -126,7 +126,7 @@ Spillets title ID og navn, start- og sluttidspunkt for øktene, spilletid og
 kallenavnet til profilen på konsollen.
 
 **Hvordan fjerner jeg den?**
-Åpne installasjonsprogrammet, trykk − for Help og deretter X **Remove the sysmodule**.
+Åpne installasjonsprogrammet, trykk − for Help og deretter X **Remove the tracker**.
 
 **Jeg har en Switch uten modding.**
 En Switch uten modding kobles til på gowithme.club med vennekode (Friend Code),

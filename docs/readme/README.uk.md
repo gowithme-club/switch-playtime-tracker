@@ -85,7 +85,7 @@ Nintendo Switch з Atmosphere CFW. Він записує час гри, ігро
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Інсталятор на консолі: «Link this console», шестизначний код і QR-код" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="Інсталятор після прив’язки: «Console linked», завантажена історія ігор і QR-код профілю" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="Інсталятор після прив’язки: QR-код профілю" width="49%">
 </p>
 
 Файл конфігурації писати не потрібно. Щоб оновити, відкрийте інсталятор: якщо
@@ -130,7 +130,7 @@ Title ID і назву гри, час початку й завершення с�
 профілю консолі.
 
 **Як його видалити?**
-Відкрийте інсталятор, натисніть −, щоб відкрити Help, а потім X — **Remove the sysmodule**.
+Відкрийте інсталятор, натисніть −, щоб відкрити Help, а потім X — **Remove the tracker**.
 
 **У мене звичайний Switch, без модифікацій.**
 Звичайний Switch підключається на сайті gowithme.club за кодом друга

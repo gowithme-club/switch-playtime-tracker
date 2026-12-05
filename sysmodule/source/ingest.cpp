@@ -79,12 +79,15 @@ void ingestSetJournal(int behind, const std::string& through) {
 const char* ingestLatestVersion() { return g_latestVersion; }
 
 static char g_profileUrl[160];
+static int g_recordedSeconds = -1;
+static int g_recordedGames = -1;
 
-// The owner's page on the site (`profileUrl`), handed to the installer in
-// PROFILE_FILE to name and show as a QR code. Written when it changes or when
-// the installer has removed the file (it does on linking again), removed when
-// the owner has no page; one stat a heartbeat otherwise.
-static void keepProfileUrl(json_object* parsed) {
+// The owner's page on the site (`profileUrl`) and what this console has
+// recorded (`recorded`), handed to the installer in PROFILE_FILE to name the
+// owner, show their page as a QR code and their hours and games. Written when
+// any of it changes or when the installer has removed the file (it does on
+// linking again); one stat a heartbeat otherwise.
+static void keepProfile(json_object* parsed) {
     char url[sizeof(g_profileUrl)] = "";
     json_object* value = NULL;
     if (json_object_object_get_ex(parsed, "profileUrl", &value) && json_object_is_type(value, json_type_string)) {
@@ -94,17 +97,41 @@ static void keepProfileUrl(json_object* parsed) {
             snprintf(url, sizeof(url), "%s", text);
         }
     }
+    // -1 for a server that sends no `recorded`.
+    int seconds = -1, games = -1;
+    json_object* recorded = NULL;
+    if (json_object_object_get_ex(parsed, "recorded", &recorded) && json_object_is_type(recorded, json_type_object)) {
+        json_object* field = NULL;
+        if (json_object_object_get_ex(recorded, "seconds", &field) && json_object_is_type(field, json_type_int)) {
+            seconds = json_object_get_int(field);
+        }
+        if (json_object_object_get_ex(recorded, "games", &field) && json_object_is_type(field, json_type_int)) {
+            games = json_object_get_int(field);
+        }
+        if (seconds < 0 || games < 0) seconds = games = -1;
+    }
     struct stat info;
     const bool written = stat(PROFILE_FILE, &info) == 0;
-    if (strcmp(url, g_profileUrl) == 0 && written == (url[0] != '\0')) return;
+    const bool wanted = url[0] != '\0' || seconds >= 0;
+    // The installer shows whole hours: a card is not written to for less.
+    const bool sameHours = (seconds < 0) == (g_recordedSeconds < 0) && seconds / 3600 == g_recordedSeconds / 3600;
+    if (strcmp(url, g_profileUrl) == 0 && sameHours && games == g_recordedGames && written == wanted) {
+        return;
+    }
     snprintf(g_profileUrl, sizeof(g_profileUrl), "%s", url);
-    if (url[0] == '\0') {
+    g_recordedSeconds = seconds;
+    g_recordedGames = games;
+    if (!wanted) {
         remove(PROFILE_FILE);
         return;
     }
     FILE* file = fopen(PROFILE_FILE ".tmp", "w");
     if (file == NULL) return;
-    fprintf(file, "{\"url\":\"%s\"}\n", url);
+    if (seconds >= 0) {
+        fprintf(file, "{\"url\":\"%s\",\"seconds\":%d,\"games\":%d}\n", url, seconds, games);
+    } else {
+        fprintf(file, "{\"url\":\"%s\"}\n", url);
+    }
     fclose(file);
     remove(PROFILE_FILE);
     rename(PROFILE_FILE ".tmp", PROFILE_FILE);
@@ -112,7 +139,8 @@ static void keepProfileUrl(json_object* parsed) {
 
 // What the answer carries beyond the watermark: the newest release the server
 // knows of (`latestVersion`, "1.2.0"), kept until a heartbeat says otherwise
-// and ignored unless shaped like a version, and the owner's page.
+// and ignored unless shaped like a version, the owner's page and what the
+// console has recorded.
 static void readAnswer(const std::string& response) {
     json_object* parsed = json_tokener_parse(response.c_str());
     if (parsed == NULL) return;
@@ -124,7 +152,7 @@ static void readAnswer(const std::string& response) {
             snprintf(g_latestVersion, sizeof(g_latestVersion), "%u.%u.%u", major, minor, micro);
         }
     }
-    keepProfileUrl(parsed);
+    keepProfile(parsed);
     json_object_put(parsed);
 }
 

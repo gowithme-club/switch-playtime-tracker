@@ -52,26 +52,6 @@ std::vector<uint8_t> readFile(const char* path) {
     return data;
 }
 
-// The key combination the overlay is set to open with: Ultrahand's own config,
-// else the one Tesla and Ultrahand both read. Empty without an overlay.
-std::string readOverlayCombo() {
-    for (const char* path : {"sdmc:/config/ultrahand/config.ini", "sdmc:/config/tesla/config.ini"}) {
-        FILE* file = fopen(path, "r");
-        if (file == NULL) continue;
-        char line[128];
-        std::string combo;
-        while (fgets(line, sizeof(line), file) != NULL) {
-            if (strncmp(line, "key_combo=", 10) != 0) continue;
-            combo = line + 10;
-            while (!combo.empty() && (combo.back() == '\n' || combo.back() == '\r' || combo.back() == ' ')) combo.pop_back();
-            break;
-        }
-        fclose(file);
-        if (!combo.empty()) return combo;
-    }
-    return "";
-}
-
 class App {
 public:
     bool init() {
@@ -110,13 +90,14 @@ public:
         images_[1] = readFile("romfs:/telegram.rgba");
         images_[2] = readFile("romfs:/discord.rgba");
         images_[3] = readFile("romfs:/github.rgba");
+        images_[4] = readFile("romfs:/emblem.rgba");
         assets_.wordmark = imageFrom(images_[0]);
         assets_.telegram = imageFrom(images_[1]);
         assets_.discord = imageFrom(images_[2]);
         assets_.github = imageFrom(images_[3]);
+        assets_.emblem = imageFrom(images_[4]);
 
         state_.version = INSTALLER_VERSION;
-        state_.overlayCombo = readOverlayCombo();
         if (R_SUCCEEDED(setsysInitialize())) {
             SetSysDeviceNickName nickname = {};
             if (R_SUCCEEDED(setsysGetDeviceNickname(&nickname))) {
@@ -199,7 +180,7 @@ public:
 private:
     Framebuffer framebuffer_ = {};
     Assets assets_;
-    std::vector<uint8_t> images_[4];  ///< what the Images in assets_ point into
+    std::vector<uint8_t> images_[5];  ///< what the Images in assets_ point into
     ScreenState state_;
     Settings settings_;
     std::string consoleId_;
@@ -212,6 +193,7 @@ private:
     unsigned heartbeat_ = 0;
     std::string updateFolder_;
     Release release_;
+    bool offerFromLinked_ = false;  ///< the offer on show was opened from the linked screen
 
     void render() {
         u32 stride = 0;
@@ -221,17 +203,32 @@ private:
         framebufferEnd(&framebuffer_);
     }
 
-    // The owner's page the module last heard of (PROFILE_FILE), "" without one.
-    static std::string readProfileUrl() {
+    // What the module last heard of the owner (PROFILE_FILE): their page, ""
+    // without one, and what this console has recorded, when the server said.
+    struct Profile {
         std::string url;
+        bool recorded = false;
+        int seconds = 0;
+        int games = 0;
+    };
+
+    static Profile readProfile() {
+        Profile profile;
         json_object* root = json_object_from_file(PROFILE_FILE);
-        if (root == NULL) return url;
+        if (root == NULL) return profile;
         json_object* field = NULL;
         if (json_object_object_get_ex(root, "url", &field) && json_object_is_type(field, json_type_string)) {
-            url = json_object_get_string(field);
+            profile.url = json_object_get_string(field);
+        }
+        json_object* games = NULL;
+        if (json_object_object_get_ex(root, "seconds", &field) && json_object_is_type(field, json_type_int) &&
+            json_object_object_get_ex(root, "games", &games) && json_object_is_type(games, json_type_int)) {
+            profile.recorded = true;
+            profile.seconds = json_object_get_int(field);
+            profile.games = json_object_get_int(games);
         }
         json_object_put(root);
-        return url;
+        return profile;
     }
 
     // Tells the module someone is watching (INSTALLER_OPEN_FILE), and reads
@@ -251,9 +248,13 @@ private:
                             (state_.screen == Screen::Help && state_.helpFrom == Screen::Linked);
         if (!linked) return false;
         bool changed = false;
-        std::string profileUrl = readProfileUrl();
-        if (profileUrl != state_.profileUrl) {
-            state_.profileUrl = profileUrl;
+        const Profile profile = readProfile();
+        if (profile.url != state_.profileUrl || profile.recorded != state_.statsKnown ||
+            profile.seconds / 3600 != state_.statSeconds / 3600 || profile.games != state_.statGames) {
+            state_.profileUrl = profile.url;
+            state_.statsKnown = profile.recorded;
+            state_.statSeconds = profile.seconds;
+            state_.statGames = profile.games;
             changed = true;
         }
         bool known = false, behind = false;
@@ -302,6 +303,9 @@ private:
         remove(HISTORY_FILE);
         remove(PROFILE_FILE);
         state_.profileUrl.clear();
+        state_.statsKnown = false;
+        state_.statSeconds = 0;
+        state_.statGames = 0;
         state_.historyKnown = false;
         state_.historyBehind = false;
         state_.historyThrough.clear();
@@ -339,6 +343,20 @@ private:
         if (path.empty()) return false;
         const std::string arguments = "\"" + path + "\" " + kUpdatedArgument;
         return R_SUCCEEDED(envSetNextLoad(path.c_str(), arguments.c_str()));
+    }
+
+    // The offer was put off, or its download failed: the header goes on
+    // naming the newer version, and the linked screen offers it on X. An
+    // offer opened from the linked screen goes back there; the one made on
+    // opening goes on to install and link.
+    void leaveOffer() {
+        state_.updateWaiting = true;
+        if (offerFromLinked_) {
+            offerFromLinked_ = false;
+            state_.screen = Screen::Linked;
+        } else {
+            start(false);
+        }
     }
 
     void apply(const ModuleState& module) {
@@ -402,10 +420,10 @@ private:
             case Screen::UpdateOffer:
                 if (down & HidNpadButton_A) {
                     if (takeUpdate()) return false;
-                    start(false);
+                    leaveOffer();
                     dirty = true;
                 } else if (down & HidNpadButton_B) {
-                    start(false);
+                    leaveOffer();
                     dirty = true;
                 } else if (held & (HidNpadButton_AnyUp | HidNpadButton_AnyDown)) {
                     // Either stick or the + Control Pad, a line every few frames.
@@ -469,6 +487,14 @@ private:
             }
             case Screen::Linked:
                 if (down & HidNpadButton_A) return false;
+                if ((down & HidNpadButton_X) && state_.updateWaiting) {
+                    // The offer put off earlier, opened again from here.
+                    state_.updateWaiting = false;
+                    state_.updateScroll = 0;
+                    offerFromLinked_ = true;
+                    state_.screen = Screen::UpdateOffer;
+                    dirty = true;
+                }
                 break;
             case Screen::ConfirmRemove:
                 if (down & HidNpadButton_A) {
@@ -494,6 +520,8 @@ private:
                 } else if ((down & (HidNpadButton_B | HidNpadButton_Left)) && state_.welcomePage > 0) {
                     state_.welcomePage--;
                     dirty = true;
+                } else if (down & HidNpadButton_B) {
+                    return false;
                 }
                 break;
             case Screen::Failed:

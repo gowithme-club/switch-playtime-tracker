@@ -70,7 +70,7 @@
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="主机上的安装程序：“连动这台主机”、六位验证码和二维码" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="关联后的安装程序：“主机已连动”、已载入的游玩历史和个人资料的二维码" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="关联后的安装程序：个人资料的二维码" width="49%">
 </p>
 
 无需编写配置文件。更新时，打开安装程序即可：如有新版本，它会自动从GitHub下载，并直接替换模块。模块的日志保存在SD卡的`config/gowithme.club/log.txt`中。
@@ -105,7 +105,7 @@ NX Activity Log在主机上显示主机的游玩日志。本追踪器读取同�
 游戏的Title ID和名称、每次游玩的开始和结束时间、游戏时长，以及主机用户的昵称。
 
 **如何卸载？**
-打开安装程序，按−进入帮助，再按X选择**移除sysmodule**。
+打开安装程序，按−进入帮助，再按X选择**卸载追踪器**。
 
 **我的Switch没有装自制系统。**
 没有装自制系统的Switch可以在gowithme.club上通过好友编号关联，无需任何自制软件。

@@ -82,7 +82,7 @@ konsollen med en QR-kode.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Installationsprogrammet på konsollen: »Link this console«, en sekscifret kode og en QR-kode" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="Installationsprogrammet efter tilknytning: »Console linked«, indlæst spilhistorik og en QR-kode til profilen" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="Installationsprogrammet efter tilknytning: en QR-kode til profilen" width="49%">
 </p>
 
 Ingen konfigurationsfil at skrive. Du opdaterer ved at åbne
@@ -127,7 +127,7 @@ Spillets title ID og navn, start- og sluttidspunkter for sessioner, spilletid
 og konsolprofilens kaldenavn.
 
 **Hvordan fjerner jeg den?**
-Åbn installationsprogrammet, tryk på − for Help og derefter på X for **Remove the sysmodule**.
+Åbn installationsprogrammet, tryk på − for Help og derefter på X for **Remove the tracker**.
 
 **Jeg har en umoddet Switch.**
 En umoddet Switch kan tilknyttes på gowithme.club med en vennekode

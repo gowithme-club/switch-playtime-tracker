@@ -82,7 +82,7 @@ tarvita. Yksi asennussovellus asentaa kaiken ja yhdistää konsolin QR-koodilla.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Asennusohjelma konsolilla: Link this console, kuusinumeroinen koodi ja QR-koodi" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="Asennusohjelma yhdistämisen jälkeen: Console linked, ladattu pelihistoria ja profiilin QR-koodi" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="Asennusohjelma yhdistämisen jälkeen: profiilin QR-koodi" width="49%">
 </p>
 
 Asetustiedostoa ei tarvitse kirjoittaa. Päivitä avaamalla asennusohjelma: kun
@@ -130,7 +130,7 @@ Pelin title ID:n ja nimen, pelikertojen alkamis- ja päättymisajat, peliajan ja
 konsoliprofiilin nimimerkin.
 
 **Miten poistan sen?**
-Avaa asennusohjelma, avaa Help painamalla − ja paina sitten X **Remove the sysmodule**.
+Avaa asennusohjelma, avaa Help painamalla − ja paina sitten X **Remove the tracker**.
 
 **Minulla on modaamaton Switch.**
 Modaamattoman Switchin voi yhdistää palvelussa gowithme.club kaverikoodilla

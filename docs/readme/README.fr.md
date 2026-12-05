@@ -81,7 +81,7 @@ console par code QR.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="L’installateur sur la console : « Associez cette console », un code à six chiffres et un code QR" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="L’installateur après l’association : « Console associée », l’historique de jeu chargé et un code QR du profil" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="L’installateur après l’association : un code QR du profil" width="49%">
 </p>
 
 Aucun fichier de configuration à écrire. Pour mettre à jour, ouvrez
@@ -130,7 +130,7 @@ Le title ID et le nom du jeu, les heures de début et de fin des sessions, le
 temps de jeu et le pseudo du profil de la console.
 
 **Comment le désinstaller ?**
-Ouvrez l’installateur, appuyez sur − pour ouvrir Aide, puis sur X pour **Supprimer le sysmodule**.
+Ouvrez l’installateur, appuyez sur − pour ouvrir Aide, puis sur X pour **Supprimer le suivi**.
 
 **J’ai une Switch non modifiée.**
 Une Switch non modifiée s’associe sur gowithme.club avec son code ami, sans

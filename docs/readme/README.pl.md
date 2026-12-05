@@ -80,7 +80,7 @@ instalacyjna wszystko konfiguruje i łączy konsolę przez kod QR.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Instalator na konsoli: Link this console, sześciocyfrowy kod i kod QR" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="Instalator po połączeniu: Console linked, wczytana historia gier i kod QR profilu" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="Instalator po połączeniu: kod QR profilu" width="49%">
 </p>
 
 Bez pisania pliku konfiguracyjnego. Aby zaktualizować, otwórz instalator: gdy
@@ -125,7 +125,7 @@ Title ID i nazwa gry, czas rozpoczęcia i zakończenia sesji, czas gry i pseudon
 profilu konsoli.
 
 **Jak go usunąć?**
-Otwórz instalator, naciśnij −, aby otworzyć Help, a potem X **Remove the sysmodule**.
+Otwórz instalator, naciśnij −, aby otworzyć Help, a potem X **Remove the tracker**.
 
 **Mam Switcha bez przeróbek.**
 Switcha bez przeróbek można połączyć na gowithme.club przez kod znajomego

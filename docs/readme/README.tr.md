@@ -81,7 +81,7 @@ kurar ve konsolu QR koduyla ilişkilendirir.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Konsoldaki yükleyici: “Link this console”, altı haneli kod ve QR kodu" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="İlişkilendirmeden sonra yükleyici: “Console linked”, yüklenen oyun geçmişi ve profilin QR kodu" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="İlişkilendirmeden sonra yükleyici: profilin QR kodu" width="49%">
 </p>
 
 Yapılandırma dosyası yazmanız gerekmez. Güncellemek için yükleyiciyi açın; daha
@@ -130,7 +130,7 @@ Oyunun title ID'si ve adı, oturumların başlangıç ve bitiş zamanları, oyna
 süresi ve konsol profilinin takma adı.
 
 **Nasıl kaldırılır?**
-Yükleyiciyi açın, Help için − tuşuna, ardından X ile **Remove the sysmodule** seçeneğine basın.
+Yükleyiciyi açın, Help için − tuşuna, ardından X ile **Remove the tracker** seçeneğine basın.
 
 **Modsuz bir Switch'im var.**
 Modsuz bir Switch, homebrew olmadan Arkadaş Kodu (Friend Code) ile

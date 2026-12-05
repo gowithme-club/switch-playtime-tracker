@@ -83,7 +83,7 @@ per QR-Code.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Der Installer auf der Konsole: „Verknüpfe diese Konsole“, ein sechsstelliger Code und ein QR-Code" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="Der Installer nach dem Verknüpfen: „Konsole verknüpft“, der geladene Spielverlauf und ein QR-Code des Profils" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="Der Installer nach dem Verknüpfen: ein QR-Code des Profils" width="49%">
 </p>
 
 Keine Konfigurationsdatei nötig. Zum Aktualisieren öffnen Sie den Installer: Ist
@@ -131,7 +131,7 @@ Die Title-ID und der Name des Spiels, Beginn und Ende der Sitzungen, die
 Spielzeit und der Nickname des Konsolenprofils.
 
 **Wie entferne ich den Tracker?**
-Öffnen Sie den Installer, drücken Sie − für Hilfe und dann X für **Sysmodule entfernen**.
+Öffnen Sie den Installer, drücken Sie − für Hilfe und dann X für **Tracker entfernen**.
 
 **Ich habe eine Switch ohne Mods.**
 Eine Switch ohne Mods verknüpfen Sie auf gowithme.club per Freundescode, ganz

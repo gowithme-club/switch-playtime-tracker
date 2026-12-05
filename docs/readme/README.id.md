@@ -81,7 +81,7 @@ Satu aplikasi installer memasang semuanya dan menautkan konsol lewat kode QR.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Installer di konsol: “Link this console”, kode enam digit, dan kode QR" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="Installer setelah konsol tertaut: “Console linked”, riwayat bermain yang sudah dimuat, dan kode QR profil" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="Installer setelah konsol tertaut: kode QR profil" width="49%">
 </p>
 
 Tidak perlu menulis file konfigurasi. Untuk memperbarui, buka installer: jika
@@ -130,7 +130,7 @@ Title ID dan nama game, waktu mulai dan selesai sesi, waktu bermain, dan nama
 panggilan profil konsol.
 
 **Bagaimana cara menghapusnya?**
-Buka installer, tekan − untuk Help, lalu X **Remove the sysmodule**.
+Buka installer, tekan − untuk Help, lalu X **Remove the tracker**.
 
 **Switch saya tidak dimodifikasi.**
 Switch tanpa modifikasi bisa ditautkan di gowithme.club lewat kode teman

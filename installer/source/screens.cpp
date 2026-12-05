@@ -17,33 +17,85 @@ namespace {
 
 // The site's dark theme (src/public/tokens.css in the server repository).
 constexpr Color kBackground = rgb(0x16181a);
+constexpr Color kRaised = rgb(0x2b2e31);
+constexpr Color kSurface = rgb(0x202225);
 constexpr Color kText = rgb(0xf2f3f4);
 constexpr Color kMuted = rgb(0x9a9ea3);
 constexpr Color kBrand = rgb(0xc7f547);
 constexpr Color kDanger = rgb(0xff7b72);
+// `line`: white at 0x24 over whatever is under it.
+constexpr Color kLine = rgb(0xffffff);
+constexpr int kLineAlpha = 0x24;
 
-// Controller buttons in Nintendo's extension font.
-constexpr const char* kButtonA = "\uE0E0";
-constexpr const char* kButtonB = "\uE0E1";
-constexpr const char* kButtonX = "\uE0E2";
-constexpr const char* kButtonY = "\uE0E3";
-constexpr const char* kButtonPlus = "\uE0EF";
-constexpr const char* kButtonMinus = "\uE0F0";
+// Controller buttons in Nintendo's extension font, the filled ones.
+constexpr const char* kButtonA = "";
+constexpr const char* kButtonB = "";
+constexpr const char* kButtonX = "";
+constexpr const char* kButtonY = "";
+constexpr const char* kButtonPlus = "";
+constexpr const char* kButtonMinus = "";
 
+// The frame, in pixels of the 1280×720 screen (one unit of the standard is a
+// pixel here): margins of 7.5% of the width, a header, the body and a footer
+// under a rule.
 constexpr int kWidth = 1280;
+constexpr int kHeight = 720;
 constexpr int kLeft = 96;
 constexpr int kRight = kWidth - 96;
-constexpr int kTitleBaseline = 214;
-constexpr int kLeadBaseline = 266;
-constexpr float kLeadSize = 26;
-constexpr int kFooterBaseline = 668;
-// Every QR code stands on this line, whatever its size, so the codes and
-// their captions do not jump between the screens.
-constexpr int kQrBottom = 516;
+constexpr int kHeaderTop = 66;
+constexpr int kHeaderHeight = 40;
+constexpr int kBodyTop = 176;
+constexpr int kBodyBottom = kHeight - 104;
+constexpr int kFooterTop = kHeight - 96;
+constexpr int kFooterMiddle = kFooterTop + 48;
 
-struct Hint {
+// The only distances between things.
+constexpr int kS1 = 8;
+constexpr int kS2 = 16;
+constexpr int kS3 = 24;
+constexpr int kS4 = 32;
+constexpr int kS5 = 48;
+
+// A lead is kept to a measure a line can be read across.
+constexpr int kLeadWidth = 720;
+// QR codes on white, padding included: the one beside a screen's text, and
+// the three in a row on Help.
+constexpr int kSideQr = 260;
+constexpr int kSmallQr = 200;
+// The first screen's lead runs wider than a lead under a title.
+constexpr int kWelcomeLeadWidth = 900;
+// A tile of the linked screen: a number over its word.
+constexpr int kTileMin = 150;
+constexpr int kQrPadding = 14;
+constexpr int kSurfaceRadius = 16;
+// The disc of a button glyph, and the dots beside a status and under the
+// onboarding.
+constexpr int kButtonDisc = 30;
+constexpr int kStatusDot = 12;
+constexpr int kPageDot = 10;
+
+// One level of the type scale: its size, the height of its line, and whether
+// it is bold.
+struct Type {
+    float size;
+    float lineHeight;
+    bool bold;
+};
+
+// Five sizes and nothing else. The system font has one weight, so bold is
+// the regular face thickened by half a pixel on each side.
+constexpr Type kCode{100, 100, true};
+constexpr Type kDisplay{60, 63, true};
+constexpr Type kTitle{44, 50.6f, true};
+constexpr Type kBody{26, 35.88f, false};
+constexpr Type kBodyBold{26, 35.88f, true};
+constexpr Type kCaption{22, 30.8f, false};
+constexpr float kBoldSpread = 0.5f;
+
+struct Action {
     const char* button;
     std::string label;
+    bool primary = false;
 };
 
 std::string say(const ScreenState& state, Text text) { return kTexts[text][state.lang]; }
@@ -60,87 +112,138 @@ void drawImage(Canvas& canvas, const Image& image, int x, int y) {
     if (image.rgba != nullptr) blitRgba(canvas, image.rgba, image.width, image.height, x, y);
 }
 
+// Where the baseline of a line of `size` falls in a line box of `type` that
+// starts at `top`.
+float baselineIn(const Assets& assets, const Type& type, float size, float top) {
+    return top + (type.lineHeight - size) / 2 + fontAscent(assets.fonts, size);
+}
+
+// One line of `type` in its line box from `top`; set smaller when wider than
+// `maxWidth` (0 for no limit), so a long translation stays on its line.
+// Returns its width.
+int drawLine(Canvas& canvas, const Assets& assets, const std::string& text, float x, float top, const Type& type,
+             Color color, int maxWidth = 0, float tracking = 0) {
+    float size = type.size;
+    if (maxWidth > 0) {
+        const int width = textWidth(assets.fonts, text, size, tracking);
+        if (width > maxWidth) size = size * maxWidth / width;
+    }
+    return drawText(canvas, assets.fonts, text, x, (int)lroundf(baselineIn(assets, type, size, top)), size, color,
+                    type.bold ? kBoldSpread : 0, tracking);
+}
+
+// One line centred on `centre`.
+void drawLineCentred(Canvas& canvas, const Assets& assets, const std::string& text, float centre, float top,
+                     const Type& type, Color color, int maxWidth) {
+    int width = textWidth(assets.fonts, text, type.size);
+    if (width > maxWidth) width = maxWidth;
+    drawLine(canvas, assets, text, centre - width / 2.0f, top, type, color, maxWidth);
+}
+
+// A paragraph of `type` from `top`; returns where the next line would start.
+float drawLines(Canvas& canvas, const Assets& assets, const std::string& text, float x, float top, int maxWidth,
+                const Type& type, Color color, const Mark* mark = nullptr) {
+    const int lines = drawParagraph(canvas, assets.fonts, text, x, baselineIn(assets, type, type.size, top), maxWidth,
+                                    type.size, type.lineHeight, color, type.bold ? kBoldSpread : 0, mark);
+    return top + lines * type.lineHeight;
+}
+
+// The wordmark left, this version right; while a newer one waits, its offer
+// beside it in the brand colour.
 void drawHeader(Canvas& canvas, const Assets& assets, const ScreenState& state) {
-    drawImage(canvas, assets.wordmark, kLeft, 72);
-    // The update offer shows this version beside the newer one instead.
-    if (state.screen == Screen::UpdateOffer) return;
-    int width = textWidth(assets.fonts, state.version, 22);
-    drawText(canvas, assets.fonts, state.version, kRight - width, 102, 22, kMuted);
+    drawImage(canvas, assets.wordmark, kLeft, kHeaderTop + (kHeaderHeight - assets.wordmark.height) / 2);
+    const float top = kHeaderTop + (kHeaderHeight - kCaption.lineHeight) / 2;
+    const std::string offer =
+        state.updateWaiting && !state.updateVersion.empty() ? format(say(state, T_UPDATE_TO), state.updateVersion) : "";
+    const std::string version = offer.empty() ? state.version : state.version + " · ";
+    float x = kRight - textWidth(assets.fonts, offer, kCaption.size) - textWidth(assets.fonts, version, kCaption.size);
+    x += drawLine(canvas, assets, version, x, top, kCaption, kMuted);
+    if (!offer.empty()) drawLine(canvas, assets, offer, x, top, kCaption, kBrand);
 }
 
-// One line within the margins: a title too long for 44 px is set smaller.
-void drawTitle(Canvas& canvas, const Assets& assets, const std::string& title) {
-    float size = 44;
-    const int width = textWidth(assets.fonts, title, size);
-    if (width > kRight - kLeft) size = size * (kRight - kLeft) / width;
-    drawText(canvas, assets.fonts, title, kLeft, kTitleBaseline, size, kText);
+// The screen's title at the top of the body; returns where it ends.
+float drawTitle(Canvas& canvas, const Assets& assets, const std::string& title, int maxWidth = kRight - kLeft) {
+    drawLine(canvas, assets, title, kLeft, kBodyTop, kTitle, kText, maxWidth);
+    return kBodyTop + kTitle.lineHeight;
 }
 
-int drawLead(Canvas& canvas, const Assets& assets, const std::string& text, int maxWidth) {
-    return drawParagraph(canvas, assets.fonts, text, kLeft, kLeadBaseline, maxWidth, kLeadSize, 36, kMuted);
-}
-
-// Buttons and what they do, right-aligned along the bottom edge.
-void drawHints(Canvas& canvas, const Assets& assets, const std::vector<Hint>& hints) {
-    int x = kRight;
-    for (auto it = hints.rbegin(); it != hints.rend(); ++it) {
-        int labelWidth = textWidth(assets.fonts, it->label, 24);
-        x -= labelWidth;
-        drawText(canvas, assets.fonts, it->label, x, kFooterBaseline, 24, kText);
-        int buttonWidth = textWidth(assets.fonts, it->button, 28);
-        x -= buttonWidth + 8;
-        drawText(canvas, assets.fonts, it->button, x, kFooterBaseline + 3, 28, kText);
-        x -= 36;
+// The rule over the footer and the actions along its right end, the primary
+// one last, its button in the brand colour.
+void drawFooter(Canvas& canvas, const Assets& assets, const std::vector<Action>& actions) {
+    blendRect(canvas, kLeft, kFooterTop, kRight - kLeft, 2, kLine, kLineAlpha);
+    const float top = kFooterMiddle - kBody.lineHeight / 2;
+    float x = kRight;
+    for (auto it = actions.rbegin(); it != actions.rend(); ++it) {
+        x -= textWidth(assets.fonts, it->label, kBody.size);
+        drawLine(canvas, assets, it->label, x, top, kBody, kText);
+        x -= kS1 + kButtonDisc;
+        drawSymbol(canvas, assets.fonts, it->button, x + kButtonDisc / 2.0f, kFooterMiddle, kButtonDisc,
+                   it->primary ? kBrand : kText);
+        x -= kS4;
     }
 }
 
-// Where the module stands, bottom left: it is what all of this is for.
+// A dot and a line about the tracker, from `top`; returns where it ends.
+float drawStatus(Canvas& canvas, const Assets& assets, const std::string& text, float top, Color dot, int maxWidth) {
+    fillRoundRect(canvas, kLeft, (int)lroundf(top + (kBody.lineHeight - kStatusDot) / 2), kStatusDot, kStatusDot,
+                  kStatusDot / 2, dot);
+    return drawLines(canvas, assets, text, kLeft + kStatusDot + kS1, top, maxWidth - kStatusDot - kS1, kBody, kMuted);
+}
+
+// Bottom left on the pairing screen, while the tracker is not running.
 void drawModuleStatus(Canvas& canvas, const Assets& assets, const ScreenState& state) {
-    std::string text;
-    Color dot = kBrand;
-    if (state.moduleVersion.empty()) {
-        text = say(state, T_MODULE_MISSING);
-        dot = kMuted;
-    } else if (state.moduleRunning) {
-        text = format(say(state, T_MODULE_RUNNING), state.moduleVersion);
-    } else {
-        text = format(say(state, T_MODULE_STOPPED), state.moduleVersion);
-        dot = kDanger;
-    }
-    fillCircle(canvas, kLeft + 6, kFooterBaseline - 8, 6, dot);
-    drawText(canvas, assets.fonts, text, kLeft + 22, kFooterBaseline, 22, kMuted);
+    fillCircle(canvas, kLeft + kStatusDot / 2, kFooterMiddle, kStatusDot / 2, kDanger);
+    drawLine(canvas, assets, say(state, T_TRACKER_DOWN), kLeft + kStatusDot + kS1,
+             kFooterMiddle - kCaption.lineHeight / 2, kCaption, kMuted, 480);
 }
 
-void drawFooterRule(Canvas& canvas) { blendRect(canvas, kLeft, 624, kRight - kLeft, 2, kText, 36); }
+// Which page of the onboarding this is, as dots at the left of the footer.
+void drawPageDots(Canvas& canvas, const ScreenState& state) {
+    for (int page = 0; page < kWelcomePages; page++) {
+        fillCircle(canvas, kLeft + kPageDot / 2 + page * (kPageDot + kS1), kFooterMiddle, kPageDot / 2,
+                   page == state.welcomePage ? kBrand : kRaised);
+    }
+}
+
+void drawQrCode(Canvas& canvas, const std::string& url, int x, int y, int size) {
+    drawQr(canvas, url, x, y, size, kQrPadding, kSurfaceRadius);
+}
 
 std::string spacedCode(const std::string& code) {
     return code.size() == 6 ? code.substr(0, 3) + " " + code.substr(3) : code;
 }
 
+// The code to type and the QR code to scan, side by side.
 void drawPairing(Canvas& canvas, const Assets& assets, const ScreenState& state) {
-    const int qrSize = 344;
-    const int qrX = kRight - qrSize;
-    const int qrY = kQrBottom - qrSize;
-    drawTitle(canvas, assets, say(state, T_LINK_CONSOLE));
-    drawLead(canvas, assets,
-             format(say(state, T_PAIR_LEAD),
-                    state.pairAddress),
-             qrX - kLeft - 48);
-    const int baseline = 450;
-    drawText(canvas, assets.fonts, spacedCode(state.code), kLeft - 4, baseline, 100, kText);
+    const int qrX = kRight - kSideQr;
+    const int width = qrX - kS5 - kLeft;
+    float top = drawTitle(canvas, assets, say(state, T_LINK_CONSOLE), width) + kS2;
+    // The address to type stands out of the lead.
+    const std::string pattern = say(state, T_PAIR_LEAD);
+    const size_t slot = pattern.find("{}");
+    Mark address;
+    if (slot != std::string::npos) {
+        address.from = slot;
+        address.to = slot + state.pairAddress.size();
+        address.color = kText;
+    }
+    top = drawLines(canvas, assets, format(pattern, state.pairAddress), kLeft, top,
+                    width < kLeadWidth ? width : kLeadWidth, kBody, kMuted, &address) +
+          kS4;
+    drawLine(canvas, assets, spacedCode(state.code), kLeft, top, kCode, kText, width, 2);
+    top += kCode.lineHeight + kS1;
 
     char clock[16];
-    int seconds = state.secondsLeft < 0 ? 0 : state.secondsLeft;
+    const int seconds = state.secondsLeft < 0 ? 0 : state.secondsLeft;
     snprintf(clock, sizeof(clock), "%d:%02d", seconds / 60, seconds % 60);
-    std::string under = state.retrying
-                            ? say(state, T_PAIR_RETRYING)
-                            : format(say(state, T_PAIR_EXPIRES), clock);
-    drawText(canvas, assets.fonts, under, kLeft, baseline + 48, 24, state.retrying ? kDanger : kMuted);
+    const std::string under =
+        state.retrying ? say(state, T_PAIR_RETRYING) : format(say(state, T_PAIR_EXPIRES), clock);
+    top = drawLines(canvas, assets, under, kLeft, top, width, kCaption, state.retrying ? kDanger : kMuted);
 
-    drawQr(canvas, state.pairUrl, qrX, qrY, qrSize);
-    drawFooterRule(canvas);
+    // The code's middle on the text's middle.
+    drawQrCode(canvas, state.pairUrl, qrX, (int)lroundf(kBodyTop + (top - kBodyTop - kSideQr) / 2), kSideQr);
     if (!state.moduleRunning) drawModuleStatus(canvas, assets, state);
-    drawHints(canvas, assets, {{kButtonMinus, say(state, T_HELP)}, {kButtonPlus, say(state, T_EXIT)}});
+    drawFooter(canvas, assets, {{kButtonMinus, say(state, T_HELP)}, {kButtonPlus, say(state, T_EXIT)}});
 }
 
 // "2024-02-15T…" as the person's language writes a date.
@@ -218,100 +321,65 @@ void drawShimmer(Canvas& canvas, int x, int y, int width, int height, uint32_t c
     }
 }
 
-// One line no wider than `maxWidth`: set smaller when it would not fit, down
-// to 18 px, so a long nickname or a long translation stays on its line.
-// Returns the size it was set at.
-float fitSize(const Assets& assets, const std::string& text, float size, int maxWidth) {
-    const int width = textWidth(assets.fonts, text, size);
-    if (width > maxWidth) size = size * maxWidth / width;
-    return size < 18 ? 18 : size;
-}
-
 // A progress bar from the left margin, `width` long; returns how much of it
 // is filled.
 int drawBar(Canvas& canvas, int y, int width, float fraction) {
-    fillRoundRect(canvas, kLeft, y, width, 8, 4, rgb(0x2b2e31));
+    fillRoundRect(canvas, kLeft, y, width, 8, 4, kRaised);
     fraction = fraction < 0 ? 0 : fraction > 1 ? 1 : fraction;
     const int filled = (int)(width * fraction);
     if (filled >= 8) fillRoundRect(canvas, kLeft, y, filled, 8, 4, kBrand);
     return filled;
 }
 
-// The journal upload the module is doing in the background: a bar while the
-// history is still arriving, one line once it is all there.
-void drawHistory(Canvas& canvas, const Assets& assets, const ScreenState& state, int baseline, int width) {
-    if (!state.historyKnown) {
-        if (state.justPaired) {
-            const std::string soon = say(state, T_HISTORY_SOON);
-            drawText(canvas, assets.fonts, soon, kLeft, baseline, fitSize(assets, soon, 24, width), kMuted);
-        }
-        return;
-    }
-    if (!state.historyBehind) {
-        fillCircle(canvas, kLeft + 6, baseline - 8, 6, kBrand);
-        const std::string loaded = say(state, T_HISTORY_LOADED);
-        drawText(canvas, assets.fonts, loaded, kLeft + 22, baseline, fitSize(assets, loaded, 24, width - 22), kText);
-        return;
-    }
-    const int loading = drawText(canvas, assets.fonts, say(state, T_HISTORY_LOADING), kLeft, baseline, 24, kText);
+// The journal upload the module is doing in the background, in place of the
+// numbers while it goes on; returns where it ends.
+float drawHistory(Canvas& canvas, const Assets& assets, const ScreenState& state, float top, int width) {
+    const int loading = drawLine(canvas, assets, say(state, T_HISTORY_LOADING), kLeft, top, kBody, kText, width);
     const std::string date = formatDate(state, state.historyThrough);
     if (!date.empty()) {
         // On the bar's right end, made smaller rather than run into the label.
         const std::string reached = format(say(state, T_HISTORY_REACHED), date);
-        const float size = fitSize(assets, reached, 22, width - loading - 24);
-        drawText(canvas, assets.fonts, reached, kLeft + width - textWidth(assets.fonts, reached, size), baseline, size,
-                 kMuted);
+        const int room = width - loading - kS3;
+        int reachedWidth = textWidth(assets.fonts, reached, kCaption.size);
+        if (reachedWidth > room) reachedWidth = room;
+        drawLine(canvas, assets, reached, kLeft + width - reachedWidth, top + (kBody.lineHeight - kCaption.lineHeight) / 2,
+                 kCaption, kMuted, room);
     }
-    const int barY = baseline + 16;
+    top += kBody.lineHeight + kS1;
+    const int barY = (int)lroundf(top);
     const int filled = drawBar(canvas, barY, width, state.historyFraction);
     if (filled >= 8) drawShimmer(canvas, kLeft, barY, filled, 8, state.clockMs);
-    if (state.historySessions > 0) {
-        drawText(canvas, assets.fonts, historyCounts(state), kLeft, barY + 42, 22, kMuted);
+    top += 8 + kS1;
+    if (state.historySessions > 0) top = drawLines(canvas, assets, historyCounts(state), kLeft, top, width, kCaption, kMuted);
+    return top;
+}
+
+// What this console has recorded: hours and games, each number in a tile over
+// its word, and a line under them saying whose numbers they are. Returns
+// where it ends.
+float drawStats(Canvas& canvas, const Assets& assets, const ScreenState& state, float top, int width) {
+    const struct {
+        int value;
+        Text first;
+    } stats[] = {
+        {state.statSeconds / 3600, T_STAT_HOURS_0},
+        {state.statGames, T_STAT_GAMES_0},
+    };
+    const float height = kS2 + kTitle.lineHeight + kCaption.lineHeight + kS2;
+    float x = kLeft;
+    for (const auto& stat : stats) {
+        const std::string number = grouped(state, stat.value);
+        const std::string label = say(state, (Text)(stat.first + pluralForm(state, stat.value)));
+        const int numberWidth = textWidth(assets.fonts, number, kTitle.size) + 2;
+        const int labelWidth = textWidth(assets.fonts, label, kCaption.size);
+        int tile = kS3 + (numberWidth > labelWidth ? numberWidth : labelWidth) + kS3;
+        if (tile < kTileMin) tile = kTileMin;
+        fillRoundRect(canvas, (int)lroundf(x), (int)lroundf(top), tile, (int)lroundf(height), kSurfaceRadius, kSurface);
+        drawLine(canvas, assets, number, x + kS3, top + kS2, kTitle, kText);
+        drawLine(canvas, assets, label, x + kS3, top + kS2 + kTitle.lineHeight, kCaption, kMuted);
+        x += tile + kS2;
     }
-}
-
-// While the history is on its way the app need not stay open: the module
-// carries on by itself. It shares its line with the profile code's caption,
-// so it stays within `width`.
-void drawCloseHint(Canvas& canvas, const Assets& assets, const ScreenState& state, int baseline, int width) {
-    if (!state.moduleRunning || !(state.historyBehind || (state.justPaired && !state.historyKnown))) return;
-    const std::string hint = say(state, T_CLOSE_HINT);
-    drawText(canvas, assets.fonts, hint, kLeft, baseline, fitSize(assets, hint, 22, width), kMuted);
-}
-
-// Where to check the module without this app: the overlay's Sysmodules,
-// opened by the combination this console's overlay is set to.
-void drawOverlayHint(Canvas& canvas, const Assets& assets, const ScreenState& state, int baseline) {
-    const std::string combo = overlayComboGlyphs(state.overlayCombo);
-    if (combo.empty()) return;
-    int x = kLeft;
-    x += drawText(canvas, assets.fonts, say(state, T_OVERLAY_HINT) + "  ", x, baseline, 22, kMuted);
-    drawText(canvas, assets.fonts, combo, x, baseline + 2, 26, kText);
-}
-
-void drawCentered(Canvas& canvas, const Assets& assets, const std::string& text, int centre, int baseline, float size,
-                  int maxWidth, Color color) {
-    size = fitSize(assets, text, size, maxWidth);
-    drawText(canvas, assets.fonts, text, centre - textWidth(assets.fonts, text, size) / 2, baseline, size, color);
-}
-
-// A QR code with what it opens written under it, centred on `centre`: every
-// code on these screens says where it leads.
-void drawLabelledQr(Canvas& canvas, const Assets& assets, const std::string& url, int centre, int top, int size,
-                    const Image* icon, const std::string& name, Color nameColor, const std::string& detail,
-                    int maxWidth) {
-    drawQr(canvas, url, centre - size / 2, top, size);
-    const int nameBaseline = top + size + 42;
-    if (icon != nullptr && icon->rgba != nullptr) {
-        const int gap = 10;
-        const int nameWidth = textWidth(assets.fonts, name, 24);
-        const int x = centre - (icon->width + gap + nameWidth) / 2;
-        drawImage(canvas, *icon, x, nameBaseline - 22);
-        drawText(canvas, assets.fonts, name, x + icon->width + gap, nameBaseline, 24, nameColor);
-    } else {
-        drawCentered(canvas, assets, name, centre, nameBaseline, 26, maxWidth, nameColor);
-    }
-    drawCentered(canvas, assets, detail, centre, nameBaseline + 30, 20, maxWidth, kMuted);
+    return drawLines(canvas, assets, say(state, T_RECORDED_HERE), kLeft, top + height + kS1, width, kCaption, kMuted);
 }
 
 // The nickname at the end of the owner's page address (".../player/Fire");
@@ -321,91 +389,98 @@ std::string profileNick(const std::string& url) {
     return slash == std::string::npos ? "" : url.substr(slash + 1);
 }
 
-// An arrow from the end of a line of text to what that line names: it leaves
-// the text level with its lowercase letters and sweeps a quarter turn down
-// onto `tipX`, `tipY`. It runs through the middle of the pixels it is given,
-// which keeps both ends of a 3 px line sharp.
-void drawTurnArrow(Canvas& canvas, int fromX, int fromY, int tipX, int tipY, Color color) {
-    const float arm = 14, spread = 0.62f;  // the head: its length, and its angle to the shaft
-    const int steps = 24;
-    float xy[(steps + 4) * 2];
-    int count = 0;
-    auto add = [&](float x, float y) {
-        xy[count * 2] = x;
-        xy[count * 2 + 1] = y;
-        count++;
-    };
-    const float x = tipX + 0.5f, y = tipY + 0.5f;
-    const float reach = x - (fromX + 0.5f), drop = y - (fromY + 0.5f);
-    for (int step = 0; step <= steps; step++) {
-        const float turn = 1.5707963f * step / steps;
-        add(x - reach + reach * sinf(turn), y - drop * cosf(turn));
-    }
-    add(x - arm * sinf(spread), y - arm * cosf(spread));
-    add(x, y);
-    add(x + arm * sinf(spread), y - arm * cosf(spread));
-    strokePath(canvas, xy, count, 3, color);
+// Two sentences as one paragraph: Japanese and Chinese put no space between
+// them, only a place where the line may break.
+std::string joined(const ScreenState& state, const std::string& first, const std::string& second) {
+    const bool spaced = state.lang != LANG_JA && state.lang != LANG_ZH_HANS && state.lang != LANG_ZH_HANT;
+    return first + (spaced ? " " : "\u200b") + second;
 }
 
-// Whose profile the games go to: the owner's page as a QR code, with their
-// nickname under it. The code sits in a column of its own on the right,
-// under a lead that runs the full width and ends on "the profile"; an arrow
-// from that word to the code says which. The history starts level with the
-// top of the code and the hints end level with its caption. Until the
-// module's first heartbeat names the owner, or while they have no nickname,
-// the lead says "your profile" and there is no code.
-void drawLinked(Canvas& canvas, const Assets& assets, const ScreenState& state) {
-    drawTitle(canvas, assets, say(state, T_LINKED_TITLE));
-    const std::string nick = state.moduleRunning ? profileNick(state.profileUrl) : "";
-    const int qrSize = 196, qrTop = kQrBottom - qrSize;
-    int columnWidth = kRight - kLeft;
-    int leadBaseline = kLeadBaseline;
-    if (!state.moduleRunning) {
-        leadBaseline = drawParagraph(
-            canvas, assets.fonts,
-            say(state, T_LINKED_STOPPED),
-            kLeft, kLeadBaseline, kRight - kLeft, kLeadSize, 36, kDanger);
-    } else if (nick.empty()) {
-        leadBaseline = drawLead(
-            canvas, assets,
-            say(state, T_LINKED_LEAD_SITE),
-            kRight - kLeft);
-    } else {
-        const std::string lead = say(state, T_LINKED_LEAD);
-        leadBaseline = drawLead(canvas, assets, lead, kRight - kLeft);
-        const int width = 260;
-        const int qrCentre = kRight - width / 2;
-        columnWidth = kRight - width - 64 - kLeft;
-        drawLabelledQr(canvas, assets, state.profileUrl, qrCentre, qrTop, qrSize, nullptr, nick, kBrand,
-                       say(state, T_PROFILE_CAPTION), width);
-        // The arrow comes down on the middle of the code, or as near to it as
-        // the lead leaves room for; a lead that leaves none, or that runs to
-        // a second line, goes without.
-        const int from = kLeft + textWidth(assets.fonts, lead, kLeadSize) + 16;
-        const int nearest = from + 40;
-        const int tip = nearest > qrCentre ? nearest : qrCentre;
-        if (leadBaseline == kLeadBaseline && tip <= qrCentre + qrSize / 2 - 20) {
-            drawTurnArrow(canvas, from, kLeadBaseline - 8, tip, qrTop - 12, kBrand);
-        }
+// A tracker that is not running: whose console this is, what is wrong and
+// what to do, beside the gamepad.
+void drawDown(Canvas& canvas, const Assets& assets, const ScreenState& state, const std::string& nick) {
+    int right = kRight;
+    if (assets.emblem.rgba != nullptr) {
+        drawImage(canvas, assets.emblem, kRight - assets.emblem.width, kBodyTop);
+        right = kRight - assets.emblem.width - kS5;
     }
-    // A lead that took a second line moves the history down by as much.
-    drawHistory(canvas, assets, state, qrTop + 17 + leadBaseline - kLeadBaseline, columnWidth);
-    drawCloseHint(canvas, assets, state, kQrBottom + 34, columnWidth);
-    drawOverlayHint(canvas, assets, state, kQrBottom + 72);
-    drawFooterRule(canvas);
-    drawHints(canvas, assets, {{kButtonMinus, say(state, T_HELP)}, {kButtonA, say(state, T_DONE)}});
+    const int width = right - kLeft;
+    float top = drawTitle(canvas, assets, nick.empty() ? say(state, T_LINKED_TITLE) : nick, width) + kS1;
+    top = drawStatus(canvas, assets, say(state, T_TRACKER_DOWN), top, kDanger, width) + kS2;
+    drawLines(canvas, assets, joined(state, say(state, T_STARTS), say(state, T_NOT_COUNTED)), kLeft, top,
+              width < kLeadWidth ? width : kLeadWidth, kBody, kMuted);
+    drawFooter(canvas, assets, {{kButtonMinus, say(state, T_HELP)}, {kButtonA, say(state, T_DONE), true}});
+}
+
+// The linked console: the owner's nickname as the title, the tracker's state
+// under it, what this console has recorded, and the owner's page as a QR code
+// on the right with its address under it. Until the tracker's first report
+// names the owner, or while they have no nickname, the title says the console
+// is linked and there is no code. While the play history uploads, its
+// progress stands in place of the numbers.
+void drawLinked(Canvas& canvas, const Assets& assets, const ScreenState& state) {
+    const std::string nick = profileNick(state.profileUrl);
+    if (!state.moduleRunning) {
+        drawDown(canvas, assets, state, nick);
+        return;
+    }
+    const std::string name = say(state, T_YOUR_PROFILE);
+    const size_t scheme = state.profileUrl.find("://");
+    const std::string address = scheme == std::string::npos ? state.profileUrl : state.profileUrl.substr(scheme + 3);
+    int side = 0;
+    if (!nick.empty()) {
+        side = kSideQr;
+        const int nameWidth = textWidth(assets.fonts, name, kBody.size);
+        const int addressWidth = textWidth(assets.fonts, address, kCaption.size);
+        if (nameWidth > side) side = nameWidth;
+        if (addressWidth > side) side = addressWidth;
+        if (side > 400) side = 400;
+    }
+    const int width = side > 0 ? kRight - side - kS5 - kLeft : kRight - kLeft;
+    float top = drawTitle(canvas, assets, nick.empty() ? say(state, T_LINKED_TITLE) : nick, width);
+    // Under a nickname, what the tracker is doing; without one the title
+    // already says the console is linked, and the lead says what comes next.
+    if (!nick.empty()) {
+        top = drawStatus(canvas, assets, say(state, T_RUNS_BACKGROUND), top + kS1, kBrand, width);
+    } else {
+        top = drawLines(canvas, assets, say(state, T_RUNS_YOUR_PROFILE), kLeft, top + kS2,
+                        width < kLeadWidth ? width : kLeadWidth, kBody, kMuted);
+    }
+    if (state.historyBehind) {
+        top = drawHistory(canvas, assets, state, top + kS3, width);
+    } else if (state.justPaired && !state.historyKnown) {
+        top = drawLines(canvas, assets, say(state, T_HISTORY_SOON), kLeft, top + kS3, width, kCaption, kMuted);
+    } else if (state.statsKnown) {
+        top = drawStats(canvas, assets, state, top + kS3, width);
+    }
+    if (!nick.empty()) {
+        // The code's block, caption included, on the text's middle.
+        const float nameHeight = kBody.size * 1.4f;
+        const float block = kSideQr + kS1 + nameHeight + kCaption.lineHeight;
+        const float centre = kRight - side / 2.0f;
+        const float qrTop = kBodyTop + (top - kBodyTop - block) / 2;
+        drawQrCode(canvas, state.profileUrl, (int)lroundf(centre - kSideQr / 2.0f), (int)lroundf(qrTop), kSideQr);
+        const Type nameType{kBody.size, nameHeight, false};
+        drawLineCentred(canvas, assets, name, centre, qrTop + kSideQr + kS1, nameType, kBrand, side);
+        drawLineCentred(canvas, assets, address, centre, qrTop + kSideQr + kS1 + nameHeight, kCaption, kMuted, side);
+    }
+
+    std::vector<Action> actions = {{kButtonMinus, say(state, T_HELP)}};
+    if (state.updateWaiting && !state.updateVersion.empty()) actions.push_back({kButtonX, say(state, T_UPDATE_NOW)});
+    actions.push_back({kButtonA, say(state, T_DONE), true});
+    drawFooter(canvas, assets, actions);
 }
 
 // Where to write, as QR codes a phone opens: the site's support contacts
 // (src/public/brand.js in the server repository) and this repository, in
-// three equal columns across the screen. Opened from a linked console it is
-// also where that console is linked again or the module removed: what is
-// seldom needed stays off the screen a person sees every time.
+// three equal columns under the lead. Opened from a linked console it is also
+// where that console is linked again or the tracker removed: what is seldom
+// needed stays off the screen a person sees every time.
 void drawHelp(Canvas& canvas, const Assets& assets, const ScreenState& state) {
-    drawTitle(canvas, assets, say(state, T_HELP));
-    drawLead(canvas, assets,
-             say(state, T_HELP_LEAD),
-             kRight - kLeft);
+    float top = drawTitle(canvas, assets, say(state, T_HELP)) + kS2;
+    // The lead takes the whole width: on two lines it would push the codes
+    // onto the footer's rule.
+    top = drawLines(canvas, assets, say(state, T_HELP_LEAD), kLeft, top, kRight - kLeft, kBody, kMuted) + kS4;
     struct Contact {
         const char* url;
         const Image* icon;
@@ -419,56 +494,60 @@ void drawHelp(Canvas& canvas, const Assets& assets, const ScreenState& state) {
          say(state, T_OPEN_SOURCE)},
     };
     const int count = sizeof(contacts) / sizeof(contacts[0]);
-    const int column = (kRight - kLeft) / count;
-    for (int i = 0; i < count; i++) {
-        drawLabelledQr(canvas, assets, contacts[i].url, kLeft + column * i + column / 2, kQrBottom - 200, 200,
-                       contacts[i].icon, contacts[i].name, kText, contacts[i].detail, column - 32);
+    // Everything in a column starts at its left edge.
+    const int column = (kRight - kLeft - kS5 * (count - 1)) / count;
+    float x = kLeft;
+    for (const Contact& contact : contacts) {
+        drawQrCode(canvas, contact.url, (int)lroundf(x), (int)lroundf(top), kSmallQr);
+        const float nameTop = top + kSmallQr + kS1;
+        float pen = x;
+        if (contact.icon->rgba != nullptr) {
+            drawImage(canvas, *contact.icon, (int)lroundf(pen),
+                      (int)lroundf(nameTop + (kBody.lineHeight - contact.icon->height) / 2));
+            pen += contact.icon->width + kS1;
+        }
+        drawLine(canvas, assets, contact.name, pen, nameTop, kBody, kText);
+        drawLine(canvas, assets, contact.detail, x, nameTop + kBody.lineHeight, kCaption, kMuted, column);
+        x += column + kS5;
     }
-    drawFooterRule(canvas);
     if (helpManages(state)) {
-        drawHints(canvas, assets,
-                  {{kButtonY, say(state, T_LINK_AGAIN)},
-                   {kButtonX, say(state, T_REMOVE_MODULE)},
-                   {kButtonB, say(state, T_BACK)}});
+        drawFooter(canvas, assets,
+                   {{kButtonY, say(state, T_LINK_AGAIN)},
+                    {kButtonX, say(state, T_REMOVE_MODULE)},
+                    {kButtonB, say(state, T_BACK), true}});
         return;
     }
-    drawHints(canvas, assets, {{kButtonB, say(state, T_BACK)}});
+    drawFooter(canvas, assets, {{kButtonB, say(state, T_BACK), true}});
 }
 
-// The changes on the update offer run across the page, from under its title
-// to above the buttons, scrolled when they do not fit.
-constexpr int kNotesX = kLeft;
-constexpr int kNotesTop = 296;
-constexpr int kNotesBottom = 600;
+// The changes on the update offer, by a bar down their left edge, from under
+// the versions to the bottom of the body, scrolled when they do not fit.
+constexpr int kNotesBar = 4;
+constexpr int kNotesX = kLeft + kNotesBar + kS3;
+constexpr int kNotesWidth = 960;
+constexpr int kNotesTop = 302;  // the title, 8, the versions, 32
+constexpr int kNotesBottom = kBodyBottom;
 
-// Lays the changes out onto `canvas` from `baseline` down, and returns the
-// baseline of the last line; on a canvas of no size it only measures. One
-// release goes without its version, which the line under the title shows;
-// several each have theirs above their changes.
-int layOutNotes(Canvas& canvas, const Assets& assets, const ScreenState& state, int baseline) {
-    const int width = kRight - kNotesX;
+// Lays the changes out onto `canvas` from `top` down, and returns where they
+// end; on a canvas of no size it only measures. One release goes without its
+// version, which the line under the title shows; several each have theirs
+// above their changes.
+float layOutNotes(Canvas& canvas, const Assets& assets, const ScreenState& state, float top) {
     const bool headed = state.updateNotes.size() > 1;
-    int last = baseline;
+    float y = top;
     for (size_t r = 0; r < state.updateNotes.size(); r++) {
         const ReleaseNotes& release = state.updateNotes[r];
+        if (r > 0) y += kS4 - kS2;
         if (headed) {
-            if (r > 0) baseline += 20;
-            last = baseline;
-            drawText(canvas, assets.fonts, release.version, kNotesX, baseline, 24, kBrand);
-            baseline += 46;
+            drawLine(canvas, assets, release.version, kNotesX, y, kBody, kBrand);
+            y += kBody.lineHeight + kS1;
         }
-        for (size_t i = 0; i < release.items.size(); i++) {
-            if (i > 0) blendRect(canvas, kNotesX, baseline - 46, width, 1, kText, 30);
-            last = drawParagraph(canvas, assets.fonts, release.items[i], kNotesX, baseline, width, 24, 34, kText);
-            baseline = last + 72;
+        for (const std::string& item : release.items) {
+            y = drawLines(canvas, assets, item, kNotesX, y, kNotesWidth, kBody, kText) + kS2;
         }
     }
-    return last;
+    return y > top ? y - kS2 : top;
 }
-
-// The baseline the changes start at, from the top of their window: clear of
-// the fade at its top edge.
-constexpr int kNotesFirstBaseline = 40;
 
 // Shades the changes into the background across `height` rows from the
 // window's edge at `edge`: solid there, gone `height` rows in. `step` is +1
@@ -480,39 +559,42 @@ void drawFade(Canvas& canvas, int edge, int height, int step) {
     }
 }
 
-// A newer version, what it changes and the choice. The title and the step
-// from this version to the new one open it, as other screens open; the
-// changes run across the page below, between hairlines.
+// A newer version, what it changes and the choice.
 void drawUpdateOffer(Canvas& canvas, const Assets& assets, const ScreenState& state) {
-    drawTitle(canvas, assets, say(state, T_UPDATE_AVAILABLE));
-    int x = kLeft;
-    x += drawText(canvas, assets.fonts, state.version + "  →  ", x, kLeadBaseline, 30, kMuted);
-    drawText(canvas, assets.fonts, state.updateVersion, x, kLeadBaseline, 30, kBrand);
+    const float top = drawTitle(canvas, assets, say(state, T_UPDATE_AVAILABLE)) + kS1;
+    float x = kLeft;
+    x += drawLine(canvas, assets, state.version + " → ", x, top, kBody, kMuted);
+    drawLine(canvas, assets, state.updateVersion, x, top, kBody, kBrand);
 
     // The changes in a window of their own, which cuts off what is past it.
     const int height = kNotesBottom - kNotesTop;
     Canvas window{canvas.pixels + kNotesTop * canvas.stride, canvas.width, height, canvas.stride};
     const int limit = updateScrollLimit(assets, state);
     const int scroll = state.updateScroll < 0 ? 0 : state.updateScroll > limit ? limit : state.updateScroll;
-    layOutNotes(window, assets, state, kNotesFirstBaseline - scroll);
+    const float end = layOutNotes(window, assets, state, (float)-scroll);
+    if (!state.updateNotes.empty()) {
+        const int bar = limit > 0 ? height : (int)lroundf(end + scroll);
+        fillRect(canvas, kLeft, kNotesTop, kNotesBar, bar, kRaised);
+    }
     if (limit > 0) {
-        if (scroll > 0) drawFade(canvas, kNotesTop, 48, 1);
-        if (scroll < limit) drawFade(canvas, kNotesBottom - 1, 48, -1);
+        if (scroll > 0) drawFade(canvas, kNotesTop, kS5, 1);
+        if (scroll < limit) drawFade(canvas, kNotesBottom - 1, kS5, -1);
         // A scroll bar in the margin, as long beside the window as the window
         // is beside all the changes.
         const int content = height + limit;
-        const int thumb = height * height / content < 48 ? 48 : height * height / content;
-        const int x = kRight + 32;
-        fillRoundRect(canvas, x, kNotesTop, 4, height, 2, rgb(0x2b2e31));
-        fillRoundRect(canvas, x, kNotesTop + (height - thumb) * scroll / limit, 4, thumb, 2, kMuted);
+        const int thumb = height * height / content < kS5 ? kS5 : height * height / content;
+        const int barX = kRight + kS4;
+        fillRoundRect(canvas, barX, kNotesTop, 4, height, 2, kRaised);
+        fillRoundRect(canvas, barX, kNotesTop + (height - thumb) * scroll / limit, 4, thumb, 2, kMuted);
     }
-    drawFooterRule(canvas);
-    drawHints(canvas, assets, {{kButtonB, say(state, T_UPDATE_LATER)}, {kButtonA, say(state, T_UPDATE_NOW)}});
+    drawFooter(canvas, assets, {{kButtonB, say(state, T_UPDATE_LATER)}, {kButtonA, say(state, T_UPDATE_NOW), true}});
 }
 
-void drawMessage(Canvas& canvas, const Assets& assets, const std::string& title, const std::string& lead) {
-    drawTitle(canvas, assets, title);
-    if (!lead.empty()) drawLead(canvas, assets, lead, kRight - kLeft);
+// A title and, under it, what it means; returns where the lead ends.
+float drawMessage(Canvas& canvas, const Assets& assets, const std::string& title, const std::string& lead) {
+    const float top = drawTitle(canvas, assets, title);
+    if (lead.empty()) return top;
+    return drawLines(canvas, assets, lead, kLeft, top + kS2, kLeadWidth, kBody, kMuted);
 }
 
 void drawFailed(Canvas& canvas, const Assets& assets, const ScreenState& state) {
@@ -531,73 +613,58 @@ void drawFailed(Canvas& canvas, const Assets& assets, const ScreenState& state) 
             lead = say(state, T_OFFLINE_LEAD);
             break;
     }
-    drawMessage(canvas, assets, title, lead);
+    const float top = drawMessage(canvas, assets, title, lead);
     if (!state.failureDetail.empty()) {
-        drawText(canvas, assets.fonts,
-                 format(say(state, T_SUPPORT_CODE), state.failureDetail), kLeft, 400,
-                 22, kMuted);
+        drawLines(canvas, assets, format(say(state, T_SUPPORT_CODE), state.failureDetail), kLeft, top + kS4,
+                  kRight - kLeft, kCaption, kMuted);
     }
-    drawFooterRule(canvas);
-    drawHints(canvas, assets,
-              {{kButtonMinus, say(state, T_HELP)},
-               {kButtonA, say(state, T_TRY_AGAIN)},
-               {kButtonPlus, say(state, T_EXIT)}});
+    drawFooter(canvas, assets,
+               {{kButtonMinus, say(state, T_HELP)},
+                {kButtonPlus, say(state, T_EXIT)},
+                {kButtonA, say(state, T_TRY_AGAIN), true}});
 }
 
-// Which page of the onboarding this is, as dots by the buttons.
-void drawPageDots(Canvas& canvas, const ScreenState& state) {
-    for (int page = 0; page < kWelcomePages; page++) {
-        fillCircle(canvas, kLeft + 6 + page * 22, kFooterBaseline - 8, 5, page == state.welcomePage ? kBrand : kMuted);
-    }
-}
-
-// What someone who found this file without knowing the site sees first, in
-// the landing page's own words (about.html): what gowithme.club is, then the
-// three steps from here.
+// What someone sees who found this file without knowing the site: what they
+// have opened and what it does, then three steps from here.
 void drawWelcome(Canvas& canvas, const Assets& assets, const ScreenState& state) {
+    const int width = kRight - kLeft;
     if (state.welcomePage == 0) {
-        drawText(canvas, assets.fonts, say(state, T_WELCOME_HISTORY), kLeft, 246,
-                 60, kText);
-        drawText(canvas, assets.fonts, say(state, T_WELCOME_PROFILE), kLeft, 318, 60, kBrand);
-        drawText(canvas, assets.fonts,
-                 say(state, T_WELCOME_LEAD),
-                 kLeft, 386, 28, kMuted);
-        drawText(canvas, assets.fonts,
-                 say(state, T_WELCOME_PLATFORMS),
-                 kLeft, 470, 24, kText);
-        drawFooterRule(canvas);
+        float top = drawTitle(canvas, assets, say(state, T_WELCOME_TITLE)) + kS2;
+        top = drawLines(canvas, assets, say(state, T_WELCOME_LEAD), kLeft, top, kWelcomeLeadWidth, kBody, kMuted) + kS4;
+        for (Text point : {T_POINT_BACKGROUND, T_POINT_LINK, T_POINT_FREE}) {
+            fillCircle(canvas, kLeft + 5, (int)lroundf(top + kBody.lineHeight / 2), 5, kBrand);
+            top = drawLines(canvas, assets, say(state, point), kLeft + kS3, top, width - kS3, kBody, kText) + kS2;
+        }
         drawPageDots(canvas, state);
-        drawHints(canvas, assets, {{kButtonPlus, say(state, T_EXIT)}, {kButtonA, say(state, T_NEXT)}});
+        drawFooter(canvas, assets, {{kButtonB, say(state, T_EXIT)}, {kButtonA, say(state, T_NEXT), true}});
         return;
     }
-    drawTitle(canvas, assets, say(state, T_STEPS_TITLE));
-    struct Step {
-        std::string title;
-        std::string text;
+    float top = drawTitle(canvas, assets, say(state, T_STEPS_TITLE)) + kS4;
+    const struct {
+        Text title;
+        Text text;
+    } steps[] = {
+        {T_LINK_CONSOLE, T_STEP_LINK_TEXT},
+        {T_STEP_SIGN_IN, T_STEP_SIGN_IN_TEXT},
+        {T_STEP_PLAY, T_STEP_PLAY_TEXT},
     };
-    const Step steps[] = {
-        {say(state, T_LINK_CONSOLE),
-         say(state, T_STEP_LINK_TEXT)},
-        {say(state, T_STEP_SIGN_IN),
-         say(state, T_STEP_SIGN_IN_TEXT)},
-        {say(state, T_STEP_PLAY),
-         say(state, T_STEP_PLAY_TEXT)},
-    };
-    int baseline = 318;
+    // A disc with the step's number beside its name, and what it takes under
+    // the name.
+    const int disc = 32;
+    const int textX = kLeft + disc + kS2;
     int number = 1;
-    for (const Step& step : steps) {
-        fillCircle(canvas, kLeft + 22, baseline - 10, 22, kBrand);
-        const std::string digit = std::to_string(number++);
-        drawText(canvas, assets.fonts, digit, kLeft + 22 - textWidth(assets.fonts, digit, 26) / 2, baseline, 26,
-                 kBackground);
-        drawText(canvas, assets.fonts, step.title, kLeft + 68, baseline - 4, 26, kText);
-        drawText(canvas, assets.fonts, step.text, kLeft + 68, baseline + 34, 22, kMuted);
-        baseline += 96;
+    for (const auto& step : steps) {
+        if (number > 1) top += kS3;
+        const int discTop = (int)lroundf(top) + 2;
+        fillRoundRect(canvas, kLeft, discTop, disc, disc, disc / 2, kBrand);
+        drawCentred(canvas, assets.fonts, std::to_string(number++), kLeft + disc / 2.0f, discTop + disc / 2.0f,
+                    kCaption.size, kBackground, kBoldSpread);
+        drawLine(canvas, assets, say(state, step.title), textX, top, kBodyBold, kText, kRight - textX);
+        top = drawLines(canvas, assets, say(state, step.text), textX, top + kBody.lineHeight, kRight - textX, kCaption,
+                        kMuted);
     }
-    drawFooterRule(canvas);
     drawPageDots(canvas, state);
-    drawHints(canvas, assets,
-              {{kButtonB, say(state, T_BACK)}, {kButtonA, say(state, T_LINK_SWITCH)}});
+    drawFooter(canvas, assets, {{kButtonB, say(state, T_BACK)}, {kButtonA, say(state, T_LINK_SWITCH), true}});
 }
 
 }  // namespace
@@ -614,40 +681,6 @@ Image imageFrom(const std::vector<uint8_t>& data) {
     return image;
 }
 
-std::string overlayComboGlyphs(const std::string& combo) {
-    // The names Tesla and Ultrahand write in key_combo, and the glyphs
-    // Nintendo's extension font draws for them.
-    static const struct {
-        const char* key;
-        const char* glyph;
-    } kKeys[] = {
-        {"A", "\uE0E0"},     {"B", "\uE0E1"},      {"X", "\uE0E2"},     {"Y", "\uE0E3"},
-        {"L", "\uE0E4"},     {"R", "\uE0E5"},      {"ZL", "\uE0E6"},    {"ZR", "\uE0E7"},
-        {"SL", "\uE0E8"},    {"SR", "\uE0E9"},     {"DUP", "\uE0EB"},   {"DDOWN", "\uE0EC"},
-        {"DLEFT", "\uE0ED"}, {"DRIGHT", "\uE0EE"}, {"PLUS", "\uE0EF"},  {"MINUS", "\uE0F0"},
-        {"LS", "\uE104"},    {"RS", "\uE105"},     {"LSTICK", "\uE104"}, {"RSTICK", "\uE105"},
-    };
-    std::string out;
-    size_t start = 0;
-    while (start <= combo.size()) {
-        size_t end = combo.find('+', start);
-        if (end == std::string::npos) end = combo.size();
-        std::string key = combo.substr(start, end - start);
-        while (!key.empty() && (key.back() == ' ' || key.back() == '\r')) key.pop_back();
-        while (!key.empty() && key.front() == ' ') key.erase(0, 1);
-        for (char& c : key) c = (char)toupper((unsigned char)c);
-        const char* glyph = nullptr;
-        for (const auto& known : kKeys) {
-            if (key == known.key) glyph = known.glyph;
-        }
-        if (glyph == nullptr) return "";
-        if (!out.empty()) out += " + ";
-        out += glyph;
-        start = end + 1;
-    }
-    return out;
-}
-
 bool fontsCover(const Fonts& fonts, Lang lang) {
     for (int text = 0; text < T_COUNT; text++) {
         if (!drawsAll(fonts, kTexts[text][lang])) return false;
@@ -655,10 +688,41 @@ bool fontsCover(const Fonts& fonts, Lang lang) {
     return true;
 }
 
+// A screen's body is laid out from the top down; the linked and the pairing
+// screens are then moved to the middle of the space between the header and
+// the footer's rule, so a short one does not hang under the header. Done on
+// the pixels: the rows from the first to the last that carry anything but
+// background.
+static void centreBody(Canvas& canvas) {
+    const int top = 112, bottom = kFooterTop - kS1;
+    const uint32_t background = kBackground & 0xFFFFFF;
+    int first = -1, last = -1;
+    if (canvas.pixels == nullptr || bottom > canvas.height) return;
+    for (int y = top; y < bottom; y++) {
+        const uint32_t* row = canvas.pixels + (size_t)y * canvas.stride;
+        for (int x = 0; x < canvas.width; x++) {
+            if ((row[x] & 0xFFFFFF) != background) {
+                if (first < 0) first = y;
+                last = y;
+                break;
+            }
+        }
+    }
+    if (first < 0) return;
+    const int height = last - first + 1, to = top + (bottom - top - height) / 2;
+    if (to == first) return;
+    memmove(canvas.pixels + (size_t)to * canvas.stride, canvas.pixels + (size_t)first * canvas.stride,
+            (size_t)height * canvas.stride * sizeof(uint32_t));
+    for (int y = top; y < bottom; y++) {
+        if (y >= to && y < to + height) continue;
+        uint32_t* row = canvas.pixels + (size_t)y * canvas.stride;
+        for (int x = 0; x < canvas.width; x++) row[x] = kBackground;
+    }
+}
+
 int updateScrollLimit(const Assets& assets, const ScreenState& state) {
     Canvas none{nullptr, 0, 0, 0};
-    // The last line's letters reach about 10 px below its baseline.
-    const int bottom = layOutNotes(none, assets, state, kNotesFirstBaseline) + 10;
+    const int bottom = (int)ceilf(layOutNotes(none, assets, state, 0));
     const int limit = bottom - (kNotesBottom - kNotesTop);
     return limit > 0 ? limit : 0;
 }
@@ -671,8 +735,8 @@ void drawScreen(Canvas& canvas, const Assets& assets, const ScreenState& state) 
             // Only the header while GitHub is asked: most of the time
             // nothing newer is out, and the screen moves on in a moment.
             if (!state.updateVersion.empty()) {
-                drawMessage(canvas, assets, format(say(state, T_UPDATING), state.updateVersion), "");
-                drawBar(canvas, kLeadBaseline - 8, kRight - kLeft, state.updateFraction);
+                const float top = drawTitle(canvas, assets, format(say(state, T_UPDATING), state.updateVersion));
+                drawBar(canvas, (int)lroundf(top + kS4), kRight - kLeft, state.updateFraction);
             }
             break;
         case Screen::UpdateOffer:
@@ -682,29 +746,26 @@ void drawScreen(Canvas& canvas, const Assets& assets, const ScreenState& state) 
             drawWelcome(canvas, assets, state);
             break;
         case Screen::Installing:
-            drawMessage(canvas, assets, say(state, T_INSTALLING), "");
+            drawTitle(canvas, assets, say(state, T_INSTALLING));
             break;
         case Screen::Connecting:
-            drawMessage(canvas, assets, say(state, T_GETTING_CODE), "");
+            drawTitle(canvas, assets, say(state, T_GETTING_CODE));
             break;
         case Screen::Pairing:
             drawPairing(canvas, assets, state);
+            centreBody(canvas);
             break;
         case Screen::Linked:
             drawLinked(canvas, assets, state);
+            centreBody(canvas);
             break;
         case Screen::ConfirmRemove:
-            drawMessage(canvas, assets, say(state, T_REMOVE_TITLE),
-                        say(state, T_REMOVE_LEAD));
-            drawFooterRule(canvas);
-            drawHints(canvas, assets,
-                      {{kButtonB, say(state, T_CANCEL)}, {kButtonA, say(state, T_REMOVE)}});
+            drawMessage(canvas, assets, say(state, T_REMOVE_TITLE), say(state, T_REMOVE_LEAD));
+            drawFooter(canvas, assets, {{kButtonB, say(state, T_CANCEL)}, {kButtonA, say(state, T_REMOVE), true}});
             break;
         case Screen::Removed:
-            drawMessage(canvas, assets, say(state, T_REMOVED_TITLE),
-                        say(state, T_REMOVED_LEAD));
-            drawFooterRule(canvas);
-            drawHints(canvas, assets, {{kButtonPlus, say(state, T_EXIT)}});
+            drawMessage(canvas, assets, say(state, T_REMOVED_TITLE), say(state, T_REMOVED_LEAD));
+            drawFooter(canvas, assets, {{kButtonA, say(state, T_EXIT), true}});
             break;
         case Screen::Failed:
             drawFailed(canvas, assets, state);

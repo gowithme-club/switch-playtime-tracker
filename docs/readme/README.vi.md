@@ -80,7 +80,7 @@ thiết lập mọi thứ và liên kết máy bằng mã QR.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Trình cài đặt trên máy: “Link this console”, mã gồm sáu chữ số và mã QR" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="Trình cài đặt sau khi liên kết: “Console linked”, lịch sử chơi đã được tải và mã QR của hồ sơ" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="Trình cài đặt sau khi liên kết: mã QR của hồ sơ" width="49%">
 </p>
 
 Không cần viết tệp cấu hình. Để cập nhật, hãy mở trình cài đặt; nếu có bản phát
@@ -125,7 +125,7 @@ Title ID và tên game, thời điểm bắt đầu và kết thúc phiên chơi
 và biệt danh của hồ sơ trên máy.
 
 **Gỡ bỏ thế nào?**
-Mở trình cài đặt, nhấn − để vào Help, rồi X **Remove the sysmodule**.
+Mở trình cài đặt, nhấn − để vào Help, rồi X **Remove the tracker**.
 
 **Tôi dùng Switch chưa mod.**
 Switch chưa mod có thể kết nối trên gowithme.club bằng mã bạn bè (Friend Code),

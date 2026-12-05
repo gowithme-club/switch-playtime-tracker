@@ -70,7 +70,7 @@
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="ตัวติดตั้งบนคอนโซล: “Link this console”, รหัส 6 หลัก และ QR โค้ด" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="ตัวติดตั้งหลังเชื่อมโยงแล้ว: “Console linked”, ประวัติการเล่นที่โหลดแล้ว และ QR โค้ดของโปรไฟล์" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="ตัวติดตั้งหลังเชื่อมโยงแล้ว: QR โค้ดของโปรไฟล์" width="49%">
 </p>
 
 ไม่ต้องเขียนไฟล์ตั้งค่า หากต้องการอัปเดต ให้เปิดตัวติดตั้ง เมื่อมีเวอร์ชันใหม่กว่า ตัวติดตั้งจะดาวน์โหลดจาก GitHub เองและแทนที่โมดูลเดิมได้ทันที โมดูลจะเก็บ log ไว้ที่ `config/gowithme.club/log.txt` บนการ์ด SD
@@ -105,7 +105,7 @@ NX Activity Log แสดงบันทึกการเล่นของค�
 title ID และชื่อของเกม, เวลาเริ่มและจบของเซสชัน, เวลาเล่น และชื่อเล่นของโปรไฟล์บนคอนโซล
 
 **จะลบออกได้อย่างไร?**
-เปิดตัวติดตั้ง กด − เพื่อเปิด Help แล้วกด X **Remove the sysmodule**
+เปิดตัวติดตั้ง กด − เพื่อเปิด Help แล้วกด X **Remove the tracker**
 
 **Switch ของฉันไม่ได้ลง CFW**
 Switch ที่ไม่ได้ลง CFWเชื่อมโยงกับ gowithme.club ได้ด้วยรหัสเพื่อน (Friend Code) โดยไม่ต้องใช้ homebrew
