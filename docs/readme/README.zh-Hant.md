@@ -56,6 +56,7 @@
 - 個人檔案上會即時顯示「正在遊玩」狀態；畫面上也會跳出通知，顯示你玩了多久。
 - 離線期間的遊玩紀錄，會在主機連上網路後從日誌補上。
 - 隨系統啟動，在背景執行。
+- 安裝程式和通知支援13種語言，跟隨主機的語言設定。
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="同一份個人檔案的Switch統計資料：時數和遊戲數、活動日曆、個人紀錄，以及每月時數" width="100%">
@@ -68,8 +69,8 @@
 3. 用手機掃描QR碼，或在[gowithme.club/switch](https://gowithme.club/switch)輸入驗證碼。使用Google、Telegram或Discord登入；首次登入時會自動建立新帳號。
 
 <p align="center">
-  <img src="../../.github/assets/installer-pairing.png" alt="主機上的安裝程式：「Link this console」、6位數驗證碼和QR碼" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="連結後的安裝程式：「Console linked」、已載入的遊玩紀錄和個人檔案的QR碼" width="49%">
+  <img src="../../.github/assets/installer-pairing.png" alt="主機上的安裝程式：「連動這台主機」、6位數驗證碼和QR碼" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="連結後的安裝程式：「主機已連動」、已載入的遊玩紀錄和個人檔案的QR碼" width="49%">
 </p>
 
 不用編寫設定檔。若要更新，開啟較新的安裝程式即可，它會直接替換模組。模組的日誌會寫入SD卡的`config/gowithme.club/log.txt`。
@@ -104,7 +105,7 @@ NX Activity Log在主機上顯示主機的遊玩日誌。這個追蹤器讀取�
 遊戲的Title ID和名稱、每次遊玩的開始與結束時間、遊玩時間，以及主機使用者的暱稱。
 
 **如何移除？**
-開啟安裝程式，選擇**Remove the sysmodule**。
+開啟安裝程式，按−進入說明，再按X選擇**移除sysmodule**。
 
 **我的Switch沒有改機。**
 未改機的Switch可以在gowithme.club上透過好友編號連結，不需要任何自製軟體。

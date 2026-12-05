@@ -61,6 +61,7 @@ csatolja a konzolt.
 - Élő „most játszik” állapot a profilodon; egy felugró értesítés mutatja, mennyit játszottál.
 - Az internet nélkül játszott napok utólag bekerülnek a naplóból, amint a konzol újra online.
 - A rendszerrel együtt indul, és a háttérben fut.
+- Telepítő és értesítések 13 nyelven, a konzol nyelvét követve.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Ugyanennek a profilnak a Switch-statisztikái: órák és játékok, aktivitási naptár, rekordok és havi órák" width="100%">
@@ -128,7 +129,7 @@ A játék title ID-ját és nevét, a játékmenetek kezdetét és végét, a j�
 a konzolprofil becenevét.
 
 **Hogyan távolíthatom el?**
-Nyisd meg a telepítőt, és válaszd a **Remove the sysmodule** lehetőséget.
+Nyisd meg a telepítőt, nyomd meg a − gombot a Help megnyitásához, majd az X gombot a **Remove the sysmodule** lehetőséghez.
 
 **Nem moddolt Switch konzolom van.**
 Nem moddolt Switch konzolt homebrew nélkül, barátkóddal (Friend Code) lehet

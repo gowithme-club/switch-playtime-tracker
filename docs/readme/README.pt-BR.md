@@ -60,6 +60,7 @@ Um único app instalador configura tudo e vincula o console por um código QR.
 - Status “jogando agora” em tempo real no seu perfil; uma notificação mostra quanto tempo você jogou.
 - Os dias jogados offline são preenchidos a partir do registro quando o console volta a ficar online.
 - Inicia junto com o sistema e roda em segundo plano.
+- Instalador e notificações em 13 idiomas, no idioma do console.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="As estatísticas do mesmo perfil no Switch: horas e jogos, um calendário de atividade, recordes e horas por mês" width="100%">
@@ -79,8 +80,8 @@ Um único app instalador configura tudo e vincula o console por um código QR.
    Telegram ou Discord; a conta é criada no primeiro acesso.
 
 <p align="center">
-  <img src="../../.github/assets/installer-pairing.png" alt="O instalador no console: “Link this console”, um código de seis dígitos e um código QR" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="O instalador depois da vinculação: “Console linked”, o histórico de jogo carregado e um código QR do perfil" width="49%">
+  <img src="../../.github/assets/installer-pairing.png" alt="O instalador no console: “Vincule este console”, um código de seis dígitos e um código QR" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="O instalador depois da vinculação: “Console vinculado”, o histórico de jogo carregado e um código QR do perfil" width="49%">
 </p>
 
 Sem arquivo de configuração para escrever. Para atualizar, abra um instalador
@@ -126,7 +127,7 @@ O title ID e o nome do jogo, os horários de início e fim das sessões, o tempo
 jogo e o apelido do perfil do console.
 
 **Como removo?**
-Abra o instalador e escolha **Remove the sysmodule**.
+Abra o instalador, pressione − (Ajuda) e depois X **Remover o sysmodule**.
 
 **Tenho um Switch sem modificações.**
 Um Switch sem modificações se conecta ao gowithme.club pelo código de amigo, sem

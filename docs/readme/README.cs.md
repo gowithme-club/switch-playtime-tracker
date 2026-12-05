@@ -60,6 +60,7 @@ a propojí konzoli přes QR kód.
 - Živý stav „právě hraje“ v tvém profilu; vyskakovací oznámení ukáže odehraný čas.
 - Dny odehrané offline se doplní z deníku, jakmile je konzole online.
 - Spouští se se systémem a běží na pozadí.
+- Instalátor a oznámení ve 13 jazycích, podle jazyka konzole.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Statistiky stejného profilu pro Switch: hodiny a hry, kalendář aktivity, rekordy a hodiny po měsících" width="100%">
@@ -122,7 +123,7 @@ Title ID a název hry, začátek a konec relací, herní čas a přezdívku prof
 na konzoli.
 
 **Jak ho odstranit?**
-Otevři instalátor a zvol **Remove the sysmodule**.
+Otevři instalátor, tlačítkem − přejdi do Help a pak zvol X **Remove the sysmodule**.
 
 **Mám neupravený Switch.**
 Neupravený Switch se na gowithme.club propojí přes kód přítele (Friend Code),

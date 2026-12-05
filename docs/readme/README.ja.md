@@ -56,6 +56,7 @@ CFWのAtmosphereを導入したNintendo Switch向けの、オープンソース�
 - プロフィールに「プレイ中」をリアルタイムで表示し、プレイした時間をポップアップで通知。
 - オフラインでプレイした日の分も、本体がオンラインになるとプレイログから補完。
 - システムとともに起動し、バックグラウンドで動作。
+- インストーラーとお知らせは13言語に対応し、本体の言語設定に合わせて表示。
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="同じプロフィールのSwitchの統計：プレイ時間、ゲーム数、アクティビティカレンダー、自己ベスト、月別のプレイ時間" width="100%">
@@ -68,8 +69,8 @@ CFWのAtmosphereを導入したNintendo Switch向けの、オープンソース�
 3. スマートフォンでQRコードを読み取るか、[gowithme.club/switch](https://gowithme.club/switch)でコードを入力します。Google、Telegram、Discordのいずれかでサインインしてください。初回のサインイン時に新しいアカウントが作成されます。
 
 <p align="center">
-  <img src="../../.github/assets/installer-pairing.png" alt="本体上のインストーラー：「Link this console」、6桁のコード、QRコード" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="リンク後のインストーラー：「Console linked」、読み込まれたプレイ履歴、プロフィールのQRコード" width="49%">
+  <img src="../../.github/assets/installer-pairing.png" alt="本体上のインストーラー：「この本体を連携」、6桁のコード、QRコード" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="リンク後のインストーラー：「本体は連携済みです」、読み込まれたプレイ履歴、プロフィールのQRコード" width="49%">
 </p>
 
 設定ファイルの作成は不要です。アップデートするには、新しいインストーラーを開きます。モジュールがその場で置き換わります。モジュールのログはSDカードの`config/gowithme.club/log.txt`に出力されます。
@@ -104,7 +105,7 @@ NX Activity Logは、本体のプレイログを本体上で表示します。�
 ゲームのタイトルIDと名前、プレイの開始・終了時刻、プレイ時間、本体のユーザーのニックネームです。
 
 **アンインストールするには？**
-インストーラーを開き、**Remove the sysmodule**を選びます。
+インストーラーを開き、−でヘルプを開いてから、Xで**sysmoduleを削除**を選びます。
 
 **CFWを導入していないSwitchを使っています。**
 CFWを導入していないSwitchも、homebrewなしでフレンドコードを使ってgowithme.clubにリンクできます。

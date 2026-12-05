@@ -60,6 +60,7 @@ tarvita. Yksi asennussovellus asentaa kaiken ja yhdistää konsolin QR-koodilla.
 - Reaaliaikainen ”pelaa nyt” -tila profiilissasi; ilmoitus kertoo, kuinka kauan pelasit.
 - Ilman verkkoyhteyttä pelatut päivät täydennetään lokista, kun konsoli on taas verkossa.
 - Käynnistyy järjestelmän mukana ja toimii taustalla.
+- Asennusohjelma ja ilmoitukset 13 kielellä konsolin kielen mukaan.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Saman profiilin Switch-tilastot: tunnit ja pelit, aktiivisuuskalenteri, ennätykset ja tunnit kuukausittain" width="100%">
@@ -128,7 +129,7 @@ Pelin title ID:n ja nimen, pelikertojen alkamis- ja päättymisajat, peliajan ja
 konsoliprofiilin nimimerkin.
 
 **Miten poistan sen?**
-Avaa asennusohjelma ja valitse **Remove the sysmodule**.
+Avaa asennusohjelma, avaa Help painamalla − ja paina sitten X **Remove the sysmodule**.
 
 **Minulla on modaamaton Switch.**
 Modaamattoman Switchin voi yhdistää palvelussa gowithme.club kaverikoodilla

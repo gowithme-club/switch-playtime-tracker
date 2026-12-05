@@ -60,6 +60,7 @@ Satu aplikasi installer memasang semuanya dan menautkan konsol lewat kode QR.
 - Status “sedang bermain” secara real-time di profil Anda; notifikasi pop-up menampilkan berapa lama Anda bermain.
 - Hari-hari bermain saat offline dikirim belakangan dari jurnal setelah konsol online.
 - Berjalan otomatis saat sistem dinyalakan dan bekerja di latar belakang.
+- Installer dan notifikasi dalam 13 bahasa, mengikuti bahasa konsol.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Statistik Switch dari profil yang sama: jam dan game, kalender aktivitas, rekor, serta jam per bulan" width="100%">
@@ -128,7 +129,7 @@ Title ID dan nama game, waktu mulai dan selesai sesi, waktu bermain, dan nama
 panggilan profil konsol.
 
 **Bagaimana cara menghapusnya?**
-Buka installer lalu pilih **Remove the sysmodule**.
+Buka installer, tekan − untuk Help, lalu X **Remove the sysmodule**.
 
 **Switch saya tidak dimodifikasi.**
 Switch tanpa modifikasi bisa ditautkan di gowithme.club lewat kode teman

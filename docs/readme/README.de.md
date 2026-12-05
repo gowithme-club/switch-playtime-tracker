@@ -61,6 +61,7 @@ per QR-Code.
 - Live-Status „spielt gerade“ in Ihrem Profil; eine Einblendung zeigt, wie lange Sie gespielt haben.
 - Offline gespielte Tage werden aus dem Protokoll nachgetragen, sobald die Konsole online ist.
 - Startet mit dem System und läuft im Hintergrund.
+- Installer und Mitteilungen in 13 Sprachen, passend zur Sprache der Konsole.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Die Statistik desselben Profils für Switch: Stunden und Spiele, ein Aktivitätskalender, Rekorde und Stunden pro Monat" width="100%">
@@ -81,8 +82,8 @@ per QR-Code.
    Konto erstellt.
 
 <p align="center">
-  <img src="../../.github/assets/installer-pairing.png" alt="Der Installer auf der Konsole: „Link this console“, ein sechsstelliger Code und ein QR-Code" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="Der Installer nach dem Verknüpfen: „Console linked“, der geladene Spielverlauf und ein QR-Code des Profils" width="49%">
+  <img src="../../.github/assets/installer-pairing.png" alt="Der Installer auf der Konsole: „Verknüpfe diese Konsole“, ein sechsstelliger Code und ein QR-Code" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="Der Installer nach dem Verknüpfen: „Konsole verknüpft“, der geladene Spielverlauf und ein QR-Code des Profils" width="49%">
 </p>
 
 Keine Konfigurationsdatei nötig. Zum Aktualisieren öffnen Sie einen neueren
@@ -129,7 +130,7 @@ Die Title-ID und der Name des Spiels, Beginn und Ende der Sitzungen, die
 Spielzeit und der Nickname des Konsolenprofils.
 
 **Wie entferne ich den Tracker?**
-Öffnen Sie den Installer und wählen Sie **Remove the sysmodule**.
+Öffnen Sie den Installer, drücken Sie − für Hilfe und dann X für **Sysmodule entfernen**.
 
 **Ich habe eine Switch ohne Mods.**
 Eine Switch ohne Mods verknüpfen Sie auf gowithme.club per Freundescode, ganz

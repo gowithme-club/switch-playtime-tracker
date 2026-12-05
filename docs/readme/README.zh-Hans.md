@@ -56,6 +56,7 @@
 - 个人资料上实时显示“正在游玩”状态；屏幕上会弹出提示，显示你玩了多长时间。
 - 离线期间的游玩记录，会在主机联网后从日志中补传。
 - 随系统启动，在后台运行。
+- 安装程序和通知支持13种语言，跟随主机的语言设置。
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="同一份个人资料的Switch统计数据：游玩时长和游戏数、活动日历、个人纪录和每月游玩时长" width="100%">
@@ -68,8 +69,8 @@
 3. 用手机扫描二维码，或在[gowithme.club/switch](https://gowithme.club/switch)输入验证码。使用Google、Telegram或Discord登录；首次登录时会自动创建新账号。
 
 <p align="center">
-  <img src="../../.github/assets/installer-pairing.png" alt="主机上的安装程序：“Link this console”、六位验证码和二维码" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="关联后的安装程序：“Console linked”、已载入的游玩历史和个人资料的二维码" width="49%">
+  <img src="../../.github/assets/installer-pairing.png" alt="主机上的安装程序：“连动这台主机”、六位验证码和二维码" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="关联后的安装程序：“主机已连动”、已载入的游玩历史和个人资料的二维码" width="49%">
 </p>
 
 无需编写配置文件。更新时，打开新版安装程序即可，它会直接替换模块。模块的日志保存在SD卡的`config/gowithme.club/log.txt`中。
@@ -104,7 +105,7 @@ NX Activity Log在主机上显示主机的游玩日志。本追踪器读取同�
 游戏的Title ID和名称、每次游玩的开始和结束时间、游戏时长，以及主机用户的昵称。
 
 **如何卸载？**
-打开安装程序，选择**Remove the sysmodule**。
+打开安装程序，按−进入帮助，再按X选择**移除sysmodule**。
 
 **我的Switch没有装自制系统。**
 没有装自制系统的Switch可以在gowithme.club上通过好友编号关联，无需任何自制软件。

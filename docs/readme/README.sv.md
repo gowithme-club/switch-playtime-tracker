@@ -60,6 +60,7 @@ enda installationsapp sätter upp allt och länkar konsolen med en QR-kod.
 - Status ”spelar nu” i realtid på din profil; en avisering visar hur länge du spelade.
 - Dagar som spelats offline fylls i från loggen när konsolen är online.
 - Startar med systemet och körs i bakgrunden.
+- Installationsappen och aviseringar på 13 språk, enligt konsolens språk.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Samma profils statistik för Switch: timmar och spel, en aktivitetskalender, rekord och timmar per månad" width="100%">
@@ -123,7 +124,7 @@ Spelets title ID och namn, start- och sluttider för spelpassen, speltid och
 konsolprofilens smeknamn.
 
 **Hur tar jag bort den?**
-Öppna installationsappen och välj **Remove the sysmodule**.
+Öppna installationsappen, tryck på − för Help och sedan på X för **Remove the sysmodule**.
 
 **Jag har en omoddad Switch.**
 En omoddad Switch länkas på gowithme.club med vänkod (Friend Code), utan

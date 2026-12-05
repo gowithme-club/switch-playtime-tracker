@@ -61,6 +61,7 @@ console par code QR.
 - Statut « en jeu » en direct sur votre profil ; une notification indique combien de temps vous avez joué.
 - Les jours de jeu hors ligne sont récupérés depuis le journal dès que la console est en ligne.
 - Démarre avec le système et tourne en arrière-plan.
+- Installateur et notifications en 13 langues, dans la langue de la console.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Les statistiques Switch du même profil : heures et jeux, calendrier d’activité, records et heures par mois" width="100%">
@@ -79,8 +80,8 @@ console par code QR.
    Google, Telegram ou Discord ; un compte est créé à la première connexion.
 
 <p align="center">
-  <img src="../../.github/assets/installer-pairing.png" alt="L’installateur sur la console : « Link this console », un code à six chiffres et un code QR" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="L’installateur après l’association : « Console linked », l’historique de jeu chargé et un code QR du profil" width="49%">
+  <img src="../../.github/assets/installer-pairing.png" alt="L’installateur sur la console : « Associez cette console », un code à six chiffres et un code QR" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="L’installateur après l’association : « Console associée », l’historique de jeu chargé et un code QR du profil" width="49%">
 </p>
 
 Aucun fichier de configuration à écrire. Pour mettre à jour, ouvrez un
@@ -128,7 +129,7 @@ Le title ID et le nom du jeu, les heures de début et de fin des sessions, le
 temps de jeu et le pseudo du profil de la console.
 
 **Comment le désinstaller ?**
-Ouvrez l’installateur et choisissez **Remove the sysmodule**.
+Ouvrez l’installateur, appuyez sur − pour ouvrir Aide, puis sur X pour **Supprimer le sysmodule**.
 
 **J’ai une Switch non modifiée.**
 Une Switch non modifiée s’associe sur gowithme.club avec son code ami, sans

@@ -60,6 +60,7 @@ de console via een QR-code.
 - Live status “speelt nu” op je profiel; een korte melding laat zien hoe lang je hebt gespeeld.
 - Dagen die je offline hebt gespeeld, worden aangevuld uit het logboek zodra de console online is.
 - Start samen met het systeem en draait op de achtergrond.
+- Het installatieprogramma en meldingen in 13 talen, in de taal van de console.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="De statistieken van hetzelfde profiel voor Switch: uren en games, een activiteitenkalender, records en uren per maand" width="100%">
@@ -79,8 +80,8 @@ de console via een QR-code.
    aangemaakt.
 
 <p align="center">
-  <img src="../../.github/assets/installer-pairing.png" alt="Het installatieprogramma op de console: “Link this console”, een zescijferige code en een QR-code" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="Het installatieprogramma na het koppelen: “Console linked”, de geladen speelgeschiedenis en een QR-code van het profiel" width="49%">
+  <img src="../../.github/assets/installer-pairing.png" alt="Het installatieprogramma op de console: “Koppel deze console”, een zescijferige code en een QR-code" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="Het installatieprogramma na het koppelen: “Console gekoppeld”, de geladen speelgeschiedenis en een QR-code van het profiel" width="49%">
 </p>
 
 Geen configuratiebestand om te schrijven. Om bij te werken, open je een nieuwer
@@ -125,7 +126,7 @@ De title ID en naam van de game, de begin- en eindtijd van sessies, de speeltijd
 en de bijnaam van het consoleprofiel.
 
 **Hoe verwijder ik hem?**
-Open het installatieprogramma en kies **Remove the sysmodule**.
+Open het installatieprogramma, druk op − voor Help en daarna op X **Sysmodule verwijderen**.
 
 **Ik heb een Switch zonder mods.**
 Een Switch zonder mods koppel je op gowithme.club met je vriendcode, zonder

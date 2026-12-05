@@ -60,6 +60,7 @@ console by a QR code.
 - Live “playing now” status on your profile; a toast shows how long you played.
 - Days played offline are backfilled from the journal once the console is online.
 - Starts with the system and runs in the background.
+- The installer and notifications in 13 languages, following the console's.
 
 <p align="center">
   <img src=".github/assets/profile-stats.png" alt="The same profile's statistics for Switch: hours and games, an activity calendar, records and hours by month" width="100%">
@@ -123,7 +124,7 @@ The game's title ID and name, session start and end times, playtime and the
 console profile nickname.
 
 **How do I remove it?**
-Open the installer and choose **Remove the sysmodule**.
+Open the installer, press − for Help, then X **Remove the sysmodule**.
 
 **I have a stock Switch.**
 A stock Switch connects on gowithme.club by Friend Code, with no homebrew.
