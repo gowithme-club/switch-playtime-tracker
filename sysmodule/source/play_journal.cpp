@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "logging.hpp"
+#include "launch_owner.hpp"
 #include "takeover.hpp"
 #include "title_names.hpp"
 #include "utilities.hpp"
@@ -401,7 +402,26 @@ static void finishSession(const IngestConfig& cfg, PendingSession* session, s64 
     // for a profile, so it never opens one, so pdm has no account event to
     // record and no per-user statistics to fall back on either.
     //
-    // The console's standing answer is used instead, when it has one: its only
+    // The loop saw this launch and settled on an owner while the game ran, and
+    // live status went up under that profile. The closed session follows it:
+    // one launch filed under two answers is worse than either.
+    if (!session->hasAccountLogin && session->value.accountHint.empty()) {
+        char seenUid[33] = {};
+        AccountUid uid = {};
+        UserInfo user = {};
+        if (findLaunchOwner(session->value.titleId, session->launchTimestamp, session->lastBoundaryTimestamp,
+                            seenUid) &&
+            getConfiguredDefaultUser(seenUid, &uid) && getUserInfo(&uid, &user)) {
+            session->value.accountHint = resolveServerAccount(cfg, &user);
+
+            if (firstReportForTitle(session->value.titleId)) {
+                writeToLog("[Journal] %016llX names no account — filing its sessions under %s, as live status did.",
+                           (unsigned long long)session->value.titleId, session->value.accountHint.c_str());
+            }
+        }
+    }
+
+    // Otherwise the console's standing answer is used, when it has one: its only
     // profile, or the profile the owner named in defaultUid. That is not
     // guessing at whoever is at hand — it is a fact about the console in the
     // first case and the owner's own instruction in the second.
@@ -426,8 +446,9 @@ static void finishSession(const IngestConfig& cfg, PendingSession* session, s64 
     // server answers "session has no account", the watermark does not move, and
     // the next round offers the same session again.
     //
-    // Dropping it is the documented trade in this module — a session filed under
-    // whoever happens to be at hand is worse than a session that never arrives —
+    // Dropping it is the documented trade in this module — the loop never saw
+    // this launch, and a session filed under whoever happens to be at hand now,
+    // long after it, is worse than a session that never arrives —
     // but a silent drop would be a hole in the record nobody could see, so each
     // one says which title and when.
     if (!session->hasAccountLogin && session->value.accountHint.empty()) {

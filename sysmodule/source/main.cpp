@@ -29,6 +29,7 @@
 #include "notify.hpp"
 #include "play_journal.hpp"
 #include "journal_dump.hpp"
+#include "launch_owner.hpp"
 #include "probe.hpp"
 #include "shared_files.hpp"
 #include "toasts.hpp"
@@ -387,6 +388,7 @@ int main(int argc, char* argv[]) {
     AppInfo lastInfo = {};
     u64 accumulatedAwake = 0;  // awake seconds already banked for the current game
     u64 chunkStartRaw = 0;     // raw clock when the current awake chunk started
+    u64 launchSeenRaw = 0;     // raw clock when the running game was first found
     u64 lastHeartbeatRaw = 0;
     u64 backfillPausedUntilRaw = 0;  // set when a backfill round changes nothing
     std::string watermark;
@@ -469,6 +471,7 @@ int main(int argc, char* argv[]) {
                 lastInfo = info;
                 accumulatedAwake = 0;
                 chunkStartRaw = getRawNowSec();
+                launchSeenRaw = chunkStartRaw;
 
                 // Whoever the console has open right now is the *previous*
                 // player: the new game has not opened its user yet. Keep it as
@@ -529,6 +532,7 @@ int main(int argc, char* argv[]) {
 
                 if (how != NULL || graceOver) {
                     char selectedUid[33] = {};
+                    const bool namedByJournal = how != NULL && strcmp(how, "play journal") == 0;
 
                     if (how == NULL) {
                         // Out of grace with nothing better: whoever was open
@@ -555,6 +559,11 @@ int main(int argc, char* argv[]) {
                     if (getUserInfo(&uid, &user)) {
                         sessionUser = resolveServerAccount(cfg, &user);
                         memcpy(selectedUid, user.uid_string, sizeof(selectedUid));
+
+                        // The journal has no account for this launch, and it is
+                        // read after the game has closed: it files the session
+                        // under the profile settled on here.
+                        if (!namedByJournal) rememberLaunchOwner(lastInfo.tid, launchSeenRaw, selectedUid);
                     }
 
                     sessionUserSettled = true;

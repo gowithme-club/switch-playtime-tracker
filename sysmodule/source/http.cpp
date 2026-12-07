@@ -27,6 +27,10 @@ static void traceCurlLines(const char* prefix, const char* data, size_t size) {
             memcpy(line, data + start, length);
             line[length] = '\0';
 
+            // The log sits on a card anyone with the console can read, and the
+            // token is all it takes to report play as this console.
+            if (strncasecmp(line, "Authorization:", 14) == 0) snprintf(line, sizeof(line), "Authorization: <hidden>");
+
             char stage[160];
             snprintf(stage, sizeof(stage), "      %s %s", prefix, line);
             writeTrace(stage);
