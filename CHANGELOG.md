@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.3
+
+- Added your profiles to the site by name as soon as the console is linked.
+
 ## 1.5.2
 
 - Fixed a renamed profile starting over as a new one.

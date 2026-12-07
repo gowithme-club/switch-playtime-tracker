@@ -490,9 +490,9 @@ int main(int argc, char* argv[]) {
                     getCurrentUserUid(&userBeforeLaunch);
                     // A launch is when the list is read again: a profile added
                     // or deleted since reaches the site with the next game.
-                    std::vector<std::string> profileIds;
-                    if (getRegisteredUserIds(&profileIds)) {
-                        ingestSetProfiles(profileIds);
+                    std::vector<RegisteredUser> profiles;
+                    if (getRegisteredUsers(&profiles)) {
+                        ingestSetProfiles(profiles);
                         profilesListed = true;
                     }
                     writeTrace("launch: closeUserServices");
@@ -623,9 +623,9 @@ int main(int argc, char* argv[]) {
                 // Once after start, so the site knows the console's profiles
                 // before the first game is launched.
                 if (!profilesListed && openUserServices()) {
-                    std::vector<std::string> profileIds;
-                    if (getRegisteredUserIds(&profileIds)) {
-                        ingestSetProfiles(profileIds);
+                    std::vector<RegisteredUser> profiles;
+                    if (getRegisteredUsers(&profiles)) {
+                        ingestSetProfiles(profiles);
                         profilesListed = true;
                     }
                     closeUserServices();

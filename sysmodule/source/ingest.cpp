@@ -68,7 +68,7 @@ void ingestSetSystem(const char* firmware, const char* cfw, int emummc) {
 void ingestSetPack(const char* pack) { snprintf(g_pack, sizeof(g_pack), "%s", pack ? pack : ""); }
 
 static char g_consoleId[33];
-static std::vector<std::string> g_profileIds;
+static std::vector<RegisteredUser> g_profiles;
 static bool g_profilesKnown = false;
 static char g_latestVersion[16];
 static int g_journalBehind = -1;
@@ -163,8 +163,8 @@ void ingestSetConsoleId(const char* consoleId) {
     snprintf(g_consoleId, sizeof(g_consoleId), "%s", consoleId ? consoleId : "");
 }
 
-void ingestSetProfiles(const std::vector<std::string>& profileIds) {
-    g_profileIds = profileIds;
+void ingestSetProfiles(const std::vector<RegisteredUser>& profiles) {
+    g_profiles = profiles;
     g_profilesKnown = true;
 }
 
@@ -201,12 +201,19 @@ bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 starte
     // Every profile the console has, by uid: one that is not here any more is
     // a removed profile to the site. Left out until the list has been read, so
     // an unread list is never taken for an empty console.
+    // Their names go beside them, keyed by uid, leaving out a name that could
+    // not be read: the site names a profile from here before it has played.
     if (g_profilesKnown) {
         json_object* profiles = json_object_new_array();
-        for (const std::string& id : g_profileIds) {
-            json_object_array_add(profiles, json_object_new_string(id.c_str()));
+        json_object* names = json_object_new_object();
+        for (const RegisteredUser& user : g_profiles) {
+            json_object_array_add(profiles, json_object_new_string(user.id.c_str()));
+            if (!user.name.empty()) {
+                json_object_object_add(names, user.id.c_str(), json_object_new_string(user.name.c_str()));
+            }
         }
         json_object_object_add(root, "profiles", profiles);
+        json_object_object_add(root, "profileNames", names);
     }
 
     json_object* current = json_object_new_array();

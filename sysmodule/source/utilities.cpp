@@ -277,7 +277,7 @@ static bool listRegisteredUsers(AccountUid* users, s32* count) {
     return R_SUCCEEDED(accountListAllUsers(users, ACC_USER_LIST_SIZE, count)) && *count > 0;
 }
 
-bool getRegisteredUserIds(std::vector<std::string>* out) {
+bool getRegisteredUsers(std::vector<RegisteredUser>* out) {
     if (out == NULL) return false;
 
     AccountUid users[ACC_USER_LIST_SIZE] = {};
@@ -289,7 +289,9 @@ bool getRegisteredUserIds(std::vector<std::string>* out) {
         if (!accountUidIsValid(&users[i])) continue;
         char id[33];
         formatAccountUid(users[i], id, sizeof(id));
-        out->push_back(id);
+        char name[33] = "";
+        getUserName(&users[i], name, sizeof(name));
+        out->push_back(RegisteredUser{id, name});
     }
     return !out->empty();
 }
