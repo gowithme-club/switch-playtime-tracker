@@ -6,6 +6,7 @@
 #include <sys/stat.h>
 
 #include <string>
+#include <vector>
 
 #include "http.hpp"
 #include "logging.hpp"
@@ -67,6 +68,8 @@ void ingestSetSystem(const char* firmware, const char* cfw, int emummc) {
 void ingestSetPack(const char* pack) { snprintf(g_pack, sizeof(g_pack), "%s", pack ? pack : ""); }
 
 static char g_consoleId[33];
+static std::vector<std::string> g_profileIds;
+static bool g_profilesKnown = false;
 static char g_latestVersion[16];
 static int g_journalBehind = -1;
 static char g_journalThrough[32];
@@ -160,8 +163,13 @@ void ingestSetConsoleId(const char* consoleId) {
     snprintf(g_consoleId, sizeof(g_consoleId), "%s", consoleId ? consoleId : "");
 }
 
+void ingestSetProfiles(const std::vector<std::string>& profileIds) {
+    g_profileIds = profileIds;
+    g_profilesKnown = true;
+}
+
 bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 startedAtSec, const std::string& account,
-                     std::string* watermarkOut, std::string* titleNameOut) {
+                     const std::string& profileId, std::string* watermarkOut, std::string* titleNameOut) {
     char sentAt[32];
     formatIso8601(getCorrectedNowSec(), sentAt, sizeof(sentAt));
 
@@ -190,6 +198,17 @@ bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 starte
         json_object_object_add(root, "system", system);
     }
 
+    // Every profile the console has, by uid: one that is not here any more is
+    // a removed profile to the site. Left out until the list has been read, so
+    // an unread list is never taken for an empty console.
+    if (g_profilesKnown) {
+        json_object* profiles = json_object_new_array();
+        for (const std::string& id : g_profileIds) {
+            json_object_array_add(profiles, json_object_new_string(id.c_str()));
+        }
+        json_object_object_add(root, "profiles", profiles);
+    }
+
     json_object* current = json_object_new_array();
 
     if (playing != NULL) {
@@ -203,6 +222,11 @@ bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 starte
         // Whose session this is. The console is shared, so this is the profile
         // that launched the game, not a per-console constant.
         json_object_object_add(entry, "account", json_object_new_string(account.c_str()));
+        // The profile's uid: what the server knows it by. The name above is
+        // what the site calls it, and may change or fail to be read.
+        if (!profileId.empty()) {
+            json_object_object_add(entry, "profileId", json_object_new_string(profileId.c_str()));
+        }
         json_object_object_add(entry, "platform", json_object_new_string("switch"));
         json_object_object_add(entry, "titleId", json_object_new_string(titleId));
         // The name the title gives itself on this console. Whatever a person
@@ -278,8 +302,11 @@ static void appendJsonString(std::string* out, const std::string& text) {
 static std::string buildPlaySessionsBody(const std::vector<PlayJournalSession>& sessions) {
     size_t estimate = 64;
     for (const PlayJournalSession& session : sessions) {
-        estimate += 128 + session.consoleTitle.size() + session.accountHint.size();
-        for (const PlayJournalEvent& event : session.events) estimate += 96 + event.account.size();
+        estimate += 160 + session.consoleTitle.size() + session.accountHint.size() +
+                    session.accountHintProfileId.size();
+        for (const PlayJournalEvent& event : session.events) {
+            estimate += 112 + event.account.size() + event.profileId.size();
+        }
     }
 
     std::string body;
@@ -307,6 +334,10 @@ static std::string buildPlaySessionsBody(const std::vector<PlayJournalSession>& 
             body.append(",\"accountHint\":");
             appendJsonString(&body, session.accountHint);
         }
+        if (!session.accountHintProfileId.empty()) {
+            body.append(",\"accountHintProfileId\":");
+            appendJsonString(&body, session.accountHintProfileId);
+        }
         body.append(",\"events\":[");
         for (size_t j = 0; j < session.events.size(); j++) {
             const PlayJournalEvent& event = session.events[j];
@@ -319,6 +350,10 @@ static std::string buildPlaySessionsBody(const std::vector<PlayJournalSession>& 
             if (!event.account.empty()) {
                 body.append(",\"account\":");
                 appendJsonString(&body, event.account);
+            }
+            if (!event.profileId.empty()) {
+                body.append(",\"profileId\":");
+                appendJsonString(&body, event.profileId);
             }
             body.push_back('}');
         }

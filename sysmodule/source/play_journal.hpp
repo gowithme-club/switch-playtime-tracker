@@ -21,6 +21,9 @@ struct PlayJournalEvent {
     u64 clockTimestamp;
     u64 steadyTimestamp;
     std::string account;
+    /// The uid of the profile `account` names, as 32 hex digits. The server
+    /// knows a profile by it: a name changes, and two profiles can share one.
+    std::string profileId;
 };
 
 struct PlayJournalSession {
@@ -29,6 +32,7 @@ struct PlayJournalSession {
     /// when it has none. A hint for the server, never the title's identity.
     std::string consoleTitle;
     std::string accountHint;
+    std::string accountHintProfileId;
     std::vector<PlayJournalEvent> events;
     /// What turns this slice's user-clock timestamps into real time. Its own,
     /// not the console's current offset: an entry written before the user

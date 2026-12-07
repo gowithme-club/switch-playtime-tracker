@@ -2,6 +2,9 @@
 
 #include <switch.h>
 
+#include <string>
+#include <vector>
+
 /// Blocks until nifm reports an established internet connection.
 void waitForNetworkReady();
 
@@ -69,6 +72,10 @@ bool getUserForTitle(u64 titleId, u64 sinceRawSec, AccountUid* out);
 /// The single user the console currently has open, when there is exactly one.
 /// libnx wraps ListAllUsers but not ListOpenUsers, which is the useful one.
 bool getSingleOpenUser(AccountUid* out);
+
+/// The uids of every profile registered on the console, as 32 hex digits each.
+/// Returns false when the list could not be read, which is not an empty list.
+bool getRegisteredUserIds(std::vector<std::string>* out);
 
 /// The console's only registered profile, when it has exactly one. Not a guess:
 /// with a single profile there is nobody else the session could belong to, so
