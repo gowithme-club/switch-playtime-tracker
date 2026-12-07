@@ -27,10 +27,12 @@
 bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 startedAtSec, const std::string& account,
                      const std::string& profileId, std::string* watermarkOut, std::string* titleNameOut = NULL);
 
-/// The uids of every profile the console has, sent as `profiles` with every
-/// heartbeat from then on, so the site can tell a removed profile from one
-/// whose name could not be read. Nothing is sent before the first call.
-void ingestSetProfiles(const std::vector<std::string>& profileIds);
+/// Every profile the console has, sent with every heartbeat from then on: the
+/// uids as `profiles`, so the site can tell a removed profile from one whose
+/// name could not be read, and the names it could read as `profileNames`, so
+/// the site lists each profile before it has played. Nothing is sent before
+/// the first call.
+void ingestSetProfiles(const std::vector<RegisteredUser>& profiles);
 
 /// The console's own name from System Settings ("Console Nickname"), sent as
 /// `deviceName` with every heartbeat so the site calls the device by it. Set

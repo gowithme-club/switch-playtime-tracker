@@ -73,9 +73,16 @@ bool getUserForTitle(u64 titleId, u64 sinceRawSec, AccountUid* out);
 /// libnx wraps ListAllUsers but not ListOpenUsers, which is the useful one.
 bool getSingleOpenUser(AccountUid* out);
 
-/// The uids of every profile registered on the console, as 32 hex digits each.
-/// Returns false when the list could not be read, which is not an empty list.
-bool getRegisteredUserIds(std::vector<std::string>* out);
+/// A profile registered on the console: its uid as 32 hex digits, and its
+/// nickname, empty when it could not be read.
+struct RegisteredUser {
+    std::string id;
+    std::string name;
+};
+
+/// Every profile registered on the console. Returns false when the list could
+/// not be read, which is not an empty list.
+bool getRegisteredUsers(std::vector<RegisteredUser>* out);
 
 /// The console's only registered profile, when it has exactly one. Not a guess:
 /// with a single profile there is nobody else the session could belong to, so
