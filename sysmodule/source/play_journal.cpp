@@ -394,6 +394,7 @@ static void finishSession(const IngestConfig& cfg, PendingSession* session, s64 
         UserInfo user = {};
         if (getUserForPlayLaunch(session->value.titleId, session->launchIndex, session->launchTimestamp, &user)) {
             session->value.accountHint = resolveServerAccount(cfg, &user);
+            session->value.accountHintProfileId = user.uid_string;
         }
     }
 
@@ -413,6 +414,7 @@ static void finishSession(const IngestConfig& cfg, PendingSession* session, s64 
                             seenUid) &&
             getConfiguredDefaultUser(seenUid, &uid) && getUserInfo(&uid, &user)) {
             session->value.accountHint = resolveServerAccount(cfg, &user);
+            session->value.accountHintProfileId = user.uid_string;
 
             if (firstReportForTitle(session->value.titleId)) {
                 writeToLog("[Journal] %016llX names no account — filing its sessions under %s, as live status did.",
@@ -431,6 +433,7 @@ static void finishSession(const IngestConfig& cfg, PendingSession* session, s64 
         if ((getOnlyRegisteredUser(&uid) || getConfiguredDefaultUser(cfg.defaultUid.c_str(), &uid)) &&
             getUserInfo(&uid, &user)) {
             session->value.accountHint = resolveServerAccount(cfg, &user);
+            session->value.accountHintProfileId = user.uid_string;
 
             // Said once per title. Unlike a drop these sessions do reach the
             // server and do advance the watermark, so a repeat means the server
@@ -611,7 +614,7 @@ bool collectPendingPlaySessions(const IngestConfig& cfg, const std::string& wate
                 }
 
                 if (!current.active || (titleId & ~0xFFFULL) != (current.value.titleId & ~0xFFFULL)) continue;
-                appendEvent(&current, {type, raw.timestamp_user, raw.timestamp_steady, std::string()},
+                appendEvent(&current, {type, raw.timestamp_user, raw.timestamp_steady, std::string(), std::string()},
                             raw.timestamp_network, entryIndex);
 
                 if (type == PlayJournalEventType::Exit) {
@@ -624,12 +627,16 @@ bool collectPendingPlaySessions(const IngestConfig& cfg, const std::string& wate
                        (raw.event_data.account.type == 0 || raw.event_data.account.type == 1)) {
                 UserInfo user = {};
                 std::string account;
-                if (getUserForPlayEventIndex(entryIndex, &user)) account = resolveServerAccount(cfg, &user);
+                std::string profileId;
+                if (getUserForPlayEventIndex(entryIndex, &user)) {
+                    account = resolveServerAccount(cfg, &user);
+                    profileId = user.uid_string;
+                }
 
                 const PlayJournalEventType type = raw.event_data.account.type == 0
                                                       ? PlayJournalEventType::AccountLogin
                                                       : PlayJournalEventType::AccountLogout;
-                appendEvent(&current, {type, raw.timestamp_user, raw.timestamp_steady, account},
+                appendEvent(&current, {type, raw.timestamp_user, raw.timestamp_steady, account, profileId},
                             raw.timestamp_network, entryIndex);
                 if (current.value.events.size() >= MAX_EVENTS_PER_SESSION) {
                     splitSession(cfg, &current, watermarkEpoch, steadyNow, out, &batchFull);

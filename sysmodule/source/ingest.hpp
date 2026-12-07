@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 #include "config.hpp"
 #include "play_journal.hpp"
@@ -21,8 +22,15 @@
 /// The module cannot read a title's NACP: the console refuses the short read,
 /// and the full one needs more heap than the module can keep. So the server is
 /// the only place a name can come from.
+/// `profileId` is the uid of the profile `account` names, empty when no
+/// profile could be told.
 bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 startedAtSec, const std::string& account,
-                     std::string* watermarkOut, std::string* titleNameOut = NULL);
+                     const std::string& profileId, std::string* watermarkOut, std::string* titleNameOut = NULL);
+
+/// The uids of every profile the console has, sent as `profiles` with every
+/// heartbeat from then on, so the site can tell a removed profile from one
+/// whose name could not be read. Nothing is sent before the first call.
+void ingestSetProfiles(const std::vector<std::string>& profileIds);
 
 /// The console's own name from System Settings ("Console Nickname"), sent as
 /// `deviceName` with every heartbeat so the site calls the device by it. Set

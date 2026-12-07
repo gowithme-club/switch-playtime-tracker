@@ -393,6 +393,8 @@ int main(int argc, char* argv[]) {
     u64 backfillPausedUntilRaw = 0;  // set when a backfill round changes nothing
     std::string watermark;
     std::string sessionUser;      // profile of the running session, empty = use the config's account
+    std::string sessionUid;       // that profile's uid, sent beside its name
+    bool profilesListed = false;  // whether the console's profile list has gone to ingest yet
     bool sessionUserSettled = true;  // false while we are still waiting for the launching profile
     AccountUid userBeforeLaunch = {};
     u64 userGraceUntilRaw = 0;
@@ -478,6 +480,7 @@ int main(int argc, char* argv[]) {
                 // the baseline — a change away from it is the launch we want,
                 // and no change means the same person started another game.
                 sessionUser.clear();
+                sessionUid.clear();
                 sessionUserSettled = false;
                 userBeforeLaunch = AccountUid{};
 
@@ -485,6 +488,13 @@ int main(int argc, char* argv[]) {
                 if (openUserServices()) {
                     writeTrace("launch: accountGetLastOpenedUser");
                     getCurrentUserUid(&userBeforeLaunch);
+                    // A launch is when the list is read again: a profile added
+                    // or deleted since reaches the site with the next game.
+                    std::vector<std::string> profileIds;
+                    if (getRegisteredUserIds(&profileIds)) {
+                        ingestSetProfiles(profileIds);
+                        profilesListed = true;
+                    }
                     writeTrace("launch: closeUserServices");
                     closeUserServices();
                 }
@@ -499,6 +509,7 @@ int main(int argc, char* argv[]) {
                 writeToLog("[Loop] Stopped playing %016llX", (unsigned long long)lastInfo.tid);
                 lastInfo = AppInfo{};
                 sessionUser.clear();
+                sessionUid.clear();
                 sessionUserSettled = true;
                 accumulatedAwake = 0;
                 chunkStartRaw = 0;
@@ -558,6 +569,7 @@ int main(int argc, char* argv[]) {
                     writeTrace("profile: getUserInfo (nickname)");
                     if (getUserInfo(&uid, &user)) {
                         sessionUser = resolveServerAccount(cfg, &user);
+                        sessionUid = user.uid_string;
                         memcpy(selectedUid, user.uid_string, sizeof(selectedUid));
 
                         // The journal has no account for this launch, and it is
@@ -608,9 +620,20 @@ int main(int argc, char* argv[]) {
                 // console when the profile could not be read.
                 const std::string account = sessionUser.empty() ? std::string("switch") : sessionUser;
 
+                // Once after start, so the site knows the console's profiles
+                // before the first game is launched.
+                if (!profilesListed && openUserServices()) {
+                    std::vector<std::string> profileIds;
+                    if (getRegisteredUserIds(&profileIds)) {
+                        ingestSetProfiles(profileIds);
+                        profilesListed = true;
+                    }
+                    closeUserServices();
+                }
+
                 writeTrace("heartbeat: POST /ingest/v1/heartbeat");
                 std::string serverTitleName;
-                if (ingestHeartbeat(cfg, report ? &lastInfo : NULL, startedAt, account, &watermark,
+                if (ingestHeartbeat(cfg, report ? &lastInfo : NULL, startedAt, account, sessionUid, &watermark,
                                     &serverTitleName)) {
                     writeTrace("heartbeat: accepted");
                     lastHeartbeatRaw = nowRaw;
@@ -795,7 +818,7 @@ int main(int argc, char* argv[]) {
             }
 
             if (cfg.valid) {
-                ingestHeartbeat(cfg, NULL, 0, "switch", &watermark);
+                ingestHeartbeat(cfg, NULL, 0, "switch", "", &watermark);
             }
 
             g_asleep = true;

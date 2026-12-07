@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.2
+
+- Fixed a renamed profile starting over as a new one.
+- Fixed two profiles with the same name sharing one history.
+
 ## 1.5.1
 
 - Fixed playtime not recorded for homebrew ports and forwarders.
