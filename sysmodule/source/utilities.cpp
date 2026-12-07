@@ -242,10 +242,32 @@ void closeUserServices() {
 
 // ListOpenUsers, acc cmd 3. libnx wraps ListAllUsers (cmd 2) and not this one,
 // though this is the one that says who is playing rather than who exists.
+//
+// It answers exactly as ListAllUsers does: an array of eight ids through a
+// pointer buffer, the unused ones zero, and no count; the request is built as
+// libnx builds that one. Asked any other way acc closes the session without an
+// answer (0xF601), and every acc call after it fails until the service is
+// opened again — a profile's nickname among them.
 static Result accountListOpenUsers(AccountUid* uids, s32 max_uids, s32* total) {
-    return serviceDispatchOut(accountGetServiceSession(), 3, *total,
-        .buffer_attrs = {SfBufferAttr_HipcMapAlias | SfBufferAttr_Out},
-        .buffers = {{uids, (size_t)max_uids * sizeof(AccountUid)}}, );
+    AccountUid all[ACC_USER_LIST_SIZE] = {};
+    *total = 0;
+
+    const Result rc = serviceDispatch(accountGetServiceSession(), 3,
+        .buffer_attrs = {SfBufferAttr_HipcPointer | SfBufferAttr_Out},
+        .buffers = {{all, sizeof(all)}}, );
+    if (R_FAILED(rc)) {
+        char stage[64];
+        snprintf(stage, sizeof(stage), "    acc: ListOpenUsers failed, 0x%08X", rc);
+        writeTrace(stage);
+        return rc;
+    }
+
+    for (s32 i = 0; i < ACC_USER_LIST_SIZE; i++) {
+        if (!accountUidIsValid(&all[i])) break;
+        if (*total < max_uids) uids[*total] = all[i];
+        (*total)++;
+    }
+    return 0;
 }
 
 // Every profile registered on the console, open or not, in creation order.
@@ -297,7 +319,7 @@ bool getSingleOpenUser(AccountUid* out) {
     AccountUid uids[ACC_USER_LIST_SIZE] = {};
     s32 total = 0;
 
-    writeTrace("    acc: ListOpenUsers (raw dispatch)");
+    writeTrace("    acc: ListOpenUsers");
     if (R_FAILED(accountListOpenUsers(uids, ACC_USER_LIST_SIZE, &total))) return false;
     // Two open users cannot be told apart from here, and none means the game
     // has not opened one yet. Only a single answer is an answer.

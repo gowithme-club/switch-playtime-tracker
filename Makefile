@@ -42,6 +42,9 @@ test:
 	@c++ -std=c++17 -Wall -Wextra -Werror -Iinstaller/source tests/release_notes_test.cpp \
 		installer/source/release_notes.cpp -o build/test/release_notes_test
 	@build/test/release_notes_test
+	@c++ -std=c++17 -Wall -Wextra -Werror -Isysmodule/source tests/launch_owner_test.cpp \
+		sysmodule/source/launch_owner.cpp sysmodule/source/card_lines.cpp -o build/test/launch_owner_test
+	@build/test/launch_owner_test
 
 clean:
 	@$(MAKE) --no-print-directory -C $(MODULE) clean
