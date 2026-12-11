@@ -155,7 +155,7 @@ inline std::vector<Setting> settingsRows(const ScreenState& state) {
 }
 
 /// The onboarding a console not linked yet opens on, page by page.
-constexpr int kWelcomePages = 3;
+constexpr int kWelcomePages = 2;
 
 /// A picture from installer/assets: width and height as 32-bit little-endian
 /// words, then straight RGBA. Points into the bytes it was read from.

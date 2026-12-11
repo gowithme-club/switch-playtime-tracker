@@ -552,12 +552,8 @@ float layOutLinked(Canvas& canvas, const Assets& assets, const ScreenState& stat
                                               : say(state, T_NO_CONNECTION_KEPT);
         top = drawStatus(canvas, assets, say(state, status), top + kS1, kDanger, width);
         top = drawLines(canvas, assets, lead, kLeft, top + kS1, width < kLeadWidth ? width : kLeadWidth, kBody, kMuted);
-    } else if (!nick.empty()) {
-        top = drawStatus(canvas, assets, say(state, T_RUNS_BACKGROUND), top + kS1, kBrand, width);
     } else {
         top = drawStatus(canvas, assets, say(state, T_RUNS_BACKGROUND), top + kS1, kBrand, width);
-        top = drawLines(canvas, assets, say(state, T_RUNS_YOUR_PROFILE), kLeft, top + kS1,
-                        width < kLeadWidth ? width : kLeadWidth, kBody, kMuted);
     }
     if (state.historyBehind) {
         top = drawHistory(canvas, assets, state, top + kS3, width);
@@ -914,72 +910,35 @@ void drawFailed(Canvas& canvas, const Assets& assets, const ScreenState& state) 
                 {kButtonA, say(state, T_TRY_AGAIN), true}});
 }
 
+// Where a block `height` tall starts to stand in the middle of the screen.
+float middleOrigin(float height) {
+    const float origin = kMiddleTop + (kMiddleBottom - kMiddleTop - height) / 2;
+    return origin < kMiddleTop ? kMiddleTop : origin;
+}
+
 // What someone sees who found this file without knowing the site: what they
 // have opened and what it does, then three steps from here.
 void drawWelcome(Canvas& canvas, const Assets& assets, const ScreenState& state) {
     const int width = kRight - kLeft;
+    Canvas none{nullptr, 0, 0, 0};
+    // Both pages stand in the middle of the screen, as the screens after
+    // them do: each is laid out once unseen to learn its height.
     if (state.welcomePage == 0) {
-        // The title has the whole width; under it the gamepad stands on the
-        // right, beside the lead and the three points.
-        float top = drawTitle(canvas, assets, say(state, T_WELCOME_TITLE)) + kS2;
-        int column = width;
-        if (assets.emblem.rgba != nullptr) column = width - assets.emblem.width - kS5;
-        const float under = top;
-        top = drawLines(canvas, assets, say(state, T_WELCOME_LEAD), kLeft, top,
-                        column < kWelcomeLeadWidth ? column : kWelcomeLeadWidth, kBody, kMuted) + kS4;
-        for (Text point : {T_POINT_BACKGROUND, T_POINT_LINK, T_POINT_FREE}) {
-            fillCircle(canvas, kLeft + 5, (int)lroundf(top + kBody.lineHeight / 2), 5, kBrand);
-            top = drawLines(canvas, assets, say(state, point), kLeft + kS3, top, column - kS3, kBody, kText) + kS2;
-        }
-        if (assets.emblem.rgba != nullptr) {
-            const float middle = under + (top - kS2 - under) / 2;
-            drawImage(canvas, assets.emblem, kRight - assets.emblem.width,
-                      (int)lroundf(middle - assets.emblem.height / 2.0f));
-        }
+        const int column = width < kWelcomeLeadWidth ? width : kWelcomeLeadWidth;
+        const auto layOut = [&](Canvas& on, float origin) {
+            float top = drawTitle(on, assets, say(state, T_WELCOME_TITLE), width, origin) + kS2;
+            top = drawLines(on, assets, say(state, T_WELCOME_LEAD), kLeft, top, column, kBody, kMuted) + kS4;
+            for (Text point : {T_POINT_BACKGROUND, T_POINT_HISTORY, T_POINT_FREE}) {
+                if (on.pixels != nullptr) fillCircle(on, kLeft + 5, (int)lroundf(top + kBody.lineHeight / 2), 5, kBrand);
+                top = drawLines(on, assets, say(state, point), kLeft + kS3, top, column - kS3, kBody, kText) + kS2;
+            }
+            return top - kS2;
+        };
+        layOut(canvas, middleOrigin(layOut(none, 0)));
         drawPageDots(canvas, state);
         drawFooter(canvas, assets, {{kButtonB, say(state, T_EXIT)}, {kButtonA, say(state, T_NEXT), true}});
         return;
     }
-    if (state.welcomePage == 1) {
-        // What the profile gets from this console: four cards, two by two,
-        // each a name by a green dot and a sentence under it. A row is as
-        // tall as its taller card.
-        const struct {
-            Text name;
-            Text text;
-        } cards[] = {
-            {T_FEAT_HISTORY, T_FEAT_HISTORY_TEXT},
-            {T_FEAT_LIVE, T_FEAT_LIVE_TEXT},
-            {T_FEAT_USERS, T_FEAT_USERS_TEXT},
-            {T_FEAT_OFFLINE, T_FEAT_OFFLINE_TEXT},
-        };
-        const int card = (width - kS2) / 2, inner = card - 2 * kS3;
-        Canvas none{nullptr, 0, 0, 0};
-        float top = drawTitle(canvas, assets, say(state, T_FEATURES_TITLE)) + kS4;
-        for (int row = 0; row < 2; row++) {
-            float height = 0;
-            for (int col = 0; col < 2; col++) {
-                const float text = drawLines(none, assets, say(state, cards[row * 2 + col].text), 0, 0, inner, kCaption, kMuted);
-                if (text > height) height = text;
-            }
-            height += kS3 + kBody.lineHeight + kS1 + kS3;
-            for (int col = 0; col < 2; col++) {
-                const auto& item = cards[row * 2 + col];
-                const int x = kLeft + col * (card + kS2);
-                fillRoundRect(canvas, x, (int)lroundf(top), card, (int)lroundf(height), kSurfaceRadius, kSurface);
-                fillCircle(canvas, x + kS3 + 5, (int)lroundf(top + kS3 + kBody.lineHeight / 2), 5, kBrand);
-                drawLine(canvas, assets, say(state, item.name), x + kS3 + kS3, top + kS3, kBodyBold, kText,
-                         inner - kS3);
-                drawLines(canvas, assets, say(state, item.text), x + kS3, top + kS3 + kBody.lineHeight + kS1, inner, kCaption,
-                          kMuted);
-            }
-            top += height + kS2;
-        }
-        drawPageDots(canvas, state);
-        drawFooter(canvas, assets, {{kButtonB, say(state, T_BACK)}, {kButtonA, say(state, T_NEXT), true}});
-        return;
-    }
-    float top = drawTitle(canvas, assets, say(state, T_STEPS_TITLE)) + kS4;
     const struct {
         Text title;
         Text text;
@@ -992,17 +951,25 @@ void drawWelcome(Canvas& canvas, const Assets& assets, const ScreenState& state)
     // the name.
     const int disc = 32;
     const int textX = kLeft + disc + kS2;
-    int number = 1;
-    for (const auto& step : steps) {
-        if (number > 1) top += kS3;
-        const int discTop = (int)lroundf(top) + 2;
-        fillRoundRect(canvas, kLeft, discTop, disc, disc, disc / 2, kBrand);
-        drawCentred(canvas, assets.fonts, std::to_string(number++), kLeft + disc / 2.0f, discTop + disc / 2.0f,
-                    kCaption.size, kBackground, kBoldSpread);
-        drawLine(canvas, assets, say(state, step.title), textX, top, kBodyBold, kText, kRight - textX);
-        top = drawLines(canvas, assets, say(state, step.text), textX, top + kBody.lineHeight, kRight - textX, kCaption,
-                        kMuted);
-    }
+    const auto layOut = [&](Canvas& on, float origin) {
+        float top = drawTitle(on, assets, say(state, T_STEPS_TITLE), width, origin) + kS4;
+        int number = 1;
+        for (const auto& step : steps) {
+            if (number > 1) top += kS3;
+            const int discTop = (int)lroundf(top) + 2;
+            if (on.pixels != nullptr) {
+                fillRoundRect(on, kLeft, discTop, disc, disc, disc / 2, kBrand);
+                drawCentred(on, assets.fonts, std::to_string(number), kLeft + disc / 2.0f, discTop + disc / 2.0f,
+                            kCaption.size, kBackground, kBoldSpread);
+            }
+            number++;
+            drawLine(on, assets, say(state, step.title), textX, top, kBodyBold, kText, kRight - textX);
+            top = drawLines(on, assets, say(state, step.text), textX, top + kBody.lineHeight, kRight - textX, kCaption,
+                            kMuted);
+        }
+        return top;
+    };
+    layOut(canvas, middleOrigin(layOut(none, 0)));
     drawPageDots(canvas, state);
     drawFooter(canvas, assets, {{kButtonB, say(state, T_BACK)}, {kButtonA, say(state, T_LINK_SWITCH), true}});
 }
