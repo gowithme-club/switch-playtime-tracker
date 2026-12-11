@@ -43,7 +43,8 @@
 
 CFWのAtmosphereを導入したNintendo Switch向けの、オープンソースのhomebrewプレイ時間トラッカーです。ゲームごとのプレイ時間、プレイ履歴、総プレイ時間を記録し、[gowithme.club](https://gowithme.club)のプロフィールに同期します。Nintendo Switch Onlineへの加入は不要です。インストーラーアプリひとつでセットアップでき、QRコードで本体をリンクできます。
 
-**必要なもの**：Atmosphereとhomebrewメニューが使えるNintendo Switch、SDカードにファイルをひとつ置く手段（カードリーダーまたはFTP）、gowithme.clubの無料アカウント。
+**必要なもの**：Atmosphereとhomebrewメニューが使えるNintendo Switch、SDカードにファイルをひとつ置く手段（カードリーダーまたはFTP）、gowithme.clubの無料アカウント。<br>
+**動作確認環境**：ファームウェア19.0.0–23.5.0とAtmosphere 1.10.1–1.12.2。
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="Switchのゲームを表示したgowithme.clubのプロフィール：総プレイ時間196時間と、ゲームごとのプレイ時間" width="100%">

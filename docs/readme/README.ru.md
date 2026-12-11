@@ -47,7 +47,8 @@
 Ставится одним приложением-установщиком, которое само настраивает модуль и
 привязывает консоль по QR-коду.
 
-**Нужно:** Nintendo Switch с Atmosphere и меню homebrew, способ положить один файл на SD-карту (картридер или FTP) и бесплатный аккаунт gowithme.club.
+**Нужно:** Nintendo Switch с Atmosphere и меню homebrew, способ положить один файл на SD-карту (картридер или FTP) и бесплатный аккаунт gowithme.club.<br>
+**Проверено:** прошивки 19.0.0–23.5.0 с Atmosphere 1.10.1–1.12.2.
 
 <p align="center">
   <img src="../../.github/assets/profile.ru.png" alt="Профиль на gowithme.club с играми Switch: 196 часов и время в каждой игре" width="100%">

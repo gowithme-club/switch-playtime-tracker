@@ -48,7 +48,8 @@ játékmeneteket és a játszott órákat, majd szinkronizálja őket a
 Switch Online. Egyetlen telepítőalkalmazás beállít mindent, és QR-kóddal
 csatolja a konzolt.
 
-**Szükséges:** Atmosphere-t futtató Nintendo Switch homebrew menüvel, valamilyen mód egy fájl SD-kártyára másolására (kártyaolvasó vagy FTP), valamint egy ingyenes gowithme.club fiók.
+**Szükséges:** Atmosphere-t futtató Nintendo Switch homebrew menüvel, valamilyen mód egy fájl SD-kártyára másolására (kártyaolvasó vagy FTP), valamint egy ingyenes gowithme.club fiók.<br>
+**Tesztelve:** firmware: 19.0.0–23.5.0, Atmosphere 1.10.1–1.12.2.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="Egy gowithme.club profil a Switch-játékaival: 196 óra játékidő és az egyes játékokban játszott órák" width="100%">

@@ -47,7 +47,8 @@ grze i synchronizuje je z profilem na [gowithme.club](https://gowithme.club).
 Abonament Nintendo Switch Online nie jest potrzebny. Jedna aplikacja
 instalacyjna wszystko konfiguruje i łączy konsolę przez kod QR.
 
-**Wymagania:** Nintendo Switch z Atmosphere i menu homebrew, sposób na wgranie jednego pliku na kartę SD (czytnik kart lub FTP) oraz darmowe konto na gowithme.club.
+**Wymagania:** Nintendo Switch z Atmosphere i menu homebrew, sposób na wgranie jednego pliku na kartę SD (czytnik kart lub FTP) oraz darmowe konto na gowithme.club.<br>
+**Przetestowano:** oprogramowanie systemowe 19.0.0–23.5.0 z Atmosphere 1.10.1–1.12.2.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="Profil na gowithme.club z grami na Switchu: 196 godzin gry i przegrane godziny w każdej grze" width="100%">

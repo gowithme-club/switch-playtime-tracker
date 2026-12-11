@@ -43,7 +43,8 @@
 
 一款开源的自制游戏时长追踪器，适用于运行Atmosphere自制系统（CFW）的Nintendo Switch。它会记录每款游戏的游戏时长、游玩记录和游玩小时数，并同步到你在[gowithme.club](https://gowithme.club)上的个人资料。无需Nintendo Switch Online。只需一个安装程序即可完成安装，并通过二维码关联主机。
 
-**运行要求**：运行Atmosphere并可打开自制软件菜单（homebrew menu）的Nintendo Switch，可向其SD卡传入文件的读卡器或FTP，以及一个免费的gowithme.club账号。
+**运行要求**：运行Atmosphere并可打开自制软件菜单（homebrew menu）的Nintendo Switch，可向其SD卡传入文件的读卡器或FTP，以及一个免费的gowithme.club账号。<br>
+**测试环境**：固件19.0.0–23.5.0搭配Atmosphere 1.10.1–1.12.2。
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="gowithme.club个人资料中的Switch游戏：共196小时游戏时长，以及每款游戏的游玩时长" width="100%">

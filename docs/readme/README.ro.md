@@ -48,7 +48,8 @@ orele jucate în fiecare joc și le sincronizează cu profilul tău de pe
 O singură aplicație de instalare îl configurează și leagă consola printr-un
 cod QR.
 
-**Cerințe:** un Nintendo Switch cu Atmosphere și meniul homebrew, o modalitate de a copia un fișier pe cardul SD (cititor de carduri sau FTP) și un cont gratuit pe gowithme.club.
+**Cerințe:** un Nintendo Switch cu Atmosphere și meniul homebrew, o modalitate de a copia un fișier pe cardul SD (cititor de carduri sau FTP) și un cont gratuit pe gowithme.club.<br>
+**Testat pe:** firmware 19.0.0–23.5.0 cu Atmosphere 1.10.1–1.12.2.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="Un profil pe gowithme.club cu jocurile sale de Switch: 196 de ore de joc și orele jucate în fiecare joc" width="100%">

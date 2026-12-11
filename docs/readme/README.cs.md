@@ -47,7 +47,8 @@ hře a synchronizuje je do tvého profilu na [gowithme.club](https://gowithme.cl
 Nintendo Switch Online není potřeba. Jedna instalační aplikace všechno nastaví
 a propojí konzoli přes QR kód.
 
-**Požadavky:** konzole Nintendo Switch s Atmosphere a homebrew menu, možnost nahrát jeden soubor na její SD kartu (čtečka karet nebo FTP) a bezplatný účet na gowithme.club.
+**Požadavky:** konzole Nintendo Switch s Atmosphere a homebrew menu, možnost nahrát jeden soubor na její SD kartu (čtečka karet nebo FTP) a bezplatný účet na gowithme.club.<br>
+**Testováno na:** firmware 19.0.0–23.5.0 s Atmosphere 1.10.1–1.12.2.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="Profil na gowithme.club s hrami pro Switch: 196 hodin herního času a odehrané hodiny v každé hře" width="100%">

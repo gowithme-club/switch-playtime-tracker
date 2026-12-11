@@ -47,7 +47,8 @@ oynanan saatleri kaydeder ve [gowithme.club](https://gowithme.club) profilinize
 aktarır. Nintendo Switch Online gerekmez. Tek bir yükleyici uygulama her şeyi
 kurar ve konsolu QR koduyla ilişkilendirir.
 
-**Gerekenler:** homebrew menüsüne erişilebilen, Atmosphere çalıştıran bir Nintendo Switch; SD karta bir dosya kopyalamanın bir yolu (kart okuyucu veya FTP) ve ücretsiz bir gowithme.club hesabı.
+**Gerekenler:** homebrew menüsüne erişilebilen, Atmosphere çalıştıran bir Nintendo Switch; SD karta bir dosya kopyalamanın bir yolu (kart okuyucu veya FTP) ve ücretsiz bir gowithme.club hesabı.<br>
+**Test edilen sürüm:** sistem yazılımı 19.0.0–23.5.0, Atmosphere 1.10.1–1.12.2 ile.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="Switch oyunlarını gösteren bir gowithme.club profili: 196 saat oynama süresi ve her oyunda oynanan saatler" width="100%">

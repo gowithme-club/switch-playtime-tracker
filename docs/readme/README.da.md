@@ -48,7 +48,8 @@ profil på [gowithme.club](https://gowithme.club). Det kræver ikke Nintendo
 Switch Online. Et enkelt installationsprogram sætter det hele op og tilknytter
 konsollen med en QR-kode.
 
-**Kræver:** en Nintendo Switch med Atmosphere og homebrew-menuen, en måde at lægge en fil på SD-kortet (kortlæser eller FTP) og en gratis konto på gowithme.club.
+**Kræver:** en Nintendo Switch med Atmosphere og homebrew-menuen, en måde at lægge en fil på SD-kortet (kortlæser eller FTP) og en gratis konto på gowithme.club.<br>
+**Testet på:** firmware 19.0.0–23.5.0 med Atmosphere 1.10.1–1.12.2.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="En profil på gowithme.club med sine Switch-spil: 196 timers spilletid og antal spillede timer i hvert spil" width="100%">

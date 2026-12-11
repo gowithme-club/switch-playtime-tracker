@@ -47,7 +47,8 @@ kussakin pelissä pelatut tunnit ja siirtää ne profiiliisi palvelussa
 [gowithme.club](https://gowithme.club). Nintendo Switch Online -jäsenyyttä ei
 tarvita. Yksi asennussovellus asentaa kaiken ja yhdistää konsolin QR-koodilla.
 
-**Vaatimukset:** Nintendo Switch, jossa on Atmosphere ja homebrew-valikko (homebrew menu), keino siirtää yksi tiedosto sen SD-kortille (kortinlukija tai FTP) ja ilmainen tili palvelussa gowithme.club.
+**Vaatimukset:** Nintendo Switch, jossa on Atmosphere ja homebrew-valikko (homebrew menu), keino siirtää yksi tiedosto sen SD-kortille (kortinlukija tai FTP) ja ilmainen tili palvelussa gowithme.club.<br>
+**Testattu:** järjestelmäohjelmisto 19.0.0–23.5.0 ja Atmosphere 1.10.1–1.12.2.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="Profiili palvelussa gowithme.club ja sen Switch-pelit: 196 tuntia peliaikaa ja kussakin pelissä pelatut tunnit" width="100%">

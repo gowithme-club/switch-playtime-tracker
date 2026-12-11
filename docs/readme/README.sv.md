@@ -47,7 +47,8 @@ varje spel och synkar dem till din profil på
 [gowithme.club](https://gowithme.club). Nintendo Switch Online behövs inte. En
 enda installationsapp sätter upp allt och länkar konsolen med en QR-kod.
 
-**Krav:** en Nintendo Switch med Atmosphere och homebrew-menyn, ett sätt att lägga en fil på SD-kortet (kortläsare eller FTP) och ett gratis konto på gowithme.club.
+**Krav:** en Nintendo Switch med Atmosphere och homebrew-menyn, ett sätt att lägga en fil på SD-kortet (kortläsare eller FTP) och ett gratis konto på gowithme.club.<br>
+**Testad på:** systemprogramvara 19.0.0–23.5.0 med Atmosphere 1.10.1–1.12.2.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="En profil på gowithme.club med sina Switch-spel: 196 timmars speltid och antal spelade timmar i varje spel" width="100%">

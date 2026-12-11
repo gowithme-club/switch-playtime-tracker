@@ -47,7 +47,8 @@ bij en synchroniseert ze met je profiel op [gowithme.club](https://gowithme.club
 Geen Nintendo Switch Online nodig. Eén installatie-app zet alles op en koppelt
 de console via een QR-code.
 
-**Vereist:** een Nintendo Switch met Atmosphere en het homebrew-menu, een manier om één bestand op de SD-kaart te zetten (kaartlezer of FTP) en een gratis account op gowithme.club.
+**Vereist:** een Nintendo Switch met Atmosphere en het homebrew-menu, een manier om één bestand op de SD-kaart te zetten (kaartlezer of FTP) en een gratis account op gowithme.club.<br>
+**Getest op:** systeemsoftware 19.0.0–23.5.0 met Atmosphere 1.10.1–1.12.2.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="Een profiel op gowithme.club met Switch-games: 196 uur speeltijd en de gespeelde uren per game" width="100%">
