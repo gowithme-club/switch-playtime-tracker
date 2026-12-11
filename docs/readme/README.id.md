@@ -130,7 +130,7 @@ Title ID dan nama game, waktu mulai dan selesai sesi, waktu bermain, dan nama
 panggilan profil konsol.
 
 **Bagaimana cara menghapusnya?**
-Buka installer, tekan − untuk Help, lalu X **Remove the tracker**.
+Buka installer, tekan Y untuk Settings, lalu pilih **Remove the tracker**.
 
 **Switch saya tidak dimodifikasi.**
 Switch tanpa modifikasi bisa ditautkan di gowithme.club lewat kode teman

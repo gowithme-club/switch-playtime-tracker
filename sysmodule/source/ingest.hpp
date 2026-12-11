@@ -45,6 +45,17 @@ void ingestSetSystem(const char* firmware, const char* cfw, int emummc);
 /// sent in `system` beside the rest; empty for plain Atmosphère.
 void ingestSetPack(const char* pack);
 
+/// Who the console is, in `system` too: its model ("Switch OLED") and its
+/// system language as the console writes it ("en-GB"). Set once at start-up;
+/// an empty string leaves that field out.
+void ingestSetConsole(const char* model, const char* language);
+
+/// The overlay menu on the card ("Ultrahand", "Tesla", "none"), whether its
+/// own switch for notifications is on (negative where the overlay cannot show
+/// any, which leaves the field out) and whether the module's is (`toasts`).
+/// Set before every heartbeat: a person turns either at any time.
+void ingestSetOverlay(const char* overlay, int overlayNotifications, bool toasts);
+
 /// The console's anonymous identifier (`readConsoleId` in common/), sent as
 /// `consoleId` with every heartbeat so the server can recognise this console
 /// when it is linked again. Set once at start-up; nothing is sent while empty.

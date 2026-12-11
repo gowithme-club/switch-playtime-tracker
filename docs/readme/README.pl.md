@@ -125,7 +125,7 @@ Title ID i nazwa gry, czas rozpoczęcia i zakończenia sesji, czas gry i pseudon
 profilu konsoli.
 
 **Jak go usunąć?**
-Otwórz instalator, naciśnij −, aby otworzyć Help, a potem X **Remove the tracker**.
+Otwórz instalator, naciśnij Y, aby otworzyć Settings, a potem wybierz **Remove the tracker**.
 
 **Mam Switcha bez przeróbek.**
 Switcha bez przeróbek można połączyć na gowithme.club przez kod znajomego

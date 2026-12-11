@@ -126,7 +126,7 @@ Spillets title ID og navn, start- og sluttidspunkt for øktene, spilletid og
 kallenavnet til profilen på konsollen.
 
 **Hvordan fjerner jeg den?**
-Åpne installasjonsprogrammet, trykk − for Help og deretter X **Remove the tracker**.
+Åpne installasjonsprogrammet, trykk Y for Settings og velg deretter **Remove the tracker**.
 
 **Jeg har en Switch uten modding.**
 En Switch uten modding kobles til på gowithme.club med vennekode (Friend Code),

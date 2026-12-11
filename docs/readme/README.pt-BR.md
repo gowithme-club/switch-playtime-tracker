@@ -128,7 +128,7 @@ O title ID e o nome do jogo, os horários de início e fim das sessões, o tempo
 jogo e o apelido do perfil do console.
 
 **Como removo?**
-Abra o instalador, pressione − (Ajuda) e depois X **Remover o rastreador**.
+Abra o instalador, pressione Y (Configurações) e depois escolha **Remover o rastreador**.
 
 **Tenho um Switch sem modificações.**
 Um Switch sem modificações se conecta ao gowithme.club pelo código de amigo, sem

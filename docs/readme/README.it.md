@@ -129,7 +129,7 @@ Il title ID e il nome del gioco, gli orari di inizio e fine delle sessioni, il
 tempo di gioco e il nickname del profilo della console.
 
 **Come lo rimuovo?**
-Apri l’installer, premi − per Aiuto, poi X **Rimuovi il tracker**.
+Apri l’installer, premi Y per Impostazioni, poi scegli **Rimuovi il tracker**.
 
 **Ho una Switch non modificata.**
 Una Switch non modificata si collega su gowithme.club tramite codice amico,

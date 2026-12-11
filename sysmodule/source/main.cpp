@@ -32,6 +32,7 @@
 #include "journal_dump.hpp"
 #include "launch_owner.hpp"
 #include "probe.hpp"
+#include "overlay.hpp"
 #include "shared_files.hpp"
 #include "toasts.hpp"
 #include "utilities.hpp"
@@ -161,6 +162,29 @@ static void noteHeartbeat(bool reached) {
     writeToLog("[Network] The server has not answered twice in a row; the installer shows the console offline.");
 }
 
+// The overlay menu on the card and the two switches a notification passes,
+// the overlay's own and the module's, for the heartbeat (`system`). Read
+// before every heartbeat, since a person turns either at any time: three
+// looks at the card and one short file a minute, logged when the answer
+// changes.
+static void noteOverlay(const IngestConfig& cfg) {
+    const char* overlay = "none";
+    int notifications = -1;
+    if (overlayPathIsFile(OVERLAY_LOADER_FILE)) {
+        overlay = overlayPathIsFolder(ULTRAHAND_DIR) ? "Ultrahand" : "Tesla";
+        if (overlayPathIsFolder(ULTRAHAND_NOTIFY_DIR)) notifications = ultrahandNotificationsOn();
+    }
+    ingestSetOverlay(overlay, notifications, cfg.ultrahandNotify);
+
+    static char s_last[48] = "";
+    char now[48];
+    snprintf(now, sizeof(now), "%s, its notifications %s, ours %s", overlay,
+             notifications < 0 ? "not there" : notifications ? "on" : "off", cfg.ultrahandNotify ? "on" : "off");
+    if (strcmp(now, s_last) == 0) return;
+    snprintf(s_last, sizeof(s_last), "%s", now);
+    writeToLog("[Overlay] %s.", now);
+}
+
 // Whether an application runs now: the drain stops for a game that starts.
 static bool applicationRunning() {
     u64 pid = 0;
@@ -286,16 +310,21 @@ void __appInit(void) {
     // "21.2.0|AMS 1.10.1|E" only to the HOME menu: every other program, this
     // one included, reads the plain system version, so the rest comes from
     // spl below.
+    // The language goes up as the console writes it ("en-GB"): the code is
+    // those characters in a u64.
+    char languageCode[sizeof(u64) + 1] = "";
     if (R_SUCCEEDED(setInitialize())) {
         u64 code = 0;
         SetLanguage language;
-        if (R_SUCCEEDED(setGetSystemLanguage(&code)) && R_SUCCEEDED(setMakeLanguage(code, &language))) {
-            g_lang = languageFromSystem(language);
+        if (R_SUCCEEDED(setGetSystemLanguage(&code))) {
+            memcpy(languageCode, &code, sizeof(code));
+            if (R_SUCCEEDED(setMakeLanguage(code, &language))) g_lang = languageFromSystem(language);
         }
         setExit();
     }
 
     char firmware[0x19] = "";
+    const char* model = "";
     rc = setsysInitialize();
     if (R_SUCCEEDED(rc)) {
         SetSysFirmwareVersion fw;
@@ -311,6 +340,20 @@ void __appInit(void) {
         if (R_SUCCEEDED(setsysGetDeviceNickname(&nickname))) {
             nickname.nickname[sizeof(nickname.nickname) - 1] = '\0';
             ingestSetDeviceName(nickname.nickname);
+        }
+        // The model, by the name its box carries. The two development units
+        // keep their code names.
+        SetSysProductModel product = SetSysProductModel_Invalid;
+        if (R_SUCCEEDED(setsysGetProductModel(&product))) {
+            switch (product) {
+                case SetSysProductModel_Nx: model = "Switch"; break;
+                case SetSysProductModel_Iowa: model = "Switch (2019)"; break;
+                case SetSysProductModel_Hoag: model = "Switch Lite"; break;
+                case SetSysProductModel_Aula: model = "Switch OLED"; break;
+                case SetSysProductModel_Copper: model = "Copper"; break;
+                case SetSysProductModel_Calcio: model = "Calcio"; break;
+                default: break;
+            }
         }
         setsysExit();
     }
@@ -334,6 +377,7 @@ void __appInit(void) {
         splExit();
     }
     ingestSetSystem(firmware, cfw, emummc);
+    ingestSetConsole(model, languageCode);
 
     rc = fsInitialize();
     if (R_FAILED(rc)) diagAbortWithResult(MAKERESULT(Module_Libnx, LibnxError_InitFail_FS));
@@ -348,6 +392,8 @@ void __appInit(void) {
     writeToLog("[Init] System %s, %s, %s%s%s.", firmware[0] ? firmware : "version unknown",
                cfw[0] ? cfw : "Atmosphère version unknown",
                emummc < 0 ? "storage unknown" : (emummc ? "emuMMC" : "sysMMC"), pack[0] ? ", " : "", pack);
+    writeToLog("[Init] Console %s, language %s.", model[0] ? model : "of an unknown model",
+               languageCode[0] ? languageCode : "unknown");
 
     // These numbers are not "how much memory the sockets may use". They are the
     // socket driver's own working memory, and libnx sizes a transfer memory
@@ -453,11 +499,12 @@ void __appExit(void) {
 // batch is a full pdm scan plus a POST, two or three seconds on a journal of
 // 36 000 entries, so a console linked for the first time with years of history
 // used to take hours at three batches a minute. With no game running the pass
-// takes the whole minute up to the next heartbeat, and ends early when a game
-// starts: the loop is also what notices the game. While a game runs the pass
-// stays short, as a scan competes with it for the system core. A console that
-// is caught up spends one scan and stops.
-#define JOURNAL_DRAIN_SEC (HEARTBEAT_SECONDS - 5)
+// takes the minute up to the next heartbeat, less the batch that may begin in
+// its last second and the ten seconds the loop then waits, so that heartbeat
+// is not late; it ends early when a game starts: the loop is also what notices
+// the game. While a game runs the pass stays short, as a scan competes with it
+// for the system core. A console that is caught up spends one scan and stops.
+#define JOURNAL_DRAIN_SEC (HEARTBEAT_SECONDS - 15)
 #define JOURNAL_DRAIN_PLAYING_SEC 3
 
 int main(int argc, char* argv[]) {
@@ -722,6 +769,7 @@ int main(int argc, char* argv[]) {
                     closeUserServices();
                 }
 
+                noteOverlay(cfg);
                 writeTrace("heartbeat: POST /ingest/v1/heartbeat");
                 if (ingestHeartbeat(cfg, report ? &lastInfo : NULL, startedAt, account, sessionUid, &watermark)) {
                     writeTrace("heartbeat: accepted");

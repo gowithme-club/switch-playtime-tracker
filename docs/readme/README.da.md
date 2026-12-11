@@ -127,7 +127,7 @@ Spillets title ID og navn, start- og sluttidspunkter for sessioner, spilletid
 og konsolprofilens kaldenavn.
 
 **Hvordan fjerner jeg den?**
-Åbn installationsprogrammet, tryk på − for Help og derefter på X for **Remove the tracker**.
+Åbn installationsprogrammet, tryk på Y for Settings, og vælg derefter **Remove the tracker**.
 
 **Jeg har en umoddet Switch.**
 En umoddet Switch kan tilknyttes på gowithme.club med en vennekode

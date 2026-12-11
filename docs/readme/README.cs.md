@@ -123,7 +123,7 @@ Title ID a název hry, začátek a konec relací, herní čas a přezdívku prof
 na konzoli.
 
 **Jak ho odstranit?**
-Otevři instalátor, tlačítkem − přejdi do Help a pak zvol X **Remove the tracker**.
+Otevři instalátor, tlačítkem Y přejdi do Settings a pak zvol **Remove the tracker**.
 
 **Mám neupravený Switch.**
 Neupravený Switch se na gowithme.club propojí přes kód přítele (Friend Code),

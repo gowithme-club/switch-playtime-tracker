@@ -125,7 +125,7 @@ The game's title ID and name, session start and end times, playtime and the
 console profile nickname.
 
 **How do I remove it?**
-Open the installer, press − for Help, then X **Remove the tracker**.
+Open the installer, press Y for Settings, then choose **Remove the tracker**.
 
 **I have a stock Switch.**
 A stock Switch connects on gowithme.club by Friend Code, with no homebrew.

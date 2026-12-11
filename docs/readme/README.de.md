@@ -131,7 +131,7 @@ Die Title-ID und der Name des Spiels, Beginn und Ende der Sitzungen, die
 Spielzeit und der Nickname des Konsolenprofils.
 
 **Wie entferne ich den Tracker?**
-Öffnen Sie den Installer, drücken Sie − für Hilfe und dann X für **Tracker entfernen**.
+Öffnen Sie den Installer, drücken Sie Y für Einstellungen und wählen Sie dann **Tracker entfernen**.
 
 **Ich habe eine Switch ohne Mods.**
 Eine Switch ohne Mods verknüpfen Sie auf gowithme.club per Freundescode, ganz

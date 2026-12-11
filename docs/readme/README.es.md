@@ -129,7 +129,7 @@ El title ID y el nombre del juego, las horas de inicio y fin de cada sesión, el
 tiempo de juego y el apodo del perfil de la consola.
 
 **¿Cómo lo desinstalo?**
-Abre el instalador, pulsa − para ir a Ayuda y luego X **Eliminar el tracker**.
+Abre el instalador, pulsa Y para ir a Ajustes y luego elige **Eliminar el tracker**.
 
 **Tengo una Switch sin modificar.**
 Una Switch sin modificar se vincula en gowithme.club con el código de amigo,

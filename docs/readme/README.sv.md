@@ -125,7 +125,7 @@ Spelets title ID och namn, start- och sluttider för spelpassen, speltid och
 konsolprofilens smeknamn.
 
 **Hur tar jag bort den?**
-Öppna installationsappen, tryck på − för Help och sedan på X för **Remove the tracker**.
+Öppna installationsappen, tryck på Y för Settings och välj sedan **Remove the tracker**.
 
 **Jag har en omoddad Switch.**
 En omoddad Switch länkas på gowithme.club med vänkod (Friend Code), utan

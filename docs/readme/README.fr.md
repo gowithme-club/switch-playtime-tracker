@@ -130,7 +130,7 @@ Le title ID et le nom du jeu, les heures de début et de fin des sessions, le
 temps de jeu et le pseudo du profil de la console.
 
 **Comment le désinstaller ?**
-Ouvrez l’installateur, appuyez sur − pour ouvrir Aide, puis sur X pour **Supprimer le suivi**.
+Ouvrez l’installateur, appuyez sur Y pour ouvrir Paramètres, puis choisissez **Supprimer le suivi**.
 
 **J’ai une Switch non modifiée.**
 Une Switch non modifiée s’associe sur gowithme.club avec son code ami, sans

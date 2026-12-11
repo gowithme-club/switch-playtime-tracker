@@ -20,6 +20,7 @@
 #include "console_id.hpp"
 #include "module_files.hpp"
 #include "old_copies.hpp"
+#include "overlay.hpp"
 #include "pairing.hpp"
 #include "report.hpp"
 #include "screens.hpp"
@@ -58,22 +59,12 @@ std::vector<uint8_t> readFile(const char* path) {
 // What an overlay's config gives `key`; empty when the file or the key is
 // not there.
 std::string readOverlaySetting(const char* path, const char* key) {
-    FILE* file = fopen(path, "r");
-    if (file == NULL) return "";
-    const size_t length = strlen(key);
-    char line[128];
-    std::string value;
-    while (fgets(line, sizeof(line), file) != NULL) {
-        if (strncmp(line, key, length) != 0 || line[length] != '=') continue;
-        value = line + length + 1;
-        while (!value.empty() && (value.back() == '\n' || value.back() == '\r' || value.back() == ' ')) value.pop_back();
-        break;
-    }
-    fclose(file);
+    char value[128];
+    ::readOverlaySetting(path, key, value, sizeof(value));
     return value;
 }
 
-constexpr const char* kUltrahandConfig = "sdmc:/config/ultrahand/config.ini";
+constexpr const char* kUltrahandConfig = ULTRAHAND_CONFIG_FILE;
 
 // The key combination the overlay is set to open with: Ultrahand's own config,
 // else the one Tesla and Ultrahand both read. Empty without an overlay.
@@ -89,11 +80,8 @@ std::string readOverlayCombo() {
 // from the version that made the folder the module writes them into; it
 // shows them unless its settings say otherwise.
 Notifications readNotifications() {
-    struct stat folder;
-    if (stat("sdmc:/config/ultrahand/notifications", &folder) != 0 || !S_ISDIR(folder.st_mode)) {
-        return Notifications::None;
-    }
-    return readOverlaySetting(kUltrahandConfig, "notifications") == "false" ? Notifications::Off : Notifications::On;
+    if (!overlayPathIsFolder(ULTRAHAND_NOTIFY_DIR)) return Notifications::None;
+    return ultrahandNotificationsOn() ? Notifications::On : Notifications::Off;
 }
 
 // Ultrahand switches its notifications when minus is held alone for three
@@ -357,7 +345,11 @@ private:
         u64 now = 0;
         int today = 0;
         std::string todayDate;
-        const bool clock = R_SUCCEEDED(timeGetCurrentTime(TimeType_UserSystemClock, &now)) &&
+        // `ended` is the server's time, so today is told by the clock the
+        // network keeps, which a person cannot move; the console's own only
+        // where that one was never set.
+        const bool clock = (R_SUCCEEDED(timeGetCurrentTime(TimeType_NetworkSystemClock, &now)) ||
+                            R_SUCCEEDED(timeGetCurrentTime(TimeType_UserSystemClock, &now))) &&
                            localDay(now, &today, &todayDate);
         json_object* list = NULL;
         if (json_object_object_get_ex(root, "sessions", &list) && json_object_is_type(list, json_type_array)) {
@@ -565,7 +557,10 @@ private:
         if (!atmosphere_.empty()) fact("atmosphere", atmosphere_);
         fact("console", state_.consoleName);
         fact("language", languageTag(state_.lang));
-        fact("network", state_.network == Network::Ok ? "ok" : state_.network == Network::WifiOff ? "wifi off" : "no internet");
+        fact("network", state_.network == Network::Ok        ? "ok"
+                        : state_.network == Network::WifiOff ? "wifi off"
+                        : state_.network == Network::Unknown ? "unknown"
+                                                             : "no internet");
         fact("overlayNotifications", state_.notifications == Notifications::None ? "no overlay"
                                     : readNotifications() == Notifications::On ? "on" : "off");
         json_object_object_add(facts, "moduleRunning", json_object_new_boolean(state_.moduleRunning));
@@ -578,6 +573,7 @@ private:
         const ReportAnswer answer = sendReport(settings_, factsJson, state_.consoleName, consoleId_);
         state_.reportSending = false;
         state_.reportCode = answer.code;
+        state_.reportRefused = answer.code.empty() && answer.answer.status != 0;
         if (answer.code.empty()) state_.reportDetail = describeFailure(answer.answer);
     }
 
@@ -816,10 +812,12 @@ private:
             }
             case Screen::Linked:
                 if (down & HidNpadButton_A) return false;
-                if (down & HidNpadButton_Y) {
+                // Nothing to open while the settings hold no row: no overlay
+                // to notify through, and the history still uploading.
+                if ((down & HidNpadButton_Y) && rereadNotifications()) dirty = true;
+                if ((down & HidNpadButton_Y) && !settingsRows(state_).empty()) {
                     settings_ = readSettings();
                     state_.toasts = settings_.toasts;
-                    state_.notifications = readNotifications();
                     state_.settingsRow = 0;
                     state_.screen = Screen::Settings;
                     dirty = true;

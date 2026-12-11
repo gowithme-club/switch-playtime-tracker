@@ -41,8 +41,10 @@ static FILE* openLog() {
     fseek(f, 0, SEEK_END);
     if (ftell(f) < MAX_LOG_BYTES) return f;
     fclose(f);
+    // A log that could not be put aside is not emptied: it goes on growing
+    // until it can be, as when the installer is reading the previous one.
     remove(LOG_PREVIOUS_FILE);
-    rename(LOG_FILE_PATH, LOG_PREVIOUS_FILE);
+    if (rename(LOG_FILE_PATH, LOG_PREVIOUS_FILE) != 0) return fopen(LOG_FILE_PATH, "a");
     f = fopen(LOG_FILE_PATH, "w");
     if (f) fprintf(f, "--- " MODULE_CLIENT ", log continued ---\n");
     return f;

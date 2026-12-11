@@ -130,7 +130,7 @@ Pelin title ID:n ja nimen, pelikertojen alkamis- ja päättymisajat, peliajan ja
 konsoliprofiilin nimimerkin.
 
 **Miten poistan sen?**
-Avaa asennusohjelma, avaa Help painamalla − ja paina sitten X **Remove the tracker**.
+Avaa asennusohjelma, avaa Settings painamalla Y ja valitse sitten **Remove the tracker**.
 
 **Minulla on modaamaton Switch.**
 Modaamattoman Switchin voi yhdistää palvelussa gowithme.club kaverikoodilla
