@@ -28,6 +28,7 @@ enum Text {
     T_PAIR_LEAD,
     T_PAIR_RETRYING,
     T_PAIR_EXPIRES,
+    T_PAIR_AUTO,
     T_GETTING_CODE,
     T_INSTALLING,
     T_UPDATING,
@@ -47,7 +48,9 @@ enum Text {
     T_SESSIONS_2,
     T_HOURS_SHORT,
     T_MINUTES_SHORT,
+    T_MINUTES_UNDER,
     T_DATE,
+    T_DATE_SHORT,
     T_MONTH_1,
     T_MONTH_2,
     T_MONTH_3,
@@ -86,10 +89,47 @@ enum Text {
     T_POINT_BACKGROUND,
     T_POINT_LINK,
     T_POINT_FREE,
+    T_FEATURES_TITLE,
+    T_FEAT_HISTORY,
+    T_FEAT_HISTORY_TEXT,
+    T_FEAT_LIVE,
+    T_FEAT_LIVE_TEXT,
+    T_FEAT_USERS,
+    T_FEAT_USERS_TEXT,
+    T_FEAT_OFFLINE,
+    T_FEAT_OFFLINE_TEXT,
     T_TRACKER_DOWN,
     T_NOT_COUNTED,
     T_STARTS,
     T_RUNS_BACKGROUND,
+    T_NO_CONNECTION,
+    T_NO_CONNECTION_KEPT,
+    T_WIFI_OFF,
+    T_WIFI_TURN_ON,
+    T_NO_INTERNET,
+    T_CHECK_NETWORK,
+    T_RECENT_SESSIONS,
+    T_TODAY,
+    T_YESTERDAY,
+    T_OVERLAY_HINT,
+    T_SEND_REPORT,
+    T_SENDING_REPORT,
+    T_REPORT_SENT,
+    T_REPORT_CODE,
+    T_REPORT_FAILED,
+    T_RELINK_TITLE,
+    T_RELINK_LEAD,
+    T_REPORT_CONTENTS,
+    T_CHOOSE_PROFILE,
+    T_CHOOSE_PROFILE_LEAD,
+    T_SETTINGS,
+    T_SETTING_TOASTS,
+    T_SETTING_TOASTS_TEXT,
+    T_SETTING_ON,
+    T_SETTING_OFF,
+    T_SELECT,
+    T_NOTIFY_OFF,
+    T_NOTIFY_HOLD,
     T_RUNS_YOUR_PROFILE,
     T_YOUR_PROFILE,
     T_RECORDED_HERE,
@@ -348,6 +388,21 @@ static const char* const kTexts[][LANG_COUNT] = {
         "코드 변경까지 {}",  // ko
         "验证码将在{}后更新",  // zh-Hans
         "驗證碼將在{}後更新",  // zh-Hant
+    },
+    {  // T_PAIR_AUTO
+        "Sign in on the site and this screen updates by itself.",  // en
+        "Войдите на сайте, и этот экран обновится сам.",  // ru
+        "サイトで\u200bログインすると、\u200bこの画面は\u200b自動で\u200b切り替わります。",  // ja
+        "Connectez-vous sur le site : cet écran se met à jour tout seul.",  // fr
+        "Inicia sesión en el sitio y esta pantalla se actualizará sola.",  // es
+        "Melde dich auf der Website an, dieser Bildschirm aktualisiert sich von selbst.",  // de
+        "Accedi al sito e questa schermata si aggiorna da sola.",  // it
+        "Log in op de site en dit scherm werkt zichzelf bij.",  // nl
+        "Inicia sessão no site e este ecrã atualiza-se sozinho.",  // pt
+        "Faça login no site e esta tela se atualiza sozinha.",  // pt-BR
+        "사이트에서 로그인하면 이 화면이 자동으로 바뀝니다.",  // ko
+        "在网站\u200b登录后，\u200b此画面\u200b会自动\u200b更新。",  // zh-Hans
+        "在網站\u200b登入後，\u200b此畫面\u200b會自動\u200b更新。",  // zh-Hant
     },
     {  // T_GETTING_CODE
         "Getting a code…",  // en
@@ -634,6 +689,21 @@ static const char* const kTexts[][LANG_COUNT] = {
         "{}分钟",  // zh-Hans
         "{}分鐘",  // zh-Hant
     },
+    {  // T_MINUTES_UNDER
+        "< 1 min",  // en
+        "< 1 мин",  // ru
+        "1分未満",  // ja
+        "< 1 min",  // fr
+        "< 1 min",  // es
+        "< 1 Min.",  // de
+        "< 1 min",  // it
+        "< 1 min",  // nl
+        "< 1 min",  // pt
+        "< 1 min",  // pt-BR
+        "1분 미만",  // ko
+        "不到1分钟",  // zh-Hans
+        "不到1分鐘",  // zh-Hant
+    },
     {  // T_DATE
         "{month} {day}, {year}",  // en
         "{day} {month} {year}",  // ru
@@ -648,6 +718,21 @@ static const char* const kTexts[][LANG_COUNT] = {
         "{year}년 {month} {day}일",  // ko
         "{year}年{month}{day}日",  // zh-Hans
         "{year}年{month}{day}日",  // zh-Hant
+    },
+    {  // T_DATE_SHORT
+        "{month} {day}",  // en
+        "{day} {month}",  // ru
+        "{month}{day}日",  // ja
+        "{day} {month}",  // fr
+        "{day} de {month}",  // es
+        "{day}. {month}",  // de
+        "{day} {month}",  // it
+        "{day} {month}",  // nl
+        "{day} de {month}",  // pt
+        "{day} de {month}",  // pt-BR
+        "{month} {day}일",  // ko
+        "{month}{day}日",  // zh-Hans
+        "{month}{day}日",  // zh-Hant
     },
     {  // T_MONTH_1
         "January",  // en
@@ -1219,6 +1304,141 @@ static const char* const kTexts[][LANG_COUNT] = {
         "免费，\u200b开源",  // zh-Hans
         "免費，\u200b開放原始碼",  // zh-Hant
     },
+    {  // T_FEATURES_TITLE
+        "What you get",  // en
+        "Что вы получите",  // ru
+        "できること",  // ja
+        "Ce que vous obtenez",  // fr
+        "Qué obtienes",  // es
+        "Das bekommst du",  // de
+        "Cosa ottieni",  // it
+        "Wat je krijgt",  // nl
+        "O que recebes",  // pt
+        "O que você ganha",  // pt-BR
+        "제공되는 기능",  // ko
+        "你将获得",  // zh-Hans
+        "你將獲得",  // zh-Hant
+    },
+    {  // T_FEAT_HISTORY
+        "Your whole history",  // en
+        "Вся история",  // ru
+        "これまでの全記録",  // ja
+        "Tout votre historique",  // fr
+        "Todo tu historial",  // es
+        "Dein ganzer Verlauf",  // de
+        "Tutta la tua cronologia",  // it
+        "Je hele geschiedenis",  // nl
+        "Todo o teu histórico",  // pt
+        "Todo o seu histórico",  // pt-BR
+        "전체 플레이 기록",  // ko
+        "完整的游戏记录",  // zh-Hans
+        "完整的遊戲紀錄",  // zh-Hant
+    },
+    {  // T_FEAT_HISTORY_TEXT
+        "Every game and hour from this console, past years too.",  // en
+        "Все игры и часы с этой консоли, прошлые годы тоже.",  // ru
+        "この本体の\u200bゲームと\u200bプレイ時間を、\u200b過去の年の分も\u200bまとめて\u200b記録します。",  // ja
+        "Tous les jeux et toutes les heures de cette console, années passées comprises.",  // fr
+        "Todos los juegos y horas de esta consola, también de años anteriores.",  // es
+        "Alle Spiele und Stunden dieser Konsole, auch aus früheren Jahren.",  // de
+        "Tutti i giochi e le ore di questa console, anche degli anni passati.",  // it
+        "Alle games en uren van deze console, ook van vorige jaren.",  // nl
+        "Todos os jogos e horas desta consola, também de anos anteriores.",  // pt
+        "Todos os jogos e horas deste console, também de anos anteriores.",  // pt-BR
+        "이 콘솔의 모든 게임과 시간을 지난 몇 년 치까지 기록합니다.",  // ko
+        "这台主机上的\u200b全部游戏\u200b和时长，\u200b往年的\u200b也包括在内。",  // zh-Hans
+        "這台主機上的\u200b全部遊戲\u200b和時數，\u200b往年的\u200b也包括在內。",  // zh-Hant
+    },
+    {  // T_FEAT_LIVE
+        "Playing now",  // en
+        "Играет сейчас",  // ru
+        "プレイ中の表示",  // ja
+        "En train de jouer",  // fr
+        "Jugando ahora",  // es
+        "Spielt gerade",  // de
+        "In gioco ora",  // it
+        "Speelt nu",  // nl
+        "A jogar agora",  // pt
+        "Jogando agora",  // pt-BR
+        "지금 플레이 중",  // ko
+        "正在游玩",  // zh-Hans
+        "正在遊玩",  // zh-Hant
+    },
+    {  // T_FEAT_LIVE_TEXT
+        "Your profile shows what you are playing right now.",  // en
+        "В профиле видно, во что вы играете прямо сейчас.",  // ru
+        "いま\u200bプレイしている\u200bゲームが\u200bプロフィールに\u200b表示されます。",  // ja
+        "Votre profil montre à quoi vous jouez en ce moment.",  // fr
+        "Tu perfil muestra a qué estás jugando ahora mismo.",  // es
+        "Dein Profil zeigt, was du gerade spielst.",  // de
+        "Il tuo profilo mostra a cosa stai giocando in questo momento.",  // it
+        "Je profiel laat zien wat je nu speelt.",  // nl
+        "O teu perfil mostra o que estás a jogar neste momento.",  // pt
+        "Seu perfil mostra o que você está jogando neste momento.",  // pt-BR
+        "지금 하고 있는 게임이 프로필에 표시됩니다.",  // ko
+        "个人资料\u200b会显示\u200b你现在\u200b正在玩的\u200b游戏。",  // zh-Hans
+        "個人檔案\u200b會顯示\u200b你現在\u200b正在玩的\u200b遊戲。",  // zh-Hant
+    },
+    {  // T_FEAT_USERS
+        "Every user separately",  // en
+        "Каждый пользователь отдельно",  // ru
+        "ユーザーごとに記録",  // ja
+        "Chaque utilisateur à part",  // fr
+        "Cada usuario por separado",  // es
+        "Jeder Nutzer für sich",  // de
+        "Ogni utente a parte",  // it
+        "Elke gebruiker apart",  // nl
+        "Cada utilizador à parte",  // pt
+        "Cada usuário separado",  // pt-BR
+        "사용자별로 따로",  // ko
+        "每位用户单独统计",  // zh-Hans
+        "每位使用者分開統計",  // zh-Hant
+    },
+    {  // T_FEAT_USERS_TEXT
+        "Each user's games on this console are counted separately.",  // en
+        "Игры каждого пользователя консоли считаются отдельно.",  // ru
+        "本体の\u200bユーザーごとに、\u200bプレイした\u200bゲームを\u200b別々に\u200b記録します。",  // ja
+        "Les jeux de chaque utilisateur de la console sont comptés à part.",  // fr
+        "Los juegos de cada usuario de la consola se cuentan por separado.",  // es
+        "Die Spiele jedes Nutzers dieser Konsole werden getrennt gezählt.",  // de
+        "I giochi di ogni utente della console sono contati a parte.",  // it
+        "De games van elke gebruiker van deze console worden apart geteld.",  // nl
+        "Os jogos de cada utilizador da consola são contados à parte.",  // pt
+        "Os jogos de cada usuário do console são contados separadamente.",  // pt-BR
+        "콘솔의 사용자마다 플레이한 게임을 따로 기록합니다.",  // ko
+        "主机上\u200b每位用户\u200b玩的游戏\u200b会分开统计。",  // zh-Hans
+        "主機上\u200b每位使用者\u200b玩的遊戲\u200b會分開統計。",  // zh-Hant
+    },
+    {  // T_FEAT_OFFLINE
+        "Works offline too",  // en
+        "Без интернета тоже",  // ru
+        "オフラインでも記録",  // ja
+        "Même hors ligne",  // fr
+        "También sin conexión",  // es
+        "Auch offline",  // de
+        "Anche offline",  // it
+        "Ook offline",  // nl
+        "Também offline",  // pt
+        "Também offline",  // pt-BR
+        "오프라인에서도",  // ko
+        "离线也能记录",  // zh-Hans
+        "離線也能記錄",  // zh-Hant
+    },
+    {  // T_FEAT_OFFLINE_TEXT
+        "Games played offline go up once the console is back online.",  // en
+        "Игры без сети уйдут на сайт, когда консоль выйдет в интернет.",  // ru
+        "オフラインでの\u200bプレイは、\u200b本体が\u200bオンラインに\u200b戻ると\u200b送信されます。",  // ja
+        "Les parties jouées hors ligne sont envoyées dès que la console est de nouveau en ligne.",  // fr
+        "Las partidas sin conexión se suben cuando la consola vuelve a estar en línea.",  // es
+        "Offline gespielte Spiele werden hochgeladen, sobald die Konsole wieder online ist.",  // de
+        "Le partite giocate offline vengono inviate quando la console torna online.",  // it
+        "Offline gespeelde games gaan omhoog zodra de console weer online is.",  // nl
+        "Os jogos jogados offline são enviados quando a consola voltar a estar online.",  // pt
+        "Os jogos jogados offline são enviados quando o console voltar a ficar online.",  // pt-BR
+        "오프라인에서 플레이한 기록은 콘솔이 다시 온라인이 되면 올라갑니다.",  // ko
+        "离线时\u200b玩的游戏，\u200b会在主机\u200b重新联网后\u200b上传。",  // zh-Hans
+        "離線時\u200b玩的遊戲，\u200b會在主機\u200b重新連線後\u200b上傳。",  // zh-Hant
+    },
     {  // T_TRACKER_DOWN
         "The tracker isn't running",  // en
         "Трекер не запущен",  // ru
@@ -1251,7 +1471,7 @@ static const char* const kTexts[][LANG_COUNT] = {
     },
     {  // T_STARTS
         "Open this app again. The tracker starts by itself.",  // en
-        "Откройте это приложение ещё раз — трекер запустится сам.",  // ru
+        "Откройте это приложение ещё раз, и трекер запустится сам.",  // ru
         "このアプリを\u200bもう一度\u200b開くと、\u200bトラッカーが\u200b自動で\u200b起動します。",  // ja
         "Rouvrez cette application\u00a0: le suivi se lancera tout seul.",  // fr
         "Vuelve a abrir esta app: el tracker se iniciará solo.",  // es
@@ -1265,19 +1485,439 @@ static const char* const kTexts[][LANG_COUNT] = {
         "再次開啟\u200b本程式，\u200b追蹤器\u200b會自動啟動。",  // zh-Hant
     },
     {  // T_RUNS_BACKGROUND
-        "Runs in the background. You can close this app",  // en
-        "Работает в фоне — приложение можно закрыть",  // ru
-        "バックグラウンドで\u200b動作中。\u200bアプリは\u200b終了できます",  // ja
-        "Actif en arrière-plan : vous pouvez fermer l’application",  // fr
-        "Funciona en segundo plano: puedes cerrar la aplicación",  // es
-        "Läuft im Hintergrund – du kannst die App schließen",  // de
-        "Funziona in background: puoi chiudere questa app",  // it
-        "Draait op de achtergrond – je kunt deze app sluiten",  // nl
-        "Funciona em segundo plano: podes fechar a aplicação",  // pt
-        "Funciona em segundo plano: você pode fechar o app",  // pt-BR
-        "백그라운드에서 실행 중. 앱은 닫아도 됩니다",  // ko
-        "正在\u200b后台运行，\u200b可以关闭\u200b此应用",  // zh-Hans
-        "正在\u200b背景執行，\u200b可以關閉\u200b此應用程式",  // zh-Hant
+        "The tracker is running. You can close this app",  // en
+        "Трекер работает, приложение можно закрыть",  // ru
+        "トラッカーは\u200b動作中。\u200bアプリは\u200b終了できます",  // ja
+        "Le suivi est actif : vous pouvez fermer l’application",  // fr
+        "El tracker funciona: puedes cerrar la aplicación",  // es
+        "Der Tracker läuft – du kannst die App schließen",  // de
+        "Il tracker funziona: puoi chiudere questa app",  // it
+        "De tracker draait – je kunt deze app sluiten",  // nl
+        "O rastreador funciona: podes fechar a aplicação",  // pt
+        "O rastreador funciona: você pode fechar o app",  // pt-BR
+        "트래커 실행 중. 앱은 닫아도 됩니다",  // ko
+        "追踪器\u200b正在运行，\u200b可以关闭\u200b此应用",  // zh-Hans
+        "追蹤器\u200b正在執行，\u200b可以關閉\u200b此應用程式",  // zh-Hant
+    },
+    {  // T_NO_CONNECTION
+        "No connection to gowithme.club",  // en
+        "Нет связи с gowithme.club",  // ru
+        "gowithme.clubに\u200b接続できません",  // ja
+        "Pas de connexion à gowithme.club",  // fr
+        "Sin conexión con gowithme.club",  // es
+        "Keine Verbindung zu gowithme.club",  // de
+        "Nessuna connessione a gowithme.club",  // it
+        "Geen verbinding met gowithme.club",  // nl
+        "Sem ligação ao gowithme.club",  // pt
+        "Sem conexão com o gowithme.club",  // pt-BR
+        "gowithme.club에 연결할 수 없음",  // ko
+        "无法连接\u200bgowithme.club",  // zh-Hans
+        "無法連線\u200b至\u200bgowithme.club",  // zh-Hant
+    },
+    {  // T_NO_CONNECTION_KEPT
+        "Your games are still recorded and go up once the connection is back.",  // en
+        "Игры всё равно записываются и уйдут на сайт, когда связь вернётся.",  // ru
+        "プレイは\u200b引き続き\u200b記録され、\u200b接続が\u200b戻ると\u200b送信されます。",  // ja
+        "Vos parties sont toujours enregistrées et seront envoyées dès que la connexion reviendra.",  // fr
+        "Tus partidas se siguen registrando y se subirán cuando vuelva la conexión.",  // es
+        "Deine Spiele werden weiter aufgezeichnet und hochgeladen, sobald die Verbindung zurück ist.",  // de
+        "Le tue partite vengono comunque registrate e saranno inviate quando la connessione tornerà.",  // it
+        "Je games worden nog steeds vastgelegd en gaan omhoog zodra de verbinding terug is.",  // nl
+        "Os teus jogos continuam a ser registados e são enviados quando a ligação voltar.",  // pt
+        "Seus jogos continuam sendo registrados e serão enviados quando a conexão voltar.",  // pt-BR
+        "플레이 기록은 계속 저장되며 연결이 돌아오면 올라갑니다.",  // ko
+        "游戏记录\u200b仍在\u200b保存，\u200b连接\u200b恢复后\u200b就会\u200b上传。",  // zh-Hans
+        "遊戲紀錄\u200b仍在\u200b保存，\u200b連線\u200b恢復後\u200b就會\u200b上傳。",  // zh-Hant
+    },
+    {  // T_WIFI_OFF
+        "Wi-Fi is off",  // en
+        "Wi-Fi выключен",  // ru
+        "Wi-Fiが\u200bオフです",  // ja
+        "Le Wi-Fi est désactivé",  // fr
+        "El Wi-Fi está desactivado",  // es
+        "WLAN ist aus",  // de
+        "Il Wi-Fi è disattivato",  // it
+        "Wifi staat uit",  // nl
+        "O Wi-Fi está desligado",  // pt
+        "O Wi-Fi está desligado",  // pt-BR
+        "Wi-Fi가 꺼져 있음",  // ko
+        "Wi-Fi\u200b已关闭",  // zh-Hans
+        "Wi-Fi\u200b已關閉",  // zh-Hant
+    },
+    {  // T_WIFI_TURN_ON
+        "Hold HOME and turn off airplane mode.",  // en
+        "Удерживайте кнопку HOME и выключите режим полёта.",  // ru
+        "HOMEボタンを\u200b長押しして\u200b機内モードを\u200bオフに\u200bしてください。",  // ja
+        "Maintenez HOME enfoncé et désactivez le mode avion.",  // fr
+        "Mantén pulsado HOME y desactiva el modo avión.",  // es
+        "Halte HOME gedrückt und schalte den Flugmodus aus.",  // de
+        "Tieni premuto HOME e disattiva la modalità aereo.",  // it
+        "Houd HOME ingedrukt en zet de vliegtuigmodus uit.",  // nl
+        "Mantém HOME premido e desativa o modo de voo.",  // pt
+        "Mantenha HOME pressionado e desative o modo avião.",  // pt-BR
+        "HOME 버튼을 길게 누르고 비행기 모드를 끄세요.",  // ko
+        "长按\u200bHOME键，\u200b关闭\u200b飞行模式。",  // zh-Hans
+        "長按\u200bHOME鍵，\u200b關閉\u200b飛航模式。",  // zh-Hant
+    },
+    {  // T_NO_INTERNET
+        "Not connected to the internet",  // en
+        "Нет подключения к интернету",  // ru
+        "インターネットに\u200b接続されていません",  // ja
+        "Pas de connexion à Internet",  // fr
+        "Sin conexión a internet",  // es
+        "Keine Internetverbindung",  // de
+        "Nessuna connessione a Internet",  // it
+        "Geen internetverbinding",  // nl
+        "Sem ligação à internet",  // pt
+        "Sem conexão com a internet",  // pt-BR
+        "인터넷에 연결되어 있지 않음",  // ko
+        "未连接\u200b互联网",  // zh-Hans
+        "未連線\u200b網際網路",  // zh-Hant
+    },
+    {  // T_CHECK_NETWORK
+        "Check the internet connection in System Settings.",  // en
+        "Проверьте подключение к интернету в настройках консоли.",  // ru
+        "本体設定で\u200bインターネット接続を\u200b確認してください。",  // ja
+        "Vérifiez la connexion Internet dans les paramètres de la console.",  // fr
+        "Revisa la conexión a internet en la configuración de la consola.",  // es
+        "Prüfe die Internetverbindung in den Systemeinstellungen.",  // de
+        "Controlla la connessione a Internet nelle impostazioni di sistema.",  // it
+        "Controleer de internetverbinding in de systeeminstellingen.",  // nl
+        "Verifica a ligação à internet nas definições da consola.",  // pt
+        "Verifique a conexão com a internet nas configurações do console.",  // pt-BR
+        "설정에서 인터넷 연결을 확인하세요.",  // ko
+        "请在\u200b系统设置中\u200b检查\u200b网络连接。",  // zh-Hans
+        "請在\u200b系統設定中\u200b檢查\u200b網路連線。",  // zh-Hant
+    },
+    {  // T_RECENT_SESSIONS
+        "Latest sessions sent",  // en
+        "Последние отправленные сессии",  // ru
+        "最近送信したプレイ",  // ja
+        "Dernières sessions envoyées",  // fr
+        "Últimas sesiones enviadas",  // es
+        "Zuletzt gesendete Sitzungen",  // de
+        "Ultime sessioni inviate",  // it
+        "Laatst verstuurde sessies",  // nl
+        "Últimas sessões enviadas",  // pt
+        "Últimas sessões enviadas",  // pt-BR
+        "최근에 보낸 세션",  // ko
+        "最近上传的游戏",  // zh-Hans
+        "最近上傳的遊戲",  // zh-Hant
+    },
+    {  // T_TODAY
+        "today",  // en
+        "сегодня",  // ru
+        "今日",  // ja
+        "aujourd’hui",  // fr
+        "hoy",  // es
+        "heute",  // de
+        "oggi",  // it
+        "vandaag",  // nl
+        "hoje",  // pt
+        "hoje",  // pt-BR
+        "오늘",  // ko
+        "今天",  // zh-Hans
+        "今天",  // zh-Hant
+    },
+    {  // T_YESTERDAY
+        "yesterday",  // en
+        "вчера",  // ru
+        "昨日",  // ja
+        "hier",  // fr
+        "ayer",  // es
+        "gestern",  // de
+        "ieri",  // it
+        "gisteren",  // nl
+        "ontem",  // pt
+        "ontem",  // pt-BR
+        "어제",  // ko
+        "昨天",  // zh-Hans
+        "昨天",  // zh-Hant
+    },
+    {  // T_OVERLAY_HINT
+        "Check Sysmodules in the overlay",  // en
+        "Проверьте Sysmodules в оверлее",  // ru
+        "オーバーレイのSysmodulesを確認",  // ja
+        "Vérifiez Sysmodules dans l’overlay",  // fr
+        "Revisa Sysmodules en el overlay",  // es
+        "Sysmodules im Overlay prüfen",  // de
+        "Controlla Sysmodules nell’overlay",  // it
+        "Controleer Sysmodules in de overlay",  // nl
+        "Verifica Sysmodules no overlay",  // pt
+        "Verifique Sysmodules no overlay",  // pt-BR
+        "오버레이의 Sysmodules 확인",  // ko
+        "查看插件中的Sysmodules",  // zh-Hans
+        "查看外掛中的Sysmodules",  // zh-Hant
+    },
+    {  // T_SEND_REPORT
+        "Send a report",  // en
+        "Отправить отчёт",  // ru
+        "レポートを送信",  // ja
+        "Envoyer un rapport",  // fr
+        "Enviar informe",  // es
+        "Bericht senden",  // de
+        "Invia report",  // it
+        "Rapport versturen",  // nl
+        "Enviar relatório",  // pt
+        "Enviar relatório",  // pt-BR
+        "보고서 보내기",  // ko
+        "发送报告",  // zh-Hans
+        "傳送報告",  // zh-Hant
+    },
+    {  // T_SENDING_REPORT
+        "Sending the report…",  // en
+        "Отправляем отчёт…",  // ru
+        "レポートを送信中…",  // ja
+        "Envoi du rapport…",  // fr
+        "Enviando el informe…",  // es
+        "Bericht wird gesendet …",  // de
+        "Invio del report…",  // it
+        "Rapport wordt verstuurd…",  // nl
+        "A enviar o relatório…",  // pt
+        "Enviando o relatório…",  // pt-BR
+        "보고서를 보내는 중…",  // ko
+        "正在发送报告…",  // zh-Hans
+        "正在傳送報告…",  // zh-Hant
+    },
+    {  // T_REPORT_SENT
+        "Report sent",  // en
+        "Отчёт отправлен",  // ru
+        "レポートを送信しました",  // ja
+        "Rapport envoyé",  // fr
+        "Informe enviado",  // es
+        "Bericht gesendet",  // de
+        "Report inviato",  // it
+        "Rapport verstuurd",  // nl
+        "Relatório enviado",  // pt
+        "Relatório enviado",  // pt-BR
+        "보고서를 보냈습니다",  // ko
+        "报告已发送",  // zh-Hans
+        "報告已傳送",  // zh-Hant
+    },
+    {  // T_REPORT_CODE
+        "Send this code to support.",  // en
+        "Отправьте этот код в поддержку.",  // ru
+        "このコードを\u200bサポートに\u200b送ってください。",  // ja
+        "Envoyez ce code à l’assistance.",  // fr
+        "Envía este código a soporte.",  // es
+        "Schick diesen Code an den Support.",  // de
+        "Invia questo codice all’assistenza.",  // it
+        "Stuur deze code naar ondersteuning.",  // nl
+        "Envia este código ao suporte.",  // pt
+        "Envie este código para o suporte.",  // pt-BR
+        "이 코드를 문의할 때 보내 주세요.",  // ko
+        "请将这组\u200b代码\u200b发给客服。",  // zh-Hans
+        "請將這組\u200b代碼\u200b傳給客服。",  // zh-Hant
+    },
+    {  // T_REPORT_FAILED
+        "The report wasn't sent",  // en
+        "Отчёт не отправлен",  // ru
+        "レポートを送信できませんでした",  // ja
+        "Le rapport n’a pas été envoyé",  // fr
+        "No se ha enviado el informe",  // es
+        "Bericht nicht gesendet",  // de
+        "Report non inviato",  // it
+        "Rapport niet verstuurd",  // nl
+        "O relatório não foi enviado",  // pt
+        "O relatório não foi enviado",  // pt-BR
+        "보고서를 보내지 못했습니다",  // ko
+        "报告未能发送",  // zh-Hans
+        "報告未能傳送",  // zh-Hant
+    },
+    {  // T_RELINK_TITLE
+        "Link again?",  // en
+        "Привязать заново?",  // ru
+        "連携し直しますか？",  // ja
+        "Associer à nouveau ?",  // fr
+        "¿Volver a vincular?",  // es
+        "Neu verknüpfen?",  // de
+        "Collegare di nuovo?",  // it
+        "Opnieuw koppelen?",  // nl
+        "Voltar a vincular?",  // pt
+        "Vincular de novo?",  // pt-BR
+        "다시 연동할까요?",  // ko
+        "要重新连动吗？",  // zh-Hans
+        "要重新連動嗎？",  // zh-Hant
+    },
+    {  // T_RELINK_LEAD
+        "The console stops sending games until you enter a new code on the site.",  // en
+        "Консоль перестанет отправлять игры, пока вы не введёте новый код на сайте.",  // ru
+        "サイトで\u200b新しいコードを\u200b入力するまで、\u200bこの本体から\u200bゲームが\u200b送信されなくなります。",  // ja
+        "La console n’enverra plus vos jeux tant que vous n’aurez pas saisi un nouveau code sur le site.",  // fr
+        "La consola dejará de enviar juegos hasta que escribas un código nuevo en la web.",  // es
+        "Die Konsole sendet keine Spiele mehr, bis du auf der Website einen neuen Code eingibst.",  // de
+        "La console smetterà di inviare giochi finché non inserisci un nuovo codice sul sito.",  // it
+        "De console stuurt geen games meer totdat je een nieuwe code invoert op de website.",  // nl
+        "A consola deixará de enviar jogos até introduzires um novo código no site.",  // pt
+        "O console vai parar de enviar jogos até você digitar um novo código no site.",  // pt-BR
+        "사이트에서 새 코드를 입력할 때까지 콘솔이 게임을 보내지 않습니다.",  // ko
+        "在网站\u200b输入新的验证码之前，\u200b这台主机\u200b将不再\u200b同步游戏。",  // zh-Hans
+        "在網站\u200b輸入新的驗證碼之前，\u200b這台主機\u200b將不再\u200b同步遊戲。",  // zh-Hant
+    },
+    {  // T_REPORT_CONTENTS
+        "The report holds the tracker's logs and details about the console.",  // en
+        "В отчёте логи трекера и сведения о консоли.",  // ru
+        "レポートには\u200bトラッカーの\u200bログと\u200b本体の情報が\u200b含まれます。",  // ja
+        "Le rapport contient les journaux du suivi et des informations sur la console.",  // fr
+        "El informe incluye los registros del tracker y datos de la consola.",  // es
+        "Der Bericht enthält die Protokolle des Trackers und Angaben zur Konsole.",  // de
+        "Il report contiene i log del tracker e i dati della console.",  // it
+        "Het rapport bevat de logboeken van de tracker en gegevens over de console.",  // nl
+        "O relatório contém os registos do rastreador e dados da consola.",  // pt
+        "O relatório contém os registros do rastreador e dados do console.",  // pt-BR
+        "보고서에는 트래커 로그와 콘솔 정보가 들어 있습니다.",  // ko
+        "报告包含\u200b追踪器的日志\u200b和主机信息。",  // zh-Hans
+        "報告包含\u200b追蹤器的記錄\u200b和主機資訊。",  // zh-Hant
+    },
+    {  // T_CHOOSE_PROFILE
+        "Who are you on this console?",  // en
+        "Кто вы на этой консоли?",  // ru
+        "あなたはどのユーザーですか?",  // ja
+        "Qui êtes-vous sur cette console ?",  // fr
+        "¿Quién eres en esta consola?",  // es
+        "Wer bist du auf dieser Konsole?",  // de
+        "Chi sei su questa console?",  // it
+        "Wie ben jij op deze console?",  // nl
+        "Quem és tu nesta consola?",  // pt
+        "Quem é você neste console?",  // pt-BR
+        "이 콘솔에서 누구인가요?",  // ko
+        "你是这台主机上的哪位用户?",  // zh-Hans
+        "你是這台主機上的哪位使用者?",  // zh-Hant
+    },
+    {  // T_CHOOSE_PROFILE_LEAD
+        "This user's games go to your profile on the site. The console's other users can be added there.",  // en
+        "Игры этого пользователя пойдут в ваш профиль на сайте. Остальных пользователей консоли можно добавить там же.",  // ru
+        "このユーザーの\u200bゲームが、\u200bサイトの\u200bあなたの\u200bプロフィールに\u200b記録されます。\u200b本体の\u200bほかのユーザーは\u200bサイトで\u200b追加できます。",  // ja
+        "Les jeux de cet utilisateur iront dans votre profil sur le site. Les autres utilisateurs de la console peuvent y être ajoutés.",  // fr
+        "Los juegos de este usuario irán a tu perfil en el sitio. Los demás usuarios de la consola se pueden añadir allí.",  // es
+        "Die Spiele dieses Nutzers landen in deinem Profil auf der Website. Die anderen Nutzer der Konsole kannst du dort hinzufügen.",  // de
+        "I giochi di questo utente andranno nel tuo profilo sul sito. Gli altri utenti della console si possono aggiungere lì.",  // it
+        "De games van deze gebruiker komen in je profiel op de site. De andere gebruikers van de console kun je daar toevoegen.",  // nl
+        "Os jogos deste utilizador vão para o teu perfil no site. Os outros utilizadores da consola podem ser adicionados lá.",  // pt
+        "Os jogos deste usuário vão para o seu perfil no site. Os outros usuários do console podem ser adicionados lá.",  // pt-BR
+        "이 사용자의 게임이 사이트의 내 프로필에 기록됩니다. 콘솔의 다른 사용자는 사이트에서 추가할 수 있습니다.",  // ko
+        "这位用户的游戏\u200b会记录到\u200b你在网站上的\u200b个人资料。\u200b主机上的\u200b其他用户\u200b可以在网站上\u200b添加。",  // zh-Hans
+        "這位使用者的遊戲\u200b會記錄到\u200b你在網站上的\u200b個人檔案。\u200b主機上的\u200b其他使用者\u200b可以在網站上\u200b新增。",  // zh-Hant
+    },
+    {  // T_SETTINGS
+        "Settings",  // en
+        "Настройки",  // ru
+        "設定",  // ja
+        "Paramètres",  // fr
+        "Ajustes",  // es
+        "Einstellungen",  // de
+        "Impostazioni",  // it
+        "Instellingen",  // nl
+        "Definições",  // pt
+        "Configurações",  // pt-BR
+        "설정",  // ko
+        "设置",  // zh-Hans
+        "設定",  // zh-Hant
+    },
+    {  // T_SETTING_TOASTS
+        "Notifications after a game",  // en
+        "Уведомления после игры",  // ru
+        "プレイ後の通知",  // ja
+        "Notifications après une partie",  // fr
+        "Notificaciones tras jugar",  // es
+        "Benachrichtigungen nach dem Spielen",  // de
+        "Notifiche dopo una partita",  // it
+        "Meldingen na het spelen",  // nl
+        "Notificações após jogar",  // pt
+        "Notificações após jogar",  // pt-BR
+        "플레이 후 알림",  // ko
+        "游戏结束后的通知",  // zh-Hans
+        "遊戲結束後的通知",  // zh-Hant
+    },
+    {  // T_SETTING_TOASTS_TEXT
+        "After you close a game, shows how long you played.",  // en
+        "После закрытия игры показывает, сколько вы играли.",  // ru
+        "ゲームを\u200b終了したあと、\u200bプレイ時間を\u200b表示します。",  // ja
+        "Après la fermeture d’un jeu, affiche votre temps de jeu.",  // fr
+        "Al cerrar un juego, muestra cuánto has jugado.",  // es
+        "Zeigt nach dem Schließen eines Spiels, wie lange du gespielt hast.",  // de
+        "Dopo la chiusura di un gioco mostra quanto hai giocato.",  // it
+        "Laat na het sluiten van een game zien hoe lang je hebt gespeeld.",  // nl
+        "Depois de fechares um jogo, mostra quanto tempo jogaste.",  // pt
+        "Depois de fechar um jogo, mostra quanto tempo você jogou.",  // pt-BR
+        "게임을 닫은 뒤 플레이한 시간을 보여 줍니다.",  // ko
+        "关闭游戏后\u200b显示\u200b你玩了多久。",  // zh-Hans
+        "關閉遊戲後\u200b顯示\u200b你玩了多久。",  // zh-Hant
+    },
+    {  // T_SETTING_ON
+        "On",  // en
+        "Включены",  // ru
+        "オン",  // ja
+        "Activées",  // fr
+        "Activadas",  // es
+        "An",  // de
+        "Attive",  // it
+        "Aan",  // nl
+        "Ativadas",  // pt
+        "Ativadas",  // pt-BR
+        "켜짐",  // ko
+        "开启",  // zh-Hans
+        "開啟",  // zh-Hant
+    },
+    {  // T_SETTING_OFF
+        "Off",  // en
+        "Выключены",  // ru
+        "オフ",  // ja
+        "Désactivées",  // fr
+        "Desactivadas",  // es
+        "Aus",  // de
+        "Disattivate",  // it
+        "Uit",  // nl
+        "Desativadas",  // pt
+        "Desativadas",  // pt-BR
+        "꺼짐",  // ko
+        "关闭",  // zh-Hans
+        "關閉",  // zh-Hant
+    },
+    {  // T_SELECT
+        "Select",  // en
+        "Выбрать",  // ru
+        "決定",  // ja
+        "Choisir",  // fr
+        "Elegir",  // es
+        "Auswählen",  // de
+        "Seleziona",  // it
+        "Kiezen",  // nl
+        "Escolher",  // pt
+        "Selecionar",  // pt-BR
+        "선택",  // ko
+        "选择",  // zh-Hans
+        "選擇",  // zh-Hant
+    },
+    {  // T_NOTIFY_OFF
+        "Ultrahand notifications are off",  // en
+        "Уведомления Ultrahand выключены",  // ru
+        "Ultrahandの通知オフ",  // ja
+        "Notifications Ultrahand désactivées",  // fr
+        "Notificaciones de Ultrahand desactivadas",  // es
+        "Ultrahand-Benachrichtigungen aus",  // de
+        "Notifiche di Ultrahand disattivate",  // it
+        "Ultrahand-meldingen uit",  // nl
+        "Notificações do Ultrahand desativadas",  // pt
+        "Notificações do Ultrahand desativadas",  // pt-BR
+        "Ultrahand 알림 꺼짐",  // ko
+        "Ultrahand通知已关闭",  // zh-Hans
+        "Ultrahand通知已關閉",  // zh-Hant
+    },
+    {  // T_NOTIFY_HOLD
+        "hold {} for 3 s",  // en
+        "удерживайте {} 3 с",  // ru
+        "{}を3秒長押し",  // ja
+        "maintenez {} 3 s",  // fr
+        "mantén {} 3 s",  // es
+        "{} 3 Sek. halten",  // de
+        "tieni premuto {} 3 s",  // it
+        "houd {} 3 s ingedrukt",  // nl
+        "mantém {} 3 s",  // pt
+        "segure {} por 3 s",  // pt-BR
+        "{} 3초 길게 누르기",  // ko
+        "长按{}3秒",  // zh-Hans
+        "長按{}3秒",  // zh-Hant
     },
     {  // T_RUNS_YOUR_PROFILE
         "Games and hours will show up in your gowithme.club profile.",  // en

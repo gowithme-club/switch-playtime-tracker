@@ -2,6 +2,7 @@
 
 #include <json-c/json.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 
@@ -169,7 +170,7 @@ void ingestSetProfiles(const std::vector<RegisteredUser>& profiles) {
 }
 
 bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 startedAtSec, const std::string& account,
-                     const std::string& profileId, std::string* watermarkOut, std::string* titleNameOut) {
+                     const std::string& profileId, std::string* watermarkOut) {
     char sentAt[32];
     formatIso8601(getCorrectedNowSec(), sentAt, sizeof(sentAt));
 
@@ -257,32 +258,18 @@ bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 starte
     if (!ok) return false;
 
     // The response is the only back-channel the server has: it carries the
-    // sessions watermark that will drive the play-record upload, the name it
-    // resolved for what we said we were running, the newest release and the
-    // owner's page.
+    // sessions watermark that will drive the play-record upload, the newest
+    // release and the owner's page.
     readWatermark(response, watermarkOut);
     readAnswer(response);
-
-    if (titleNameOut != NULL) {
-        titleNameOut->clear();
-        json_object* parsed = json_tokener_parse(response.c_str());
-        if (parsed) {
-            json_object* current = NULL;
-            if (json_object_object_get_ex(parsed, "current", &current) &&
-                json_object_is_type(current, json_type_array) && json_object_array_length(current) > 0) {
-                json_object* first = json_object_array_get_idx(current, 0);
-                if (first != NULL) readBoundedString(first, "titleName", titleNameOut);
-            }
-            json_object_put(parsed);
-        }
-    }
 
     return true;
 }
 
 // Appends `text` as a JSON string literal. Names are UTF-8 and pass through;
 // only quotes, backslashes and control bytes need escaping.
-static void appendJsonString(std::string* out, const std::string& text) {
+template <typename Sink>
+static void appendJsonString(Sink* out, const std::string& text) {
     out->push_back('"');
     for (const char c : text) {
         const unsigned char byte = (unsigned char)c;
@@ -306,69 +293,92 @@ static void appendJsonString(std::string* out, const std::string& text) {
 // grows, held ~64 KB while curl was trying to allocate, and a long session
 // (Super Mario Galaxy 2, 2026-09-23) failed with CURLE_OUT_OF_MEMORY on every
 // attempt, reboot or not.
-static std::string buildPlaySessionsBody(const std::vector<PlayJournalSession>& sessions) {
-    size_t estimate = 64;
-    for (const PlayJournalSession& session : sessions) {
-        estimate += 160 + session.consoleTitle.size() + session.accountHint.size() +
-                    session.accountHintProfileId.size();
-        for (const PlayJournalEvent& event : session.events) {
-            estimate += 112 + event.account.size() + event.profileId.size();
-        }
+//
+// The module is built without exceptions, so a string that cannot get its
+// buffer does not throw: operator new aborts the whole process, and the log
+// says no more than "[Exit] Sysmodule stopping." A batch of long sessions
+// after a scan of a big journal asks for more than the fragmented heap has in
+// one piece, so the room is asked of malloc first, and a body that does not
+// fit is a batch that did not go: the caller halves it, as for curl. The size
+// is counted by writing the body once into a counter, so the string never
+// grows past what it asked for.
+struct LengthCounter {
+    size_t length = 0;
+    LengthCounter& append(const char* text) {
+        length += strlen(text);
+        return *this;
     }
+    void push_back(char) { length++; }
+};
 
-    std::string body;
-    body.reserve(estimate);
+template <typename Sink>
+static void writePlaySessionsBody(const std::vector<PlayJournalSession>& sessions, Sink* body) {
     char number[32];
     // Every slice of a batch shares one offset (finishSession), and it is the
     // slices' own rather than the console's current one.
     snprintf(number, sizeof(number), "%lld",
              (long long)(sessions.empty() ? g_timeOffset : sessions.front().clockOffsetSeconds));
-    body.append("{\"clockOffsetSeconds\":").append(number).append(",\"playSessions\":[");
+    body->append("{\"clockOffsetSeconds\":").append(number).append(",\"playSessions\":[");
 
     for (size_t i = 0; i < sessions.size(); i++) {
         const PlayJournalSession& session = sessions[i];
-        if (i > 0) body.push_back(',');
+        if (i > 0) body->push_back(',');
         char titleId[17];
         snprintf(titleId, sizeof(titleId), "%016llX", (unsigned long long)session.titleId);
         // `title` stays the id: the server names titles itself, and the name
         // the console has is only a hint (consoleTitle).
-        body.append("{\"titleId\":\"").append(titleId).append("\",\"title\":\"").append(titleId).append("\"");
+        body->append("{\"titleId\":\"").append(titleId).append("\",\"title\":\"").append(titleId).append("\"");
         if (!session.consoleTitle.empty()) {
-            body.append(",\"consoleTitle\":");
-            appendJsonString(&body, session.consoleTitle);
+            body->append(",\"consoleTitle\":");
+            appendJsonString(body, session.consoleTitle);
         }
         if (!session.accountHint.empty()) {
-            body.append(",\"accountHint\":");
-            appendJsonString(&body, session.accountHint);
+            body->append(",\"accountHint\":");
+            appendJsonString(body, session.accountHint);
         }
         if (!session.accountHintProfileId.empty()) {
-            body.append(",\"accountHintProfileId\":");
-            appendJsonString(&body, session.accountHintProfileId);
+            body->append(",\"accountHintProfileId\":");
+            appendJsonString(body, session.accountHintProfileId);
         }
-        body.append(",\"events\":[");
+        body->append(",\"events\":[");
         for (size_t j = 0; j < session.events.size(); j++) {
             const PlayJournalEvent& event = session.events[j];
-            if (j > 0) body.push_back(',');
-            body.append("{\"type\":\"").append(playJournalEventTypeName(event.type)).append("\"");
+            if (j > 0) body->push_back(',');
+            body->append("{\"type\":\"").append(playJournalEventTypeName(event.type)).append("\"");
             snprintf(number, sizeof(number), "%llu", (unsigned long long)event.clockTimestamp);
-            body.append(",\"clockTimestamp\":").append(number);
+            body->append(",\"clockTimestamp\":").append(number);
             snprintf(number, sizeof(number), "%llu", (unsigned long long)event.steadyTimestamp);
-            body.append(",\"steadyTimestamp\":").append(number);
+            body->append(",\"steadyTimestamp\":").append(number);
             if (!event.account.empty()) {
-                body.append(",\"account\":");
-                appendJsonString(&body, event.account);
+                body->append(",\"account\":");
+                appendJsonString(body, event.account);
             }
             if (!event.profileId.empty()) {
-                body.append(",\"profileId\":");
-                appendJsonString(&body, event.profileId);
+                body->append(",\"profileId\":");
+                appendJsonString(body, event.profileId);
             }
-            body.push_back('}');
+            body->push_back('}');
         }
-        body.append("]}");
+        body->append("]}");
     }
+    body->append("]}");
+}
 
-    body.append("]}");
-    return body;
+static bool buildPlaySessionsBody(const std::vector<PlayJournalSession>& sessions, std::string* out) {
+    LengthCounter counter;
+    writePlaySessionsBody(sessions, &counter);
+
+    void* room = malloc(counter.length + 1);
+    if (room == NULL) {
+        writeToLog("[Http] A play-sessions body of %u bytes does not fit the heap.", (unsigned)counter.length);
+        return false;
+    }
+    free(room);
+
+    out->clear();
+    out->reserve(counter.length);
+    writePlaySessionsBody(sessions, out);
+    return true;
 }
 
 bool ingestPlaySessions(const IngestConfig& cfg, std::vector<PlayJournalSession>* sessions,
@@ -376,7 +386,8 @@ bool ingestPlaySessions(const IngestConfig& cfg, std::vector<PlayJournalSession>
     if (resultOut != NULL) *resultOut = IngestBatchResult();
     if (sessions->empty()) return true;
 
-    const std::string body = buildPlaySessionsBody(*sessions);
+    std::string body;
+    if (!buildPlaySessionsBody(*sessions, &body)) return false;
     // The body is all the request needs; the sessions go back to the heap
     // before curl asks it for anything.
     std::vector<PlayJournalSession>().swap(*sessions);
@@ -400,6 +411,7 @@ bool ingestPlaySessions(const IngestConfig& cfg, std::vector<PlayJournalSession>
             resultOut->recent = 0;
             resultOut->totalSeconds = 0;
             resultOut->kept.clear();
+            resultOut->latest.clear();
             const u64 nowSec = getCorrectedNowSec();
             // `sessions` lists what was newly stored, already named and timed
             // by the server. Only the first few are kept — see MAX_KEPT.
@@ -419,17 +431,28 @@ bool ingestPlaySessions(const IngestConfig& cfg, std::vector<PlayJournalSession>
                     const u64 ended = parseIso8601(endedAt.c_str());
                     const bool recent = ended != 0 && ended + IngestBatchResult::RECENT_SEC >= nowSec;
                     if (recent) resultOut->recent++;
-                    if (resultOut->kept.size() >= IngestBatchResult::MAX_KEPT) continue;
+                    const bool keep = resultOut->kept.size() < IngestBatchResult::MAX_KEPT;
+                    std::vector<IngestStoredSession>& latest = resultOut->latest;
+                    const bool late = ended != 0 && (latest.size() < IngestBatchResult::MAX_KEPT ||
+                                                     ended > latest.back().ended);
+                    if (!keep && !late) continue;
                     IngestStoredSession entry;
                     entry.seconds = rowSeconds;
                     entry.recent = recent;
+                    entry.ended = ended;
                     json_object* total = NULL;
                     if (json_object_object_get_ex(row, "totalSeconds", &total) && json_object_is_type(total, json_type_int)) {
                         entry.totalSeconds = json_object_get_int(total);
                     }
                     readBoundedString(row, "titleName", &entry.titleName);
                     if (entry.titleName.empty()) readBoundedString(row, "titleId", &entry.titleName);
-                    resultOut->kept.push_back(entry);
+                    if (late) {
+                        size_t at = 0;
+                        while (at < latest.size() && latest[at].ended >= ended) at++;
+                        latest.insert(latest.begin() + at, entry);
+                        if (latest.size() > IngestBatchResult::MAX_KEPT) latest.pop_back();
+                    }
+                    if (keep) resultOut->kept.push_back(entry);
                 }
             }
         }

@@ -3,6 +3,12 @@
 // Files the module and the installer use to talk to each other on the card:
 // they are separate processes and share nothing else.
 
+/// The module's log since it last started, and the one before that: a start
+/// keeps the log it finds as the previous one, so a report for support still
+/// holds what led to a restart.
+#define LOG_FILE "sdmc:/config/gowithme.club/log.txt"
+#define LOG_PREVIOUS_FILE "sdmc:/config/gowithme.club/log.prev.txt"
+
 /// Written by the module after every journal pass, read by the installer to
 /// show the upload's progress: {"behind": bool, "through": "<ISO>",
 /// "position": entry, "total": entries, "sessions", "games", "seconds": this
@@ -17,6 +23,18 @@
 /// are left out when the server sent none. The installer removes the file
 /// when it links the console again.
 #define PROFILE_FILE "sdmc:/config/gowithme.club/profile.json"
+
+/// Present while the module cannot reach the server: written after two
+/// heartbeats in a row failed, removed by the first that goes through and at
+/// the module's start. {"since": <unix seconds>}. The installer shows the
+/// console as offline while it is there and the module runs.
+#define LINK_FILE "sdmc:/config/gowithme.club/link.json"
+
+/// Written by the module when the server stores sessions, read by the
+/// installer to show what went up lately: {"sessions": [{"name", "seconds",
+/// "ended": unix seconds}]}, the three that ended last, newest first. The
+/// installer removes it when it links the console again.
+#define RECENT_FILE "sdmc:/config/gowithme.club/recent.json"
 
 /// Rewritten every second with a counter while the installer is open, removed
 /// when it closes. A counter the module has not seen before means someone is

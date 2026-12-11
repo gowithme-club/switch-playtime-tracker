@@ -23,9 +23,13 @@ enum class Screen {
     Pairing,        ///< the code and its QR code
     Linked,         ///< the console has a key
     ConfirmRemove,  ///< "remove the sysmodule?"
+    ConfirmRelink,  ///< "link again?", asked before the key is dropped
     Removed,
     Failed,
     Help,           ///< where to write, as QR codes
+    Settings,       ///< the notifications, linking again, removing the module
+    ChooseProfile,  ///< which of the console's users the owner is, before the code is asked for
+    Report,         ///< a report for support: on its way, its code, or why it did not go
 };
 
 /// Why `Failed` is shown; the screen says what to do about each.
@@ -34,6 +38,20 @@ enum class Failure {
     Install,  ///< the module could not be written or started
     Offline,  ///< the server could not be reached
     Refused,  ///< the server answered, but not with a code
+};
+
+enum class Network { Unknown, Ok, WifiOff, NoInternet };
+
+/// Whether the overlay shows the tracker's notifications: None without an
+/// overlay that can (only Ultrahand does), else as its settings say.
+enum class Notifications { None, On, Off };
+
+/// One session the site received, as the linked screen lists it.
+struct RecentSession {
+    std::string name;
+    int seconds = 0;
+    int daysAgo = 0;   ///< on the console's own calendar: 0 today, 1 yesterday
+    std::string date;  ///< "2026-12-08", the day it ended there
 };
 
 struct ScreenState {
@@ -56,6 +74,22 @@ struct ScreenState {
 
     std::string moduleVersion;  ///< installed now; empty when there is none
     bool moduleRunning = false;
+    /// The running module has not reached the server lately (LINK_FILE).
+    bool offline = false;
+    /// What the console's own network service says, which names the cause
+    /// before the module has missed two heartbeats.
+    Network network = Network::Unknown;
+    /// The last sessions the site received from this console (RECENT_FILE),
+    /// newest first.
+    std::vector<RecentSession> recent;
+    /// The overlay's key combination as its config writes it ("L+R+DUP"),
+    /// empty when no overlay is installed.
+    std::string overlayCombo;
+    Notifications notifications = Notifications::None;
+    bool toasts = true;   ///< the module shows a notification after a game
+    int settingsRow = 0;  ///< the row of the settings screen the cursor is on
+    /// Holding minus switches the overlay's notifications on and off.
+    bool notificationsHotkey = false;
 
     std::string code;         ///< six digits
     std::string pairUrl;      ///< what the QR code opens
@@ -89,18 +123,39 @@ struct ScreenState {
     Failure failure = Failure::None;
     std::string failureDetail;  ///< a result code or HTTP status, for support
 
+    std::vector<std::string> profileNames;  ///< the console's users, as the chooser lists them
+    int profileRow = 0;                     ///< the one the cursor is on
+    bool reportSending = false;  ///< the report is on its way
+    std::string reportCode;      ///< what the server answered; empty when it did not go
+    std::string reportDetail;    ///< why it did not go, for support
     Screen helpFrom = Screen::Linked;  ///< where help was opened, and where B on it goes back to
 };
 
-/// Whether the help screen also offers to link again and to remove the
-/// module: only when it was opened from a linked console, and not while the
-/// history uploads, which either would cut off.
-inline bool helpManages(const ScreenState& state) {
-    return state.helpFrom == Screen::Linked && !state.historyBehind;
+/// "L+R+DUP" as the controller's own button glyphs, "" when a key is not one
+/// the overlay's config knows.
+std::string overlayComboGlyphs(const std::string& combo);
+
+/// Whether the settings screen also offers to link again and to remove the
+/// module: not while the history uploads, which either would cut off.
+inline bool settingsManage(const ScreenState& state) { return !state.historyBehind; }
+
+/// The rows of the settings screen, top to bottom.
+enum class Setting { Toasts, LinkAgain, Remove };
+
+/// Those on show: the notifications only where an overlay is there to show
+/// them.
+inline std::vector<Setting> settingsRows(const ScreenState& state) {
+    std::vector<Setting> rows;
+    if (state.notifications != Notifications::None) rows.push_back(Setting::Toasts);
+    if (settingsManage(state)) {
+        rows.push_back(Setting::LinkAgain);
+        rows.push_back(Setting::Remove);
+    }
+    return rows;
 }
 
 /// The onboarding a console not linked yet opens on, page by page.
-constexpr int kWelcomePages = 2;
+constexpr int kWelcomePages = 3;
 
 /// A picture from installer/assets: width and height as 32-bit little-endian
 /// words, then straight RGBA. Points into the bytes it was read from.

@@ -15,6 +15,7 @@ constexpr const char* kDefaultIngestUrl = "http://gowithme.club";
 struct Settings {
     std::string token;
     std::string ingestUrl = kDefaultIngestUrl;  ///< no trailing slash
+    bool toasts = true;                         ///< the module's `ultrahandNotify`: on unless switched off
 };
 
 /// The config the module reads.
@@ -24,5 +25,13 @@ Settings readSettings();
 /// temporary file. The module notices the change on
 /// its next pass and starts or stops reporting. False when it could not write.
 bool writeToken(const std::string& token);
+
+/// config.json as text with its token taken out, for a report; empty when
+/// there is no config.
+std::string configWithoutToken();
+
+/// Writes the module's `ultrahandNotify`, the same way: whether it shows a
+/// notification after a game.
+bool writeToasts(bool on);
 
 }  // namespace app

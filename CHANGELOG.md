@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.6.0
+
+- Added the latest sessions sent from the console to the app's screen.
+- Added a message when Wi-Fi is off or the console has no internet.
+- Added a question at linking on a console with several users: which one is yours.
+- Added settings with a switch for the notification after a game.
+- Added Send a report to Help: support sees the tracker's logs from a five-character code.
+- Fixed the tracker stopping by itself while it uploads a long play history.
+- Fixed homebrew and forwarders in a long history reaching the site without
+  their names.
+- Removed the notification shown when a game starts.
+
 ## 1.5.3
 
 - Added your profiles to the site by name as soon as the console is linked.

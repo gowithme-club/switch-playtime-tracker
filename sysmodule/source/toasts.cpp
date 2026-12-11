@@ -32,12 +32,6 @@ int formatPlaySpan(Lang lang, int seconds, char* out, size_t outSize) {
     return snprintf(out, outSize, kMessages[MSG_SPAN_HMIN][lang], minutes / 60, minutes % 60);
 }
 
-int formatPlaying(Lang lang, const char* title, char* out, size_t outSize) {
-    char clipped[kTitleBytes + 1];
-    clipTitle(title, clipped);
-    return snprintf(out, outSize, kMessages[MSG_PLAYING][lang], clipped);
-}
-
 int formatSession(Lang lang, const char* title, int seconds, int totalSeconds, char* out, size_t outSize) {
     char clipped[kTitleBytes + 1], span[kSpanBytes];
     clipTitle(title, clipped);

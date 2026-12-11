@@ -123,9 +123,7 @@ static void checkToastSizes() {
             CHECK(need >= 0 && (size_t)need < sizeof(span), "span of %d s in %s needs %d bytes", seconds, tag, need);
         }
         for (const char* title : titles) {
-            int need = formatPlaying(l, title, toast, sizeof(toast));
-            CHECK((size_t)need < sizeof(toast) && validUtf8(toast), "playing in %s needs %d bytes", tag, need);
-            need = formatSession(l, title, INT_MAX, INT_MAX, toast, sizeof(toast));
+            int need = formatSession(l, title, INT_MAX, INT_MAX, toast, sizeof(toast));
             CHECK((size_t)need < sizeof(toast) && validUtf8(toast), "session in %s needs %d bytes", tag, need);
             CHECK(strstr(toast, "\n") != NULL, "session in %s: the game on its own line", tag);
             need = formatSession(l, title, 59, 0, toast, sizeof(toast));

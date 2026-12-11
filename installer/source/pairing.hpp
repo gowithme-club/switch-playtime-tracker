@@ -33,7 +33,15 @@ enum class PollResult {
 /// "curl 6".
 std::string describeFailure(const HttpAnswer& answer);
 
-PairingStart startPairing(const std::string& ingestUrl, const std::string& deviceName, const std::string& consoleId);
+/// POSTs `body` as JSON, as the console `token` names when it is not empty,
+/// and waits `timeoutSeconds` at most for the whole exchange.
+HttpAnswer postText(const std::string& url, const std::string& body, const std::string& token, long timeoutSeconds);
+
+/// `profile` is the nickname of the console's user whose games are the
+/// owner's, the same the module sends as a session's `account`; empty when
+/// the console could not say.
+PairingStart startPairing(const std::string& ingestUrl, const std::string& deviceName, const std::string& consoleId,
+                          const std::string& profile);
 
 PollResult pollPairing(const std::string& ingestUrl, const std::string& secret);
 

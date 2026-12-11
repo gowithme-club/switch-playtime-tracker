@@ -17,15 +17,10 @@
 /// string when the server reports null). Returns false on any transport or
 /// non-2xx failure — the caller just retries on the next cycle.
 ///
-/// `titleNameOut`, when non-NULL, receives the name the server resolved for
-/// `playing` (its `current[0].titleName`), or is cleared when it has none.
-/// The module cannot read a title's NACP: the console refuses the short read,
-/// and the full one needs more heap than the module can keep. So the server is
-/// the only place a name can come from.
 /// `profileId` is the uid of the profile `account` names, empty when no
 /// profile could be told.
 bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 startedAtSec, const std::string& account,
-                     const std::string& profileId, std::string* watermarkOut, std::string* titleNameOut = NULL);
+                     const std::string& profileId, std::string* watermarkOut);
 
 /// Every profile the console has, sent with every heartbeat from then on: the
 /// uids as `profiles`, so the site can tell a removed profile from one whose
@@ -72,6 +67,7 @@ struct IngestStoredSession {
     int seconds = 0;        ///< the server's own duration
     int totalSeconds = 0;   ///< the person's lifetime in the game; 0 when the server did not say
     bool recent = false;    ///< ended within the last two days — worth a toast
+    u64 ended = 0;          ///< the server's end of the session, unix seconds; 0 when unknown
 };
 
 /// What one play-sessions POST achieved, for the toast after a backfill.
@@ -87,6 +83,9 @@ struct IngestBatchResult {
     /// does not grow the heap by the size of its own answer.
     static const size_t MAX_KEPT = 3;
     std::vector<IngestStoredSession> kept;
+    /// The `MAX_KEPT` accepted rows that ended last, newest first, for the
+    /// installer's list of what went up lately (RECENT_FILE).
+    std::vector<IngestStoredSession> latest;
 };
 
 /// Sends complete raw PDM journal slices. The server owns account selection,
