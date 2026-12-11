@@ -17,30 +17,7 @@ size_t collect(char* data, size_t size, size_t count, void* user) {
 }
 
 HttpAnswer postJson(const std::string& url, json_object* payload) {
-    HttpAnswer answer;
-    CURL* curl = curl_easy_init();
-    if (curl == NULL) {
-        answer.curlCode = CURLE_FAILED_INIT;
-        return answer;
-    }
-    const char* body = json_object_to_json_string_ext(payload, JSON_C_TO_STRING_PLAIN);
-    curl_slist* headers = curl_slist_append(NULL, "Content-Type: application/json");
-    // The version the pairing row records; the module sends the same one.
-    headers = curl_slist_append(headers, "X-Client-Version: " INSTALLER_VERSION);
-    curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
-    curl_easy_setopt(curl, CURLOPT_POSTFIELDS, body);
-    curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
-    curl_easy_setopt(curl, CURLOPT_USERAGENT, "switch-installer/" INSTALLER_VERSION);
-    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 6L);
-    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 12L);
-    curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
-    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, collect);
-    curl_easy_setopt(curl, CURLOPT_WRITEDATA, &answer.body);
-    answer.curlCode = curl_easy_perform(curl);
-    if (answer.curlCode == CURLE_OK) curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &answer.status);
-    curl_slist_free_all(headers);
-    curl_easy_cleanup(curl);
-    return answer;
+    return postText(url, json_object_to_json_string_ext(payload, JSON_C_TO_STRING_PLAIN), "", 12);
 }
 
 std::string field(json_object* root, const char* key) {
@@ -53,6 +30,37 @@ std::string field(json_object* root, const char* key) {
 
 }  // namespace
 
+HttpAnswer postText(const std::string& url, const std::string& body, const std::string& token, long timeoutSeconds) {
+    HttpAnswer answer;
+    CURL* curl = curl_easy_init();
+    if (curl == NULL) {
+        answer.curlCode = CURLE_FAILED_INIT;
+        return answer;
+    }
+    curl_slist* headers = curl_slist_append(NULL, "Content-Type: application/json");
+    // The version the pairing row records; the module sends the same one.
+    headers = curl_slist_append(headers, "X-Client-Version: " INSTALLER_VERSION);
+    // A large body goes at once, without asking the server first.
+    headers = curl_slist_append(headers, "Expect:");
+    const std::string authorization = "Authorization: Bearer " + token;
+    if (!token.empty()) headers = curl_slist_append(headers, authorization.c_str());
+    curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
+    curl_easy_setopt(curl, CURLOPT_POSTFIELDS, body.data());
+    curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE_LARGE, (curl_off_t)body.size());
+    curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+    curl_easy_setopt(curl, CURLOPT_USERAGENT, "switch-installer/" INSTALLER_VERSION);
+    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 6L);
+    curl_easy_setopt(curl, CURLOPT_TIMEOUT, timeoutSeconds);
+    curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
+    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, collect);
+    curl_easy_setopt(curl, CURLOPT_WRITEDATA, &answer.body);
+    answer.curlCode = curl_easy_perform(curl);
+    if (answer.curlCode == CURLE_OK) curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &answer.status);
+    curl_slist_free_all(headers);
+    curl_easy_cleanup(curl);
+    return answer;
+}
+
 std::string describeFailure(const HttpAnswer& answer) {
     char text[32];
     if (answer.curlCode != 0) {
@@ -63,11 +71,13 @@ std::string describeFailure(const HttpAnswer& answer) {
     return text;
 }
 
-PairingStart startPairing(const std::string& ingestUrl, const std::string& deviceName, const std::string& consoleId) {
+PairingStart startPairing(const std::string& ingestUrl, const std::string& deviceName, const std::string& consoleId,
+                          const std::string& profile) {
     json_object* payload = json_object_new_object();
     json_object_object_add(payload, "platform", json_object_new_string("switch"));
     if (!deviceName.empty()) json_object_object_add(payload, "device", json_object_new_string(deviceName.c_str()));
     if (!consoleId.empty()) json_object_object_add(payload, "consoleId", json_object_new_string(consoleId.c_str()));
+    if (!profile.empty()) json_object_object_add(payload, "profile", json_object_new_string(profile.c_str()));
 
     PairingStart start;
     start.answer = postJson(ingestUrl + "/ingest/v1/pair", payload);

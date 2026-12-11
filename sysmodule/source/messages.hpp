@@ -9,7 +9,6 @@
 #include "language.hpp"
 
 enum Message {
-    MSG_PLAYING,
     MSG_SESSION_TOTAL,
     MSG_SESSIONS_SENT,
     MSG_VERSION_OUT,
@@ -20,21 +19,6 @@ enum Message {
 };
 
 static const char* const kMessages[][LANG_COUNT] = {
-    {  // MSG_PLAYING
-        "Playing: %.60s",  // en
-        "Играет: %.60s",  // ru
-        "プレイ中：%.60s",  // ja
-        "En jeu : %.60s",  // fr
-        "Jugando: %.60s",  // es
-        "Im Spiel: %.60s",  // de
-        "In gioco: %.60s",  // it
-        "Nu aan het spelen: %.60s",  // nl
-        "A jogar: %.60s",  // pt
-        "Jogando: %.60s",  // pt-BR
-        "플레이 중: %.60s",  // ko
-        "正在游玩：%.60s",  // zh-Hans
-        "正在遊玩：%.60s",  // zh-Hant
-    },
     {  // MSG_SESSION_TOTAL
         "%.60s\n%s · %s total",  // en
         "%.60s\n%s · всего %s",  // ru

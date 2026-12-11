@@ -123,17 +123,22 @@ static bool lookUpTitleName(u64 titleId, char* out, size_t outSize) {
     return readNacpName(titleId, path, out, outSize);
 }
 
-// Each title is read once per run. A journal scan meets the same handful of
+// Each title is read once while the table holds it. A journal scan meets the same handful of
 // titles over and over, and the running title is asked for on every pass of the
 // loop. Fixed storage rather than the heap: a name cache that grows through a
 // journal scan would leave holes curl then cannot use. A title that has no name
 // is remembered too, at no cost in names.
 //
-// When either table is full, nothing new is looked up for the rest of the run —
-// the price of a fixed size is that a title past it goes unnamed, never that
-// the loop starts reading the card every ten seconds.
+// When either table is full it is emptied and filled again. A name is wanted
+// only until it is copied into the session it goes up with, and a batch names
+// at most eight sessions, so nothing in use is lost; a journal that meets more
+// titles than the table holds, as a console's first upload of its whole
+// history does, names every one of them. What it costs is the running title
+// read once more after a wipe, never the card read every ten seconds.
 static const size_t NAME_SLOTS = 64;
 static const size_t NAME_ARENA_SIZE = 3072;
+// An emptied arena takes any name a nacp entry can hold.
+static_assert(NAME_ARENA_SIZE >= sizeof(NacpLanguageEntry::name), "one name must fit an empty arena");
 
 struct NameSlot {
     u64 titleId;
@@ -145,15 +150,14 @@ static NameSlot g_nameSlots[NAME_SLOTS];
 static size_t g_nameSlotsUsed = 0;
 static char g_nameArena[NAME_ARENA_SIZE];
 static size_t g_nameArenaUsed = 0;
-static bool g_namesFull = false;
 static bool g_ncmUnavailable = false;
 
-static bool remember(u64 titleId, const char* name) {
+static void remember(u64 titleId, const char* name) {
     const size_t length = name != NULL ? strlen(name) : 0;
     if (g_nameSlotsUsed >= NAME_SLOTS || g_nameArenaUsed + length > NAME_ARENA_SIZE) {
-        g_namesFull = true;
-        writeToLog("[Name] The name table is full; titles not named yet stay unnamed until the module restarts.");
-        return false;
+        g_nameSlotsUsed = 0;
+        g_nameArenaUsed = 0;
+        writeToLog("[Name] The name table was full and starts again.");
     }
 
     NameSlot& slot = g_nameSlots[g_nameSlotsUsed++];
@@ -162,7 +166,6 @@ static bool remember(u64 titleId, const char* name) {
     slot.length = (u16)length;
     if (length > 0) memcpy(g_nameArena + g_nameArenaUsed, name, length);
     g_nameArenaUsed += length;
-    return true;
 }
 
 bool getTitleName(u64 titleId, char* out, size_t outSize) {
@@ -177,7 +180,7 @@ bool getTitleName(u64 titleId, char* out, size_t outSize) {
         return true;
     }
 
-    if (g_namesFull || g_ncmUnavailable) return false;
+    if (g_ncmUnavailable) return false;
 
     // sm is open only while ncm is fetched from it, as everywhere after boot.
     Result rc = smInitialize();

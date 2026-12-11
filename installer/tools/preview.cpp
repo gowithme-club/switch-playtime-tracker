@@ -106,7 +106,10 @@ int main(int argc, char** argv) {
     base.pairAddress = "gowithme.club/switch";
     base.secondsLeft = 581;
     base.consoleName = "Switch";
-    base.profileUrl = "https://gowithme.club/player/skyrunner";
+    base.profileUrl = "https://gowithme.club/skyrunner";
+    base.overlayCombo = "L+DDOWN+RS";
+    base.notifications = Notifications::On;
+    base.notificationsHotkey = true;
 
     struct Case {
         const char* name;
@@ -116,7 +119,8 @@ int main(int argc, char** argv) {
     const Case cases[] = {
         // The screens of the standard, by its names.
         {"welcome", Screen::Welcome, [](ScreenState&) {}},
-        {"steps", Screen::Welcome, [](ScreenState& s) { s.welcomePage = 1; }},
+        {"features", Screen::Welcome, [](ScreenState& s) { s.welcomePage = 1; }},
+        {"steps", Screen::Welcome, [](ScreenState& s) { s.welcomePage = 2; }},
         {"pairing", Screen::Pairing, [](ScreenState&) {}},
         {"linked", Screen::Linked,
          [](ScreenState& s) {
@@ -135,12 +139,66 @@ int main(int argc, char** argv) {
              s.updateVersion = "1.6.0";
          }},
         {"down", Screen::Linked, [](ScreenState& s) { s.historyKnown = true; s.moduleRunning = false; }},
+        {"linked-recent", Screen::Linked,
+         [](ScreenState& s) {
+             s.historyKnown = true;
+             s.statsKnown = true;
+             s.statSeconds = 73 * 3600;
+             s.statGames = 42;
+             s.recent = {{"The Legend of Zelda: Tears of the Kingdom", 4920, 0, "2026-12-10"},
+                         {"Hades II", 2700, 1, "2026-12-09"},
+                         {"Balatro", 40, 5, "2026-12-05"}};
+         }},
+        {"linked-wifi-off", Screen::Linked,
+         [](ScreenState& s) {
+             s.historyKnown = true;
+             s.statsKnown = true;
+             s.statSeconds = 73 * 3600;
+             s.statGames = 42;
+             s.network = Network::WifiOff;
+             s.recent = {{"Hades II", 2700, 1, "2026-12-09"}};
+         }},
+        {"linked-no-internet", Screen::Linked,
+         [](ScreenState& s) {
+             s.historyKnown = true;
+             s.statsKnown = true;
+             s.statSeconds = 73 * 3600;
+             s.statGames = 42;
+             s.network = Network::NoInternet;
+             s.recent = {{"The Legend of Zelda: Tears of the Kingdom", 4920, 0, "2026-12-10"},
+                         {"Hades II", 2700, 1, "2026-12-09"},
+                         {"Balatro", 40, 5, "2026-12-05"}};
+         }},
+        {"pairing-wifi-off", Screen::Pairing, [](ScreenState& s) { s.retrying = true; s.network = Network::WifiOff; }},
+        {"linked-offline", Screen::Linked,
+         [](ScreenState& s) {
+             s.historyKnown = true;
+             s.statsKnown = true;
+             s.statSeconds = 73 * 3600;
+             s.statGames = 42;
+             s.offline = true;
+         }},
         {"update", Screen::UpdateOffer,
          [](ScreenState& s) {
              s.updateVersion = "1.6.0";
              s.updateNotes = latest;
          }},
         {"help", Screen::Help, [](ScreenState&) {}},
+        {"report-sending", Screen::Report, [](ScreenState& s) { s.reportSending = true; }},
+        {"report-sent", Screen::Report, [](ScreenState& s) { s.reportCode = "K7MRX"; }},
+        {"report-failed", Screen::Report, [](ScreenState& s) { s.reportDetail = "HTTP 503"; }},
+        {"choose-profile", Screen::ChooseProfile,
+         [](ScreenState& s) { s.profileNames = {"Skyrunner", "Anna", "Гость"}; s.profileRow = 1; }},
+        {"choose-profile-many", Screen::ChooseProfile, [](ScreenState& s) {
+             s.profileNames = {"Skyrunner", "Anna", "Max", "Kid", "Guest", "Party", "Test", "Demo"};
+             s.profileRow = 6;
+         }},
+        {"settings", Screen::Settings, [](ScreenState&) {}},
+        {"settings-off", Screen::Settings, [](ScreenState& s) { s.toasts = false; }},
+        {"settings-overlay-off", Screen::Settings,
+         [](ScreenState& s) { s.notifications = Notifications::Off; s.settingsRow = 1; }},
+        {"settings-no-overlay", Screen::Settings, [](ScreenState& s) { s.notifications = Notifications::None; }},
+        {"settings-loading", Screen::Settings, [](ScreenState& s) { s.historyBehind = true; }},
         // The states between them.
         {"updating", Screen::Updating, [](ScreenState& s) { s.updateVersion = "1.6.0"; s.updateFraction = 0.4f; }},
         {"update-many", Screen::UpdateOffer,
@@ -166,6 +224,18 @@ int main(int argc, char** argv) {
              s.historySeconds = 990000;
              s.clockMs = 700;
          }},
+        {"linked-offline-loading", Screen::Linked,
+         [](ScreenState& s) {
+             s.offline = true;
+             s.historyKnown = true;
+             s.historyBehind = true;
+             s.historyThrough = "2024-02-15T19:15:37.000Z";
+             s.historyFraction = 0.42f;
+             s.historySessions = 512;
+             s.historyGames = 121;
+             s.historySeconds = 990000;
+         }},
+        {"linked-new-offline", Screen::Linked, [](ScreenState& s) { s.justPaired = true; s.profileUrl.clear(); s.offline = true; }},
         // Numbers and a nickname as long as they get.
         {"linked-big", Screen::Linked,
          [](ScreenState& s) {
@@ -173,7 +243,7 @@ int main(int argc, char** argv) {
              s.statsKnown = true;
              s.statSeconds = 12345 * 3600;
              s.statGames = 1037;
-             s.profileUrl = "https://gowithme.club/player/A_very-long_nickname_24c";
+             s.profileUrl = "https://gowithme.club/A_very-long_nickname_24c";
          }},
         {"linked-no-nick-stats", Screen::Linked,
          [](ScreenState& s) {
@@ -191,8 +261,11 @@ int main(int argc, char** argv) {
          [](ScreenState& s) { s.historyKnown = true; s.profileUrl.clear(); s.moduleRunning = false; }},
         {"help-pairing", Screen::Help, [](ScreenState& s) { s.helpFrom = Screen::Pairing; }},
         {"confirm-remove", Screen::ConfirmRemove, [](ScreenState&) {}},
+        {"confirm-relink", Screen::ConfirmRelink, [](ScreenState&) {}},
         {"removed", Screen::Removed, [](ScreenState& s) { s.moduleVersion.clear(); }},
         {"failed-offline", Screen::Failed, [](ScreenState& s) { s.failure = Failure::Offline; s.failureDetail = "curl 6"; }},
+        {"failed-wifi-off", Screen::Failed,
+         [](ScreenState& s) { s.failure = Failure::Offline; s.failureDetail = "curl 6"; s.network = Network::WifiOff; }},
         {"failed-install", Screen::Failed,
          [](ScreenState& s) { s.failure = Failure::Install; s.failureDetail = "0x2ee202"; s.moduleRunning = false; }},
     };

@@ -7,15 +7,21 @@
 #include <sys/stat.h>
 #include <time.h>
 
+#include "shared_files.hpp"
+#include "version.hpp"
 #include "paths.hpp"
 
-static const char* LOG_FILE_PATH = CONFIG_DIR "/log.txt";
+static const char* LOG_FILE_PATH = LOG_FILE;
 
 void initLog() {
     // The folder arrives with the archive, but a card upgraded from an older
     // build only has the legacy one — and a log that cannot be opened is the
     // one thing this module must not fail silently on.
     mkdir(CONFIG_DIR, 0777);
+    // The last run's log stays beside the new one: it holds what happened
+    // before this start.
+    remove(LOG_PREVIOUS_FILE);
+    rename(LOG_FILE_PATH, LOG_PREVIOUS_FILE);
     FILE* f = fopen(LOG_FILE_PATH, "w");
     if (f) {
         fprintf(f, "--- gowithme.club module started ---\n");
@@ -23,8 +29,27 @@ void initLog() {
     }
 }
 
-void writeTrace(const char* stage) {
+// The module runs for weeks between restarts, and the card is the player's:
+// a log this long becomes the previous one and a new one begins, so the two
+// together stay within twice this and a report for support carries both whole.
+static const long MAX_LOG_BYTES = 2 * 1024 * 1024;
+
+// The log open for one more line, or NULL when the card will not give it.
+static FILE* openLog() {
     FILE* f = fopen(LOG_FILE_PATH, "a");
+    if (!f) return NULL;
+    fseek(f, 0, SEEK_END);
+    if (ftell(f) < MAX_LOG_BYTES) return f;
+    fclose(f);
+    remove(LOG_PREVIOUS_FILE);
+    rename(LOG_FILE_PATH, LOG_PREVIOUS_FILE);
+    f = fopen(LOG_FILE_PATH, "w");
+    if (f) fprintf(f, "--- " MODULE_CLIENT ", log continued ---\n");
+    return f;
+}
+
+void writeTrace(const char* stage) {
+    FILE* f = openLog();
     if (!f) return;
 
     const u64 ms = armTicksToNs(armGetSystemTick()) / 1000000ULL;
@@ -44,7 +69,7 @@ void logHeapUsage(const char* where) {
 }
 
 void writeToLog(const char* format, ...) {
-    FILE* f = fopen(LOG_FILE_PATH, "a");
+    FILE* f = openLog();
     if (!f) return;
 
     u64 timestamp;

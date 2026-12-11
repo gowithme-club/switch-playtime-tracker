@@ -6,11 +6,13 @@
 // Opened again, it updates the module and shows where things stand. A newer
 // release on GitHub, once out, replaces it first (self_update.hpp).
 
+#include <ctype.h>
 #include <curl/curl.h>
 #include <json-c/json.h>
 #include <stdio.h>
 #include <string.h>
 #include <switch.h>
+#include <sys/stat.h>
 
 #include <string>
 #include <vector>
@@ -19,6 +21,7 @@
 #include "module_files.hpp"
 #include "old_copies.hpp"
 #include "pairing.hpp"
+#include "report.hpp"
 #include "screens.hpp"
 #include "self_update.hpp"
 #include "settings_file.hpp"
@@ -50,6 +53,78 @@ std::vector<uint8_t> readFile(const char* path) {
     }
     fclose(file);
     return data;
+}
+
+// What an overlay's config gives `key`; empty when the file or the key is
+// not there.
+std::string readOverlaySetting(const char* path, const char* key) {
+    FILE* file = fopen(path, "r");
+    if (file == NULL) return "";
+    const size_t length = strlen(key);
+    char line[128];
+    std::string value;
+    while (fgets(line, sizeof(line), file) != NULL) {
+        if (strncmp(line, key, length) != 0 || line[length] != '=') continue;
+        value = line + length + 1;
+        while (!value.empty() && (value.back() == '\n' || value.back() == '\r' || value.back() == ' ')) value.pop_back();
+        break;
+    }
+    fclose(file);
+    return value;
+}
+
+constexpr const char* kUltrahandConfig = "sdmc:/config/ultrahand/config.ini";
+
+// The key combination the overlay is set to open with: Ultrahand's own config,
+// else the one Tesla and Ultrahand both read. Empty without an overlay.
+std::string readOverlayCombo() {
+    for (const char* path : {kUltrahandConfig, "sdmc:/config/tesla/config.ini"}) {
+        const std::string combo = readOverlaySetting(path, "key_combo");
+        if (!combo.empty()) return combo;
+    }
+    return "";
+}
+
+// Whether the overlay shows the tracker's notifications. Only Ultrahand does,
+// from the version that made the folder the module writes them into; it
+// shows them unless its settings say otherwise.
+Notifications readNotifications() {
+    struct stat folder;
+    if (stat("sdmc:/config/ultrahand/notifications", &folder) != 0 || !S_ISDIR(folder.st_mode)) {
+        return Notifications::None;
+    }
+    return readOverlaySetting(kUltrahandConfig, "notifications") == "false" ? Notifications::Off : Notifications::On;
+}
+
+// Ultrahand switches its notifications when minus is held alone for three
+// seconds, unless that is turned off or minus opens the overlay itself.
+bool readNotificationsHotkey(const std::string& combo) {
+    std::string upper = combo;
+    for (char& c : upper) c = (char)toupper((unsigned char)c);
+    return readOverlaySetting(kUltrahandConfig, "notifications_hotkey") != "false" && upper != "MINUS";
+}
+
+// Days from 1970-01-01 to a calendar date, for telling today from yesterday.
+static int daysFromCivil(int year, int month, int day) {
+    year -= month <= 2;
+    const int era = (year >= 0 ? year : year - 399) / 400;
+    const int yoe = year - era * 400;
+    const int doy = (153 * (month + (month > 2 ? -3 : 9)) + 2) / 5 + day - 1;
+    const int doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    return era * 146097 + doe - 719468;
+}
+
+// A moment on the console's own calendar, its time zone included: the day
+// number and "2026-12-08". False when the time service cannot say.
+static bool localDay(u64 posix, int* days, std::string* date) {
+    TimeCalendarTime calendar = {};
+    TimeCalendarAdditionalInfo info = {};
+    if (R_FAILED(timeToCalendarTimeWithMyRule(posix, &calendar, &info))) return false;
+    *days = daysFromCivil(calendar.year, calendar.month, calendar.day);
+    char text[16];
+    snprintf(text, sizeof(text), "%04d-%02d-%02d", calendar.year, calendar.month, calendar.day);
+    *date = text;
+    return true;
 }
 
 class App {
@@ -98,6 +173,9 @@ public:
         assets_.emblem = imageFrom(images_[4]);
 
         state_.version = INSTALLER_VERSION;
+        state_.overlayCombo = readOverlayCombo();
+        state_.notifications = readNotifications();
+        state_.notificationsHotkey = readNotificationsHotkey(state_.overlayCombo);
         if (R_SUCCEEDED(setsysInitialize())) {
             SetSysDeviceNickName nickname = {};
             if (R_SUCCEEDED(setsysGetDeviceNickname(&nickname))) {
@@ -109,11 +187,21 @@ public:
         if (R_SUCCEEDED(splInitialize())) {
             char consoleId[33];
             if (readConsoleId(consoleId)) consoleId_ = consoleId;
+            // Atmosphère's own version, where exosphère answers for it.
+            u64 api = 0;
+            if (R_SUCCEEDED(splGetConfig((SplConfigItem)65000, &api))) {
+                char version[32];
+                snprintf(version, sizeof(version), "%u.%u.%u", (unsigned)((api >> 56) & 0xff),
+                         (unsigned)((api >> 48) & 0xff), (unsigned)((api >> 40) & 0xff));
+                atmosphere_ = version;
+            }
             splExit();
         }
+        readProfiles();
         pmdmntInitialize();
         pmshellInitialize();
         socketInitializeDefault();
+        nifmReady_ = R_SUCCEEDED(nifmInitialize(NifmServiceType_User));
         curl_global_init(CURL_GLOBAL_DEFAULT);
 
         framebufferCreate(&framebuffer_, nwindowGetDefault(), kWidth, kHeight, PIXEL_FORMAT_RGBA_8888, 2);
@@ -125,6 +213,7 @@ public:
         remove(INSTALLER_OPEN_FILE);
         framebufferClose(&framebuffer_);
         curl_global_cleanup();
+        if (nifmReady_) nifmExit();
         socketExit();
         pmshellExit();
         pmdmntExit();
@@ -182,8 +271,12 @@ private:
     Assets assets_;
     std::vector<uint8_t> images_[5];  ///< what the Images in assets_ point into
     ScreenState state_;
+    bool nifmReady_ = false;
     Settings settings_;
     std::string consoleId_;
+    std::string pairProfile_;
+    bool profileChosen_ = false;
+    std::string atmosphere_;
     std::string secret_;
     int intervalSeconds_ = 5;
     u64 codeStartedAt_ = 0;
@@ -231,9 +324,78 @@ private:
         return profile;
     }
 
+    // What the console's network service says: the wireless off (airplane
+    // mode), on without a connection, or connected.
+    Network readNetwork() {
+        if (!nifmReady_) return Network::Unknown;
+        bool wireless = true;
+        if (R_SUCCEEDED(nifmIsWirelessCommunicationEnabled(&wireless)) && !wireless) {
+            // A docked console may still be on a LAN adapter.
+            NifmInternetConnectionType type;
+            u32 strength = 0;
+            NifmInternetConnectionStatus status;
+            if (R_FAILED(nifmGetInternetConnectionStatus(&type, &strength, &status)) ||
+                status != NifmInternetConnectionStatus_Connected)
+                return Network::WifiOff;
+            return Network::Ok;
+        }
+        NifmInternetConnectionType type;
+        u32 strength = 0;
+        NifmInternetConnectionStatus status;
+        if (R_FAILED(nifmGetInternetConnectionStatus(&type, &strength, &status)) ||
+            status != NifmInternetConnectionStatus_Connected)
+            return Network::NoInternet;
+        return Network::Ok;
+    }
+
+    // The sessions the module last heard the server store (RECENT_FILE),
+    // each with the day it ended on this console's calendar.
+    std::vector<RecentSession> readRecent() {
+        std::vector<RecentSession> recent;
+        json_object* root = json_object_from_file(RECENT_FILE);
+        if (root == NULL) return recent;
+        u64 now = 0;
+        int today = 0;
+        std::string todayDate;
+        const bool clock = R_SUCCEEDED(timeGetCurrentTime(TimeType_UserSystemClock, &now)) &&
+                           localDay(now, &today, &todayDate);
+        json_object* list = NULL;
+        if (json_object_object_get_ex(root, "sessions", &list) && json_object_is_type(list, json_type_array)) {
+            for (size_t i = 0; i < json_object_array_length(list) && recent.size() < 3; i++) {
+                json_object* row = json_object_array_get_idx(list, i);
+                json_object *name = NULL, *seconds = NULL, *ended = NULL;
+                if (!json_object_object_get_ex(row, "name", &name) ||
+                    !json_object_object_get_ex(row, "seconds", &seconds) ||
+                    !json_object_object_get_ex(row, "ended", &ended))
+                    continue;
+                RecentSession session;
+                session.name = json_object_get_string(name);
+                session.seconds = json_object_get_int(seconds);
+                int day = 0;
+                if (!clock || !localDay((u64)json_object_get_int64(ended), &day, &session.date)) continue;
+                session.daysAgo = today - day;
+                recent.push_back(session);
+            }
+        }
+        json_object_put(root);
+        return recent;
+    }
+
+    static bool sameRecent(const std::vector<RecentSession>& a, const std::vector<RecentSession>& b) {
+        if (a.size() != b.size()) return false;
+        for (size_t i = 0; i < a.size(); i++) {
+            if (a[i].name != b[i].name || a[i].seconds != b[i].seconds || a[i].date != b[i].date ||
+                a[i].daysAgo != b[i].daysAgo)
+                return false;
+        }
+        return true;
+    }
+
     // Tells the module someone is watching (INSTALLER_OPEN_FILE), and reads
-    // back how far its journal upload has come (HISTORY_FILE) and whose
-    // profile it reports to (PROFILE_FILE).
+    // back the console's network, how far its journal upload has come
+    // (HISTORY_FILE), whose profile it reports to (PROFILE_FILE), what the
+    // site received last (RECENT_FILE) and whether it reaches the server
+    // (LINK_FILE).
     bool watchHistory(u64 now) {
         if (now < nextHeartbeatAt_) return false;
         nextHeartbeatAt_ = now + 1;
@@ -242,12 +404,17 @@ private:
             fprintf(marker, "%u\n", ++heartbeat_);
             fclose(marker);
         }
+        bool changed = false;
+        const Network network = readNetwork();
+        if (network != state_.network) {
+            state_.network = network;
+            changed = true;
+        }
         // Help opened from the linked screen goes on watching: what it offers
         // depends on whether the history is uploading.
         const bool linked = state_.screen == Screen::Linked ||
                             (state_.screen == Screen::Help && state_.helpFrom == Screen::Linked);
-        if (!linked) return false;
-        bool changed = false;
+        if (!linked) return changed;
         const Profile profile = readProfile();
         if (profile.url != state_.profileUrl || profile.recorded != state_.statsKnown ||
             profile.seconds / 3600 != state_.statSeconds / 3600 || profile.games != state_.statGames) {
@@ -255,6 +422,17 @@ private:
             state_.statsKnown = profile.recorded;
             state_.statSeconds = profile.seconds;
             state_.statGames = profile.games;
+            changed = true;
+        }
+        std::vector<RecentSession> recent = readRecent();
+        if (!sameRecent(recent, state_.recent)) {
+            state_.recent = recent;
+            changed = true;
+        }
+        struct stat link;
+        const bool offline = stat(LINK_FILE, &link) == 0;
+        if (offline != state_.offline) {
+            state_.offline = offline;
             changed = true;
         }
         bool known = false, behind = false;
@@ -302,6 +480,8 @@ private:
     void forgetHistory() {
         remove(HISTORY_FILE);
         remove(PROFILE_FILE);
+        remove(RECENT_FILE);
+        state_.recent.clear();
         state_.profileUrl.clear();
         state_.statsKnown = false;
         state_.statSeconds = 0;
@@ -364,16 +544,96 @@ private:
         state_.moduleRunning = module.running;
     }
 
+    // Sends the module's files to support and shows the code they are filed
+    // under. The request holds the loop, so the screen says so first.
+    void report() {
+        state_.reportSending = true;
+        state_.reportCode.clear();
+        state_.reportDetail.clear();
+        state_.screen = Screen::Report;
+        render();
+
+        json_object* facts = json_object_new_object();
+        const auto fact = [&](const char* key, const std::string& value) {
+            json_object_object_add(facts, key, json_object_new_string(value.c_str()));
+        };
+        char firmware[32];
+        const u32 hos = hosversionGet();
+        snprintf(firmware, sizeof(firmware), "%u.%u.%u", HOSVER_MAJOR(hos), HOSVER_MINOR(hos), HOSVER_MICRO(hos));
+        fact("installer", INSTALLER_VERSION);
+        fact("firmware", firmware);
+        if (!atmosphere_.empty()) fact("atmosphere", atmosphere_);
+        fact("console", state_.consoleName);
+        fact("language", languageTag(state_.lang));
+        fact("network", state_.network == Network::Ok ? "ok" : state_.network == Network::WifiOff ? "wifi off" : "no internet");
+        fact("overlayNotifications", state_.notifications == Notifications::None ? "no overlay"
+                                    : readNotifications() == Notifications::On ? "on" : "off");
+        json_object_object_add(facts, "moduleRunning", json_object_new_boolean(state_.moduleRunning));
+        json_object_object_add(facts, "toasts", json_object_new_boolean(settings_.toasts));
+        json_object_object_add(facts, "historyBehind", json_object_new_boolean(state_.historyBehind));
+        json_object_object_add(facts, "applet", json_object_new_boolean(appletGetAppletType() != AppletType_Application));
+        const std::string factsJson = json_object_to_json_string_ext(facts, JSON_C_TO_STRING_PLAIN);
+        json_object_put(facts);
+
+        const ReportAnswer answer = sendReport(settings_, factsJson, state_.consoleName, consoleId_);
+        state_.reportSending = false;
+        state_.reportCode = answer.code;
+        if (answer.code.empty()) state_.reportDetail = describeFailure(answer.answer);
+    }
+
     void fail(Failure failure, const std::string& detail) {
         state_.failure = failure;
         state_.failureDetail = detail;
         state_.screen = Screen::Failed;
     }
 
+    // The console's users by nickname, which is what the module reports a
+    // session's `account` as and what the site knows a user by. One whose
+    // nickname cannot be read is left out: it could not be named to the site.
+    void readProfiles() {
+        if (R_FAILED(accountInitialize(AccountServiceType_Application)) &&
+            R_FAILED(accountInitialize(AccountServiceType_System))) {
+            return;
+        }
+        AccountUid users[ACC_USER_LIST_SIZE] = {};
+        s32 count = 0;
+        if (R_SUCCEEDED(accountListAllUsers(users, ACC_USER_LIST_SIZE, &count))) {
+            for (s32 index = 0; index < count && index < ACC_USER_LIST_SIZE; index++) {
+                if (!accountUidIsValid(&users[index])) continue;
+                std::string name;
+                AccountProfile profile;
+                if (R_SUCCEEDED(accountGetProfile(&profile, users[index]))) {
+                    AccountProfileBase base = {};
+                    if (R_SUCCEEDED(accountProfileGet(&profile, NULL, &base))) {
+                        base.nickname[sizeof(base.nickname) - 1] = '\0';
+                        name = base.nickname;
+                    }
+                    accountProfileClose(&profile);
+                }
+                if (!name.empty()) state_.profileNames.push_back(name);
+            }
+        }
+        accountExit();
+    }
+
+    // A console with several users asks first which of them is linking it;
+    // the answer stands until the console is linked again.
     void beginPairing() {
+        if (state_.profileNames.size() == 1) pairProfile_ = state_.profileNames[0];
+        if (state_.profileNames.size() > 1 && !profileChosen_) {
+            state_.profileRow = 0;
+            state_.screen = Screen::ChooseProfile;
+            return;
+        }
         state_.screen = Screen::Connecting;
         render();
-        PairingStart pairing = startPairing(settings_.ingestUrl, state_.consoleName, consoleId_);
+        PairingStart pairing = startPairing(settings_.ingestUrl, state_.consoleName, consoleId_, pairProfile_);
+        // A server that is restarting says so with 503 and is back in seconds:
+        // ask again a few times before calling it a failure.
+        for (int again = 0; again < 4 && pairing.answer.status == 503 && appletMainLoop(); again++) {
+            svcSleepThread(5'000'000'000ULL);
+            pairing = startPairing(settings_.ingestUrl, state_.consoleName, consoleId_, pairProfile_);
+        }
         if (pairing.code.empty()) {
             fail(pairing.answer.status == 0 ? Failure::Offline : Failure::Refused, describeFailure(pairing.answer));
             return;
@@ -394,6 +654,18 @@ private:
         state_.screen = Screen::Pairing;
     }
 
+    u64 nextOverlayReadAt_ = 0;
+    /// The failure on show came with the console's network down.
+    bool waitsForNetwork_ = false;
+
+    // Whether the overlay's notifications changed since they were last read.
+    bool rereadNotifications() {
+        const Notifications now = readNotifications();
+        if (now == state_.notifications) return false;
+        state_.notifications = now;
+        return true;
+    }
+
     // One pass of the loop for the screen on show, with the buttons pressed
     // since the last and those held; false to leave the app.
     bool step(u64 down, u64 held) {
@@ -410,7 +682,14 @@ private:
         }
         const bool helpful =
             state_.screen == Screen::Linked || state_.screen == Screen::Pairing || state_.screen == Screen::Failed;
-        if ((down & HidNpadButton_Minus) && helpful) {
+        // The overlay's own switch is watched while the settings are open:
+        // held minus turns it, in this app as anywhere.
+        if (state_.screen == Screen::Settings && now >= nextOverlayReadAt_) {
+            nextOverlayReadAt_ = now + 1;
+            if (rereadNotifications()) dirty = true;
+        }
+        const bool openHelp = (down & HidNpadButton_Minus) != 0;
+        if (openHelp && helpful) {
             state_.helpFrom = state_.screen;
             state_.screen = Screen::Help;
             render();
@@ -440,22 +719,72 @@ private:
                 if (down & (HidNpadButton_B | HidNpadButton_Minus)) {
                     state_.screen = state_.helpFrom;
                     dirty = true;
-                } else if (!helpManages(state_)) {
-                    break;
                 } else if (down & HidNpadButton_Y) {
-                    // The module stops reporting until the new code is entered.
-                    writeToken("");
-                    forgetHistory();
-                    settings_.token.clear();
-                    state_.justPaired = false;
-                    beginPairing();
-                    dirty = true;
-                } else if (down & HidNpadButton_X) {
-                    state_.screen = Screen::ConfirmRemove;
+                    report();
                     dirty = true;
                 }
                 break;
+            case Screen::ChooseProfile: {
+                const int last = (int)state_.profileNames.size() - 1;
+                if (down & HidNpadButton_B) return false;
+                if ((down & HidNpadButton_AnyDown) && state_.profileRow < last) {
+                    state_.profileRow++;
+                    dirty = true;
+                } else if ((down & HidNpadButton_AnyUp) && state_.profileRow > 0) {
+                    state_.profileRow--;
+                    dirty = true;
+                } else if (down & HidNpadButton_A) {
+                    pairProfile_ = state_.profileNames[state_.profileRow];
+                    profileChosen_ = true;
+                    beginPairing();
+                    dirty = true;
+                }
+                break;
+            }
+            case Screen::Report:
+                if (down & HidNpadButton_B) {
+                    state_.screen = Screen::Help;
+                    dirty = true;
+                } else if ((down & HidNpadButton_A) && state_.reportCode.empty()) {
+                    report();
+                    dirty = true;
+                }
+                break;
+            case Screen::Settings: {
+                const std::vector<Setting> rows = settingsRows(state_);
+                const int last = (int)rows.size() - 1;
+                if (state_.settingsRow > last) state_.settingsRow = last < 0 ? 0 : last;
+                if (down & HidNpadButton_B) {
+                    state_.screen = Screen::Linked;
+                    dirty = true;
+                } else if ((down & HidNpadButton_AnyDown) && state_.settingsRow < last) {
+                    state_.settingsRow++;
+                    dirty = true;
+                } else if ((down & HidNpadButton_AnyUp) && state_.settingsRow > 0) {
+                    state_.settingsRow--;
+                    dirty = true;
+                } else if ((down & HidNpadButton_A) && last >= 0) {
+                    switch (rows[state_.settingsRow]) {
+                        case Setting::Toasts:
+                            // The module reads the change on its next pass.
+                            if (writeToasts(!state_.toasts)) {
+                                state_.toasts = !state_.toasts;
+                                settings_.toasts = state_.toasts;
+                            }
+                            break;
+                        case Setting::LinkAgain:
+                            state_.screen = Screen::ConfirmRelink;
+                            break;
+                        case Setting::Remove:
+                            state_.screen = Screen::ConfirmRemove;
+                            break;
+                    }
+                    dirty = true;
+                }
+                break;
+            }
             case Screen::Pairing: {
+                if (down & HidNpadButton_B) return false;
                 const int left = kCodeLifetimeSeconds - (int)(now - codeStartedAt_);
                 if (left != state_.secondsLeft) {
                     state_.secondsLeft = left;
@@ -487,6 +816,15 @@ private:
             }
             case Screen::Linked:
                 if (down & HidNpadButton_A) return false;
+                if (down & HidNpadButton_Y) {
+                    settings_ = readSettings();
+                    state_.toasts = settings_.toasts;
+                    state_.notifications = readNotifications();
+                    state_.settingsRow = 0;
+                    state_.screen = Screen::Settings;
+                    dirty = true;
+                    break;
+                }
                 if ((down & HidNpadButton_X) && state_.updateWaiting) {
                     // The offer put off earlier, opened again from here.
                     state_.updateWaiting = false;
@@ -496,13 +834,28 @@ private:
                     dirty = true;
                 }
                 break;
+            case Screen::ConfirmRelink:
+                if (down & HidNpadButton_A) {
+                    // The module stops reporting until the new code is entered.
+                    writeToken("");
+                    forgetHistory();
+                    settings_.token.clear();
+                    state_.justPaired = false;
+                    profileChosen_ = false;
+                    beginPairing();
+                    dirty = true;
+                } else if (down & HidNpadButton_B) {
+                    state_.screen = Screen::Settings;
+                    dirty = true;
+                }
+                break;
             case Screen::ConfirmRemove:
                 if (down & HidNpadButton_A) {
                     apply(removeModule());
                     state_.screen = Screen::Removed;
                     dirty = true;
                 } else if (down & HidNpadButton_B) {
-                    state_.screen = Screen::Help;
+                    state_.screen = Screen::Settings;
                     dirty = true;
                 }
                 break;
@@ -524,12 +877,20 @@ private:
                     return false;
                 }
                 break;
-            case Screen::Failed:
-                if (down & HidNpadButton_A) {
+            case Screen::Failed: {
+                if (down & HidNpadButton_B) return false;
+                // A console that could not reach the server for want of a
+                // network tries again by itself once it has one.
+                const bool cut = state_.network == Network::WifiOff || state_.network == Network::NoInternet;
+                const bool back = state_.failure == Failure::Offline && waitsForNetwork_ && state_.network == Network::Ok;
+                if (state_.failure == Failure::Offline && cut) waitsForNetwork_ = true;
+                if ((down & HidNpadButton_A) || back) {
+                    waitsForNetwork_ = false;
                     start(true);
                     dirty = true;
                 }
                 break;
+            }
             default:
                 break;
         }

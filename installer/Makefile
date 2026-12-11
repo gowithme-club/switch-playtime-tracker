@@ -250,6 +250,9 @@ all	:	$(OUTPUT).nro
 
 ifeq ($(strip $(NO_NACP)),)
 $(OUTPUT).nro	:	$(OUTPUT).elf $(OUTPUT).nacp
+# The menu shows the version from the .nacp, which make otherwise keeps from
+# the first build in this folder.
+$(OUTPUT).nacp	:	$(VERSION_FILE)
 else
 $(OUTPUT).nro	:	$(OUTPUT).elf
 endif

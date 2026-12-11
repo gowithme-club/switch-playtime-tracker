@@ -17,6 +17,7 @@
 #include <sys/stat.h>
 #include <time.h>
 #include <curl/curl.h>
+#include <json-c/json.h>
 
 #include <algorithm>
 #include <string>
@@ -75,6 +76,95 @@ static void writeHistoryProgress(bool behind, const std::string& through) {
         g_historyGames.clear();
         g_historyGames.shrink_to_fit();
     }
+}
+
+// The sessions the server stored last (RECENT_FILE), merged with what the file
+// already holds, so a module restarted or a batch of old history keeps the
+// newest three. Read and written only when a batch stored something.
+static void writeRecentSessions(const std::vector<IngestStoredSession>& latest) {
+    if (latest.empty()) return;
+    struct Row {
+        std::string name;
+        int seconds;
+        u64 ended;
+    };
+    std::vector<Row> rows;
+    json_object* old = json_object_from_file(RECENT_FILE);
+    json_object* list = NULL;
+    if (old != NULL && json_object_object_get_ex(old, "sessions", &list) && json_object_is_type(list, json_type_array)) {
+        for (size_t i = 0; i < json_object_array_length(list) && i < IngestBatchResult::MAX_KEPT; i++) {
+            json_object* row = json_object_array_get_idx(list, i);
+            json_object *name = NULL, *seconds = NULL, *ended = NULL;
+            if (!json_object_object_get_ex(row, "name", &name) || !json_object_object_get_ex(row, "seconds", &seconds) ||
+                !json_object_object_get_ex(row, "ended", &ended))
+                continue;
+            rows.push_back({json_object_get_string(name), json_object_get_int(seconds),
+                            (u64)json_object_get_int64(ended)});
+        }
+    }
+    if (old != NULL) json_object_put(old);
+    bool changed = false;
+    for (const IngestStoredSession& session : latest) {
+        bool known = false;
+        for (const Row& row : rows) known = known || (row.ended == session.ended && row.name == session.titleName);
+        if (known) continue;
+        size_t at = 0;
+        while (at < rows.size() && rows[at].ended >= session.ended) at++;
+        if (at >= IngestBatchResult::MAX_KEPT) continue;
+        rows.insert(rows.begin() + at, {session.titleName, session.seconds, session.ended});
+        if (rows.size() > IngestBatchResult::MAX_KEPT) rows.pop_back();
+        changed = true;
+    }
+    if (!changed) return;
+    json_object* root = json_object_new_object();
+    json_object* out = json_object_new_array();
+    for (const Row& row : rows) {
+        json_object* item = json_object_new_object();
+        json_object_object_add(item, "name", json_object_new_string(row.name.c_str()));
+        json_object_object_add(item, "seconds", json_object_new_int(row.seconds));
+        json_object_object_add(item, "ended", json_object_new_int64((int64_t)row.ended));
+        json_object_array_add(out, item);
+    }
+    json_object_object_add(root, "sessions", out);
+    if (json_object_to_file(RECENT_FILE ".tmp", root) == 0) {
+        remove(RECENT_FILE);
+        rename(RECENT_FILE ".tmp", RECENT_FILE);
+    }
+    json_object_put(root);
+}
+
+// Whether the server answered lately, for the installer to show (LINK_FILE).
+// One failed heartbeat is a blink of the wifi and is retried in thirty
+// seconds; the second in a row is a connection that is gone. Written only when
+// that changes, not every minute.
+static unsigned g_failedHeartbeats = 0;
+static bool g_offlineShown = false;
+
+static void noteHeartbeat(bool reached) {
+    if (reached) {
+        g_failedHeartbeats = 0;
+        if (g_offlineShown) {
+            remove(LINK_FILE);
+            g_offlineShown = false;
+            writeToLog("[Network] The server answers again.");
+        }
+        return;
+    }
+    if (++g_failedHeartbeats < 2 || g_offlineShown) return;
+    FILE* file = fopen(LINK_FILE ".tmp", "w");
+    if (file == NULL) return;
+    fprintf(file, "{\"since\":%llu}\n", (unsigned long long)getCorrectedNowSec());
+    fclose(file);
+    remove(LINK_FILE);
+    rename(LINK_FILE ".tmp", LINK_FILE);
+    g_offlineShown = true;
+    writeToLog("[Network] The server has not answered twice in a row; the installer shows the console offline.");
+}
+
+// Whether an application runs now: the drain stops for a game that starts.
+static bool applicationRunning() {
+    u64 pid = 0;
+    return R_SUCCEEDED(pmdmntGetApplicationProcessId(&pid)) && pid != 0;
 }
 
 // Which ready-made pack set this card up, by what only that pack puts on it
@@ -360,13 +450,14 @@ void __appExit(void) {
 // the same evening without touching the console.
 #define BACKFILL_PAUSE_SEC 600
 // How long one pass may spend draining the journal while it is behind. Each
-// batch is a full pdm scan plus a POST, under a second on a journal of 35 000
-// entries, so a console linked for the first time with years of history used
-// to take hours at three batches a minute; half of every minute brings it to
-// tens of minutes. While a game runs the pass stays short: the loop is also
-// what notices the game, and a scan competes with it for the system core. A
-// console that is caught up spends one scan and stops.
-#define JOURNAL_DRAIN_SEC 30
+// batch is a full pdm scan plus a POST, two or three seconds on a journal of
+// 36 000 entries, so a console linked for the first time with years of history
+// used to take hours at three batches a minute. With no game running the pass
+// takes the whole minute up to the next heartbeat, and ends early when a game
+// starts: the loop is also what notices the game. While a game runs the pass
+// stays short, as a scan competes with it for the system core. A console that
+// is caught up spends one scan and stops.
+#define JOURNAL_DRAIN_SEC (HEARTBEAT_SECONDS - 5)
 #define JOURNAL_DRAIN_PLAYING_SEC 3
 
 int main(int argc, char* argv[]) {
@@ -381,6 +472,8 @@ int main(int argc, char* argv[]) {
     // What the socket driver's transfer memory left behind. This is the budget
     // everything else in the module has to fit in.
     logHeapUsage("after socket init");
+    // A file left from before a restart says nothing about now (LINK_FILE).
+    remove(LINK_FILE);
 
     IngestConfig cfg;
     loadConfigIfChanged(&cfg);
@@ -434,7 +527,6 @@ int main(int argc, char* argv[]) {
 
     while (true) {
         bool forceHeartbeat = false;
-        bool sessionJustNamed = false;
 
         dumpJournalIfAsked();
 
@@ -583,7 +675,6 @@ int main(int argc, char* argv[]) {
                     // wait costs a little live-status latency and nothing else:
                     // startedAt is measured from the launch either way.
                     forceHeartbeat = true;
-                    sessionJustNamed = true;
 
                     char sources[160];
                     writeTrace("profile: describeUserSources (re-scans pdm and acc)");
@@ -632,33 +723,11 @@ int main(int argc, char* argv[]) {
                 }
 
                 writeTrace("heartbeat: POST /ingest/v1/heartbeat");
-                std::string serverTitleName;
-                if (ingestHeartbeat(cfg, report ? &lastInfo : NULL, startedAt, account, sessionUid, &watermark,
-                                    &serverTitleName)) {
+                if (ingestHeartbeat(cfg, report ? &lastInfo : NULL, startedAt, account, sessionUid, &watermark)) {
                     writeTrace("heartbeat: accepted");
+                    noteHeartbeat(true);
                     lastHeartbeatRaw = nowRaw;
                     announceUpdate(cfg);
-
-                    // Once per launch, after the owner is known and the first
-                    // heartbeat landed. Not on wake or config reload — those
-                    // also force a heartbeat, and a toast every sleep would
-                    // drown the ones that mean something.
-                    // The name is the server's: this console cannot read its
-                    // own NACP, and the server resolves the id through titledb
-                    // on every heartbeat. Our own NACP read is second. A title
-                    // neither can name gets no toast: a bare id tells the
-                    // person nothing, and the server names every game it
-                    // counts — what it leaves nameless, such as the homebrew
-                    // menu installed as a title, it does not count either.
-                    if (sessionJustNamed && report) {
-                        char text[kToastBytes] = "";
-                        if (!serverTitleName.empty()) {
-                            formatPlaying(g_lang, serverTitleName.c_str(), text, sizeof(text));
-                        } else if (lastInfo.title_name[0] != '\0') {
-                            formatPlaying(g_lang, lastInfo.title_name, text, sizeof(text));
-                        }
-                        if (text[0] != '\0') notifyUltrahand(cfg, text);
-                    }
 
                     // PDM is the durable offline buffer. Upload a few oldest
                     // closed slices after each successful heartbeat; every
@@ -694,7 +763,12 @@ int main(int argc, char* argv[]) {
                         const u64 drainUntilRaw =
                             getRawNowSec() + (brief ? JOURNAL_DRAIN_PLAYING_SEC : JOURNAL_DRAIN_SEC);
                         bool caughtUp = false;
+                        const bool appAtStart = brief || applicationRunning();
                         while (getRawNowSec() < drainUntilRaw) {
+                            if (!appAtStart && !installerWatching() && applicationRunning()) {
+                                writeToLog("[Journal] A game started; the upload goes on after the next heartbeat.");
+                                break;
+                            }
                             std::vector<PlayJournalSession> pending;
                             writeTrace("journal: collectPendingPlaySessions (full pdm scan)");
                             if (!collectPendingPlaySessions(cfg, watermark, batchSize, &pending) || pending.empty()) {
@@ -738,6 +812,7 @@ int main(int argc, char* argv[]) {
                                 s_batchesSinceFailure = 0;
                             }
                             countHistory(sentTitles, batchResult.totalSeconds);
+                            writeRecentSessions(batchResult.latest);
                             writeHistoryProgress(true, watermark);
                         }
                         // What the next heartbeat tells the server, so the site
@@ -792,6 +867,7 @@ int main(int argc, char* argv[]) {
                     writeTrace("journal: backfill done");
                 } else {
                     writeTrace("heartbeat: failed");
+                    noteHeartbeat(false);
                     // Retry sooner than the full interval — a failed heartbeat
                     // usually means the NAS or the wifi blinked.
                     const u64 retryDelay = 30;

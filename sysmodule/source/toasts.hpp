@@ -17,8 +17,6 @@ constexpr size_t kSpanBytes = 24;
 // the length the text needed, which the tests compare with the buffer.
 
 int formatPlaySpan(Lang lang, int seconds, char* out, size_t outSize);
-/// "Playing: <title>".
-int formatPlaying(Lang lang, const char* title, char* out, size_t outSize);
 /// The game on the first line, the session's span on the second, and the
 /// game's total on the profile after it when `totalSeconds` is above zero.
 int formatSession(Lang lang, const char* title, int seconds, int totalSeconds, char* out, size_t outSize);
