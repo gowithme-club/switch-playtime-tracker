@@ -1235,7 +1235,7 @@ static const char* const kTexts[][LANG_COUNT] = {
         "遊戲和遊玩時間會顯示在個人檔案中。",  // zh-Hant
     },
     {  // T_WELCOME_TITLE
-        "Switch playtime tracker",  // en
+        "Switch Playtime Tracker",  // en
         "Трекер игрового времени для Switch",  // ru
         "Switch用\u200bプレイ時間\u200bトラッカー",  // ja
         "Suivi du temps de jeu pour Switch",  // fr

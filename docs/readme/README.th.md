@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="Switch playtime tracker · gowithme.club: ประวัติการเล่นเกมทั้งหมดในโปรไฟล์เดียว จาก PS5, PS3 และ Switch ที่เจลเบรกหรือลง CFW แล้ว รวมถึงบัญชีทางการของ PlayStation, Steam, Xbox และ Nintendo" width="100%"></a>
+  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="Switch Playtime Tracker · gowithme.club: ประวัติการเล่นเกมทั้งหมดในโปรไฟล์เดียว จาก PS5, PS3 และ Switch ที่เจลเบรกหรือลง CFW แล้ว รวมถึงบัญชีทางการของ PlayStation, Steam, Xbox และ Nintendo" width="100%"></a>
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@
   <a href="../../LICENSE"><img alt="สัญญาอนุญาต MIT" src="https://img.shields.io/badge/license-MIT-C7F547?style=flat-square&labelColor=131C16"></a>
 </p>
 
-# Switch playtime tracker
+# Switch Playtime Tracker
 
 ตัวติดตามเวลาเล่นเกมแบบ homebrew โอเพนซอร์สสำหรับ Nintendo Switch ที่ลง Atmosphere CFW แล้ว บันทึกเวลาเล่น เซสชันการเล่น และชั่วโมงที่เล่นในแต่ละเกม แล้วซิงค์ไปยังโปรไฟล์ [gowithme.club](https://gowithme.club) ของคุณ ไม่ต้องใช้ Nintendo Switch Online แอปติดตั้งเพียงแอปเดียวจะตั้งค่าทุกอย่างและเชื่อมโยงคอนโซลผ่าน QR โค้ด
 
@@ -122,7 +122,7 @@ make            # dist/switch/gowithme.club_v<version>.nro
 
 ## แพลตฟอร์มอื่น
 
-- **คอนโซลที่เจลเบรกหรือลง CFW แล้ว:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [PS3 playtime tracker](https://github.com/gowithme-club/ps3-playtime-tracker)
+- **คอนโซลที่เจลเบรกหรือลง CFW แล้ว:** [PS5 Playtime Tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [PS3 Playtime Tracker](https://github.com/gowithme-club/ps3-playtime-tracker)
 - **บัญชีทางการ:** PlayStation · Steam · Xbox · Nintendo · Discord บน [gowithme.club](https://gowithme.club)
 
 ## ความช่วยเหลือ

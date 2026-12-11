@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="Switch playtime tracker. gowithme.club: όλο το ιστορικό παιχνιδιού σας σε ένα προφίλ, από τροποποιημένες κονσόλες PS5, PS3 και Switch και επίσημους λογαριασμούς PlayStation, Steam, Xbox και Nintendo" width="100%"></a>
+  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="Switch Playtime Tracker. gowithme.club: όλο το ιστορικό παιχνιδιού σας σε ένα προφίλ, από τροποποιημένες κονσόλες PS5, PS3 και Switch και επίσημους λογαριασμούς PlayStation, Steam, Xbox και Nintendo" width="100%"></a>
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@
   <a href="../../LICENSE"><img alt="Άδεια MIT" src="https://img.shields.io/badge/license-MIT-C7F547?style=flat-square&labelColor=131C16"></a>
 </p>
 
-# Switch playtime tracker
+# Switch Playtime Tracker
 
 Homebrew ανοιχτού κώδικα για τροποποιημένο Nintendo Switch με Atmosphere CFW
 που μετράει τον χρόνο παιχνιδιού. Καταγράφει τις συνεδρίες και τις ώρες
@@ -154,7 +154,7 @@ make            # dist/switch/gowithme.club_v<version>.nro
 
 ## Άλλες πλατφόρμες
 
-- **Τροποποιημένες κονσόλες:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [PS3 playtime tracker](https://github.com/gowithme-club/ps3-playtime-tracker)
+- **Τροποποιημένες κονσόλες:** [PS5 Playtime Tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [PS3 Playtime Tracker](https://github.com/gowithme-club/ps3-playtime-tracker)
 - **Επίσημοι λογαριασμοί:** PlayStation · Steam · Xbox · Nintendo · Discord, στο [gowithme.club](https://gowithme.club)
 
 ## Υποστήριξη
