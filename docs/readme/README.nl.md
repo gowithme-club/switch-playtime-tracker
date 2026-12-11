@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="Switch playtime tracker. gowithme.club: je hele gamegeschiedenis in één profiel, van gemodde PS5-, PS3- en Switch-consoles en officiële PlayStation-, Steam-, Xbox- en Nintendo-accounts" width="100%"></a>
+  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="Switch Playtime Tracker. gowithme.club: je hele gamegeschiedenis in één profiel, van gemodde PS5-, PS3- en Switch-consoles en officiële PlayStation-, Steam-, Xbox- en Nintendo-accounts" width="100%"></a>
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@
   <a href="../../LICENSE"><img alt="MIT-licentie" src="https://img.shields.io/badge/license-MIT-C7F547?style=flat-square&labelColor=131C16"></a>
 </p>
 
-# Switch playtime tracker
+# Switch Playtime Tracker
 
 Een opensource homebrew-tracker voor een gemodde Nintendo Switch met
 Atmosphere CFW. Hij houdt je speeltijd, speelsessies en gespeelde uren per game
@@ -145,7 +145,7 @@ make            # dist/switch/gowithme.club_v<version>.nro
 
 ## Andere platforms
 
-- **Gemodde consoles:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [PS3 playtime tracker](https://github.com/gowithme-club/ps3-playtime-tracker)
+- **Gemodde consoles:** [PS5 Playtime Tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [PS3 Playtime Tracker](https://github.com/gowithme-club/ps3-playtime-tracker)
 - **Officiële accounts:** PlayStation · Steam · Xbox · Nintendo · Discord, op [gowithme.club](https://gowithme.club)
 
 ## Ondersteuning

@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="Switch playtime tracker. gowithme.club: koko pelihistoriasi yhdessä profiilissa, modatuilta PS5-, PS3- ja Switch-konsoleilta sekä virallisilta PlayStation-, Steam-, Xbox- ja Nintendo-tileiltä" width="100%"></a>
+  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="Switch Playtime Tracker. gowithme.club: koko pelihistoriasi yhdessä profiilissa, modatuilta PS5-, PS3- ja Switch-konsoleilta sekä virallisilta PlayStation-, Steam-, Xbox- ja Nintendo-tileiltä" width="100%"></a>
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@
   <a href="../../LICENSE"><img alt="MIT-lisenssi" src="https://img.shields.io/badge/license-MIT-C7F547?style=flat-square&labelColor=131C16"></a>
 </p>
 
-# Switch playtime tracker
+# Switch Playtime Tracker
 
 Avoimen lähdekoodin homebrew-sovellus peliajan seurantaan modatulla Nintendo
 Switch -konsolilla, jossa on Atmosphere CFW. Se kirjaa peliajan, pelikerrat ja
@@ -148,7 +148,7 @@ make            # dist/switch/gowithme.club_v<version>.nro
 
 ## Muut alustat
 
-- **Modatut konsolit:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [PS3 playtime tracker](https://github.com/gowithme-club/ps3-playtime-tracker)
+- **Modatut konsolit:** [PS5 Playtime Tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [PS3 Playtime Tracker](https://github.com/gowithme-club/ps3-playtime-tracker)
 - **Viralliset tilit:** PlayStation · Steam · Xbox · Nintendo · Discord palvelussa [gowithme.club](https://gowithme.club)
 
 ## Tuki

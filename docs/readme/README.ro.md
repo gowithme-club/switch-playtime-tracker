@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="Switch playtime tracker. gowithme.club: tot istoricul tău de jocuri într-un profil, de pe console PS5, PS3 și Switch modate și din conturi oficiale PlayStation, Steam, Xbox și Nintendo" width="100%"></a>
+  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="Switch Playtime Tracker. gowithme.club: tot istoricul tău de jocuri într-un profil, de pe console PS5, PS3 și Switch modate și din conturi oficiale PlayStation, Steam, Xbox și Nintendo" width="100%"></a>
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@
   <a href="../../LICENSE"><img alt="Licență MIT" src="https://img.shields.io/badge/license-MIT-C7F547?style=flat-square&labelColor=131C16"></a>
 </p>
 
-# Switch playtime tracker
+# Switch Playtime Tracker
 
 Un tracker homebrew open-source pentru timpul de joc pe un Nintendo Switch
 modat, cu Atmosphere CFW. Înregistrează timpul de joc, sesiunile de joc și
@@ -145,7 +145,7 @@ make            # dist/switch/gowithme.club_v<version>.nro
 
 ## Alte platforme
 
-- **Console modate:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [PS3 playtime tracker](https://github.com/gowithme-club/ps3-playtime-tracker)
+- **Console modate:** [PS5 Playtime Tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [PS3 Playtime Tracker](https://github.com/gowithme-club/ps3-playtime-tracker)
 - **Conturi oficiale:** PlayStation · Steam · Xbox · Nintendo · Discord, pe [gowithme.club](https://gowithme.club)
 
 ## Asistență

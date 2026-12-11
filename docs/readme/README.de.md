@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="Switch playtime tracker. gowithme.club: deine ganze Gaming-Geschichte in einem Profil, von gemoddeten PS5-, PS3- und Switch-Konsolen sowie offiziellen PlayStation-, Steam-, Xbox- und Nintendo-Konten" width="100%"></a>
+  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="Switch Playtime Tracker. gowithme.club: deine ganze Gaming-Geschichte in einem Profil, von gemoddeten PS5-, PS3- und Switch-Konsolen sowie offiziellen PlayStation-, Steam-, Xbox- und Nintendo-Konten" width="100%"></a>
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@
   <a href="../../LICENSE"><img alt="MIT-Lizenz" src="https://img.shields.io/badge/license-MIT-C7F547?style=flat-square&labelColor=131C16"></a>
 </p>
 
-# Switch playtime tracker
+# Switch Playtime Tracker
 
 Ein quelloffener Homebrew-Spielzeit-Tracker für eine gemoddete Nintendo Switch
 mit Atmosphere-CFW. Er erfasst Spielzeit, Spielsitzungen und gespielte Stunden
@@ -149,7 +149,7 @@ make            # dist/switch/gowithme.club_v<version>.nro
 
 ## Andere Plattformen
 
-- **Gemoddete Konsolen:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [PS3 playtime tracker](https://github.com/gowithme-club/ps3-playtime-tracker)
+- **Gemoddete Konsolen:** [PS5 Playtime Tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [PS3 Playtime Tracker](https://github.com/gowithme-club/ps3-playtime-tracker)
 - **Offizielle Konten:** PlayStation · Steam · Xbox · Nintendo · Discord, auf [gowithme.club](https://gowithme.club)
 
 ## Support

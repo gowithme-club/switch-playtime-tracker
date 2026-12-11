@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="Switch playtime tracker。gowithme.club：一份個人檔案，記錄所有遊戲歷程，來源包括已越獄或改機的PS5、PS3和Switch主機，以及PlayStation、Steam、Xbox和Nintendo官方帳號" width="100%"></a>
+  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="Switch Playtime Tracker。gowithme.club：一份個人檔案，記錄所有遊戲歷程，來源包括已越獄或改機的PS5、PS3和Switch主機，以及PlayStation、Steam、Xbox和Nintendo官方帳號" width="100%"></a>
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@
   <a href="../../LICENSE"><img alt="MIT授權條款" src="https://img.shields.io/badge/license-MIT-C7F547?style=flat-square&labelColor=131C16"></a>
 </p>
 
-# Switch playtime tracker
+# Switch Playtime Tracker
 
 開源的自製遊玩時間追蹤器，適用於執行Atmosphere CFW的改機Nintendo Switch。它會記錄每款遊戲的遊玩時間、每次遊玩紀錄和遊玩時數，並同步至你在[gowithme.club](https://gowithme.club)的個人檔案。不需要Nintendo Switch Online。只要一個安裝程式即可完成設定，並透過QR碼連結主機。
 
@@ -122,7 +122,7 @@ make            # dist/switch/gowithme.club_v<version>.nro
 
 ## 其他平台
 
-- **已越獄或改機的主機**：[PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [PS3 playtime tracker](https://github.com/gowithme-club/ps3-playtime-tracker)
+- **已越獄或改機的主機**：[PS5 Playtime Tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [PS3 Playtime Tracker](https://github.com/gowithme-club/ps3-playtime-tracker)
 - **官方帳號**：PlayStation · Steam · Xbox · Nintendo · Discord，請在[gowithme.club](https://gowithme.club)上連結
 
 ## 支援
