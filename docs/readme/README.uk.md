@@ -48,7 +48,8 @@ Nintendo Switch з Atmosphere CFW. Він записує час гри, ігро
 потрібна. Один застосунок-інсталятор усе налаштовує й прив’язує консоль
 за QR-кодом.
 
-**Що потрібно:** Nintendo Switch з Atmosphere і меню homebrew, спосіб записати один файл на його SD-карту (кардридер або FTP) і безкоштовний акаунт на gowithme.club.
+**Що потрібно:** Nintendo Switch з Atmosphere і меню homebrew, спосіб записати один файл на його SD-карту (кардридер або FTP) і безкоштовний акаунт на gowithme.club.<br>
+**Перевірено на:** версії прошивки 19.0.0–23.5.0 з Atmosphere 1.10.1–1.12.2.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="Профіль на gowithme.club з іграми для Switch: 196 годин гри та кількість годин у кожній грі" width="100%">

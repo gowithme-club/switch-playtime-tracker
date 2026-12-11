@@ -47,7 +47,8 @@ game and syncs them to your [gowithme.club](https://gowithme.club) profile.
 No Nintendo Switch Online needed. One installer app sets it up and links the
 console by a QR code.
 
-**Requires:** a Nintendo Switch running Atmosphere with the homebrew menu, a way to put one file on its SD card (card reader or FTP) and a free gowithme.club account.
+**Requires:** a Nintendo Switch running Atmosphere with the homebrew menu, a way to put one file on its SD card (card reader or FTP) and a free gowithme.club account.<br>
+**Tested on:** firmware 19.0.0–23.5.0 with Atmosphere 1.10.1–1.12.2.
 
 <p align="center">
   <img src=".github/assets/profile.png" alt="A gowithme.club profile showing its Switch games: 196 hours of playtime and the hours played in each game" width="100%">

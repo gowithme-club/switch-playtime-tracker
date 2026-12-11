@@ -43,7 +43,8 @@
 
 Atmosphere CFW를 설치한 Nintendo Switch용 오픈 소스 홈브류 플레이 시간 트래커입니다. 게임별 플레이 시간, 플레이 기록, 누적 플레이 시간을 기록해 [gowithme.club](https://gowithme.club) 프로필에 동기화합니다. Nintendo Switch Online은 필요 없습니다. 설치 앱 하나로 설치하고 QR 코드로 콘솔을 연결합니다.
 
-**필요 사항:** 홈브류 메뉴를 쓸 수 있는 Atmosphere 설치 Nintendo Switch, SD 카드에 파일 하나를 넣을 방법(카드 리더 또는 FTP), 무료 gowithme.club 계정.
+**필요 사항:** 홈브류 메뉴를 쓸 수 있는 Atmosphere 설치 Nintendo Switch, SD 카드에 파일 하나를 넣을 방법(카드 리더 또는 FTP), 무료 gowithme.club 계정.<br>
+**테스트 환경:** 펌웨어 19.0.0–23.5.0, Atmosphere 1.10.1–1.12.2.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="Switch 게임이 표시된 gowithme.club 프로필: 총 플레이 시간 196시간과 게임별 플레이 시간" width="100%">

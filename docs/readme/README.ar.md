@@ -46,7 +46,8 @@ Atmosphere CFW. يسجل وقت اللعب وجلسات اللعب وساعات 
 ملف تعريفك على [gowithme.club](https://gowithme.club). لا حاجة إلى
 Nintendo Switch Online. تطبيق تثبيت واحد يجهّز كل شيء ويربط الجهاز برمز QR.
 
-**المتطلبات:** جهاز Nintendo Switch يعمل بـ Atmosphere مع قائمة homebrew (homebrew menu)، ووسيلة لنسخ ملف واحد إلى بطاقة SD (قارئ بطاقات أو FTP)، وحساب مجاني على gowithme.club.
+**المتطلبات:** جهاز Nintendo Switch يعمل بـ Atmosphere مع قائمة homebrew (homebrew menu)، ووسيلة لنسخ ملف واحد إلى بطاقة SD (قارئ بطاقات أو FTP)، وحساب مجاني على gowithme.club.<br>
+**تم الاختبار على:** برنامج النظام 19.0.0–23.5.0 مع Atmosphere 1.10.1–1.12.2.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="ملف تعريف على gowithme.club يعرض ألعاب Switch: 196 ساعة من وقت اللعب وعدد ساعات اللعب في كل لعبة" width="100%">

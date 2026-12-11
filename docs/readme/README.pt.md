@@ -48,7 +48,8 @@ jogo e as horas jogadas em cada jogo e sincroniza-os com o teu perfil no
 Uma única aplicação de instalação configura tudo e vincula a consola através de
 um código QR.
 
-**Requisitos:** uma Nintendo Switch com Atmosphere e o menu homebrew, uma forma de copiar um ficheiro para o cartão SD (leitor de cartões ou FTP) e uma conta gratuita no gowithme.club.
+**Requisitos:** uma Nintendo Switch com Atmosphere e o menu homebrew, uma forma de copiar um ficheiro para o cartão SD (leitor de cartões ou FTP) e uma conta gratuita no gowithme.club.<br>
+**Testado em:** firmware 19.0.0–23.5.0 com Atmosphere 1.10.1–1.12.2.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="Um perfil no gowithme.club com jogos de Switch: 196 horas de jogo e as horas jogadas em cada jogo" width="100%">

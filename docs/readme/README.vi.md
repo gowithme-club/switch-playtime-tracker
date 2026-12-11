@@ -47,7 +47,8 @@ chơi ở từng game, rồi đồng bộ lên hồ sơ [gowithme.club](https://
 của bạn. Không cần Nintendo Switch Online. Chỉ cần một ứng dụng cài đặt để
 thiết lập mọi thứ và liên kết máy bằng mã QR.
 
-**Yêu cầu:** Nintendo Switch chạy Atmosphere có menu homebrew, một cách để chép tệp vào thẻ SD (đầu đọc thẻ hoặc FTP) và một tài khoản gowithme.club miễn phí.
+**Yêu cầu:** Nintendo Switch chạy Atmosphere có menu homebrew, một cách để chép tệp vào thẻ SD (đầu đọc thẻ hoặc FTP) và một tài khoản gowithme.club miễn phí.<br>
+**Đã thử trên:** phần mềm hệ thống 19.0.0–23.5.0 kèm Atmosphere 1.10.1–1.12.2.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="Một hồ sơ gowithme.club hiển thị các game Switch: 196 giờ chơi và số giờ đã chơi ở từng game" width="100%">

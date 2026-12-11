@@ -43,7 +43,8 @@
 
 ตัวติดตามเวลาเล่นเกมแบบ homebrew โอเพนซอร์สสำหรับ Nintendo Switch ที่ลง Atmosphere CFW แล้ว บันทึกเวลาเล่น เซสชันการเล่น และชั่วโมงที่เล่นในแต่ละเกม แล้วซิงค์ไปยังโปรไฟล์ [gowithme.club](https://gowithme.club) ของคุณ ไม่ต้องใช้ Nintendo Switch Online แอปติดตั้งเพียงแอปเดียวจะตั้งค่าทุกอย่างและเชื่อมโยงคอนโซลผ่าน QR โค้ด
 
-**สิ่งที่ต้องมี:** Nintendo Switch ที่ใช้ Atmosphere และมีเมนู homebrew, วิธีคัดลอกไฟล์หนึ่งไฟล์ลงการ์ด SD (เครื่องอ่านการ์ดหรือ FTP) และบัญชี gowithme.club ที่สมัครได้ฟรี
+**สิ่งที่ต้องมี:** Nintendo Switch ที่ใช้ Atmosphere และมีเมนู homebrew, วิธีคัดลอกไฟล์หนึ่งไฟล์ลงการ์ด SD (เครื่องอ่านการ์ดหรือ FTP) และบัญชี gowithme.club ที่สมัครได้ฟรี<br>
+**ทดสอบบน:** เฟิร์มแวร์ 19.0.0–23.5.0 กับ Atmosphere 1.10.1–1.12.2
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="โปรไฟล์ gowithme.club ที่แสดงเกม Switch: เวลาเล่นรวม 196 ชั่วโมง และชั่วโมงที่เล่นในแต่ละเกม" width="100%">

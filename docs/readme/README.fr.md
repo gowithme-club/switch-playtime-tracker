@@ -48,7 +48,8 @@ sur [gowithme.club](https://gowithme.club). Pas besoin de Nintendo Switch
 Online. Une seule application d’installation met tout en place et associe la
 console par code QR.
 
-**Prérequis :** une Nintendo Switch sous Atmosphere avec le menu homebrew, un moyen de copier un fichier sur sa carte SD (lecteur de cartes ou FTP) et un compte gowithme.club gratuit.
+**Prérequis :** une Nintendo Switch sous Atmosphere avec le menu homebrew, un moyen de copier un fichier sur sa carte SD (lecteur de cartes ou FTP) et un compte gowithme.club gratuit.<br>
+**Testé sur :** firmware 19.0.0–23.5.0 avec Atmosphere 1.10.1–1.12.2.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="Un profil gowithme.club avec ses jeux Switch : 196 heures de jeu et les heures jouées dans chaque jeu" width="100%">

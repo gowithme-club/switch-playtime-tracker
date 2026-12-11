@@ -48,7 +48,8 @@ in jedem Spiel und synchronisiert sie mit Ihrem Profil auf
 nötig. Eine einzige Installer-App richtet alles ein und verknüpft die Konsole
 per QR-Code.
 
-**Voraussetzungen:** eine Nintendo Switch mit Atmosphere und Homebrew-Menü, eine Möglichkeit, eine Datei auf ihre SD-Karte zu kopieren (Kartenleser oder FTP), sowie ein kostenloses Konto bei gowithme.club.
+**Voraussetzungen:** eine Nintendo Switch mit Atmosphere und Homebrew-Menü, eine Möglichkeit, eine Datei auf ihre SD-Karte zu kopieren (Kartenleser oder FTP), sowie ein kostenloses Konto bei gowithme.club.<br>
+**Getestet auf:** Firmware 19.0.0–23.5.0 mit Atmosphere 1.10.1–1.12.2.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="Ein Profil auf gowithme.club mit seinen Switch-Spielen: 196 Stunden Spielzeit und die gespielten Stunden pro Spiel" width="100%">

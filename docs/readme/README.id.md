@@ -47,7 +47,8 @@ bermain, dan jam bermain di setiap game, lalu menyinkronkannya ke profil Anda di
 [gowithme.club](https://gowithme.club). Tidak perlu Nintendo Switch Online.
 Satu aplikasi installer memasang semuanya dan menautkan konsol lewat kode QR.
 
-**Persyaratan:** Nintendo Switch dengan Atmosphere dan menu homebrew, cara untuk menyalin satu file ke kartu SD-nya (pembaca kartu atau FTP), serta akun gowithme.club gratis.
+**Persyaratan:** Nintendo Switch dengan Atmosphere dan menu homebrew, cara untuk menyalin satu file ke kartu SD-nya (pembaca kartu atau FTP), serta akun gowithme.club gratis.<br>
+**Diuji pada:** firmware 19.0.0–23.5.0 dengan Atmosphere 1.10.1–1.12.2.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="Profil gowithme.club yang menampilkan game Switch: 196 jam waktu bermain dan jam bermain di setiap game" width="100%">
