@@ -130,7 +130,7 @@ Oyunun title ID'si ve adı, oturumların başlangıç ve bitiş zamanları, oyna
 süresi ve konsol profilinin takma adı.
 
 **Nasıl kaldırılır?**
-Yükleyiciyi açın, Help için − tuşuna, ardından X ile **Remove the tracker** seçeneğine basın.
+Yükleyiciyi açın, Settings için Y tuşuna basın, ardından **Remove the tracker** seçeneğini seçin.
 
 **Modsuz bir Switch'im var.**
 Modsuz bir Switch, homebrew olmadan Arkadaş Kodu (Friend Code) ile

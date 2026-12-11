@@ -121,7 +121,7 @@ Nintendo Switch Online. تطبيق تثبيت واحد يجهّز كل شيء و
 الجهاز.
 
 **كيف أزيله؟**
-افتح برنامج التثبيت، واضغط − لفتح Help، ثم X لاختيار **Remove the tracker**.
+افتح برنامج التثبيت، واضغط Y لفتح Settings، ثم اختر **Remove the tracker**.
 
 **لدي جهاز Switch غير معدّل.**
 يُربط جهاز Switch غير المعدّل على gowithme.club عبر رمز الصديق (Friend Code)، دون

@@ -125,7 +125,7 @@ Title ID và tên game, thời điểm bắt đầu và kết thúc phiên chơi
 và biệt danh của hồ sơ trên máy.
 
 **Gỡ bỏ thế nào?**
-Mở trình cài đặt, nhấn − để vào Help, rồi X **Remove the tracker**.
+Mở trình cài đặt, nhấn Y để vào Settings, rồi chọn **Remove the tracker**.
 
 **Tôi dùng Switch chưa mod.**
 Switch chưa mod có thể kết nối trên gowithme.club bằng mã bạn bè (Friend Code),

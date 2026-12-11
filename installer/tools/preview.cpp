@@ -138,6 +138,17 @@ int main(int argc, char** argv) {
              s.updateVersion = "1.6.0";
          }},
         {"down", Screen::Linked, [](ScreenState& s) { s.historyKnown = true; s.moduleRunning = false; }},
+        // Names too long for the list, cut inside a run of characters of
+        // several bytes each.
+        {"linked-recent-long", Screen::Linked,
+         [](ScreenState& s) {
+             s.historyKnown = true;
+             s.statsKnown = true;
+             s.statSeconds = 73 * 3600;
+             s.statGames = 42;
+             s.recent = {{"Ведьмак 3: Дикая Охота. Полное издание с дополнениями и улучшениями", 4920, 0, "2026-12-10"},
+                         {"ゼルダの伝説　ティアーズ オブ ザ キングダム　コレクターズエディション", 2700, 1, "2026-12-09"}};
+         }},
         {"linked-recent", Screen::Linked,
          [](ScreenState& s) {
              s.historyKnown = true;
@@ -185,7 +196,12 @@ int main(int argc, char** argv) {
         {"help", Screen::Help, [](ScreenState&) {}},
         {"report-sending", Screen::Report, [](ScreenState& s) { s.reportSending = true; }},
         {"report-sent", Screen::Report, [](ScreenState& s) { s.reportCode = "K7MRX"; }},
-        {"report-failed", Screen::Report, [](ScreenState& s) { s.reportDetail = "HTTP 503"; }},
+        {"report-failed", Screen::Report, [](ScreenState& s) { s.reportDetail = "curl 28"; }},
+        {"report-refused", Screen::Report,
+         [](ScreenState& s) {
+             s.reportDetail = "HTTP 503";
+             s.reportRefused = true;
+         }},
         {"choose-profile", Screen::ChooseProfile,
          [](ScreenState& s) { s.profileNames = {"Skyrunner", "Anna", "Гость"}; s.profileRow = 1; }},
         {"choose-profile-many", Screen::ChooseProfile, [](ScreenState& s) {

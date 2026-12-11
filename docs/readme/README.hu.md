@@ -129,7 +129,7 @@ A játék title ID-ját és nevét, a játékmenetek kezdetét és végét, a j�
 a konzolprofil becenevét.
 
 **Hogyan távolíthatom el?**
-Nyisd meg a telepítőt, nyomd meg a − gombot a Help megnyitásához, majd az X gombot a **Remove the tracker** lehetőséghez.
+Nyisd meg a telepítőt, nyomd meg az Y gombot a Settings megnyitásához, majd válaszd a **Remove the tracker** lehetőséget.
 
 **Nem moddolt Switch konzolom van.**
 Nem moddolt Switch konzolt homebrew nélkül, barátkóddal (Friend Code) lehet

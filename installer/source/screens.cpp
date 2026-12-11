@@ -216,15 +216,16 @@ void drawModuleStatus(Canvas& canvas, const Assets& assets, const ScreenState& s
              kFooterMiddle - kCaption.lineHeight / 2, kCaption, kMuted, 480);
 }
 
-// Bottom left while the tracker is not running: where to look whether it is
-// there and switched on, the overlay's Sysmodules, and the keys this console
-// opens it with.
-void drawOverlayHint(Canvas& canvas, const Assets& assets, const ScreenState& state, int maxWidth) {
+// Under the lead while the tracker is not running: where to look whether it
+// is there and switched on, the overlay's Sysmodules, and the keys this
+// console opens it with. One line from `top`, no wider than `maxWidth`, the
+// keys included: the words give way to them.
+void drawOverlayHint(Canvas& canvas, const Assets& assets, const ScreenState& state, float top, int maxWidth) {
     const std::string combo = overlayComboGlyphs(state.overlayCombo);
     if (combo.empty()) return;
-    const float top = kFooterMiddle - kCaption.lineHeight / 2;
-    const int label = drawLine(canvas, assets, say(state, T_OVERLAY_HINT), kLeft, top, kCaption, kMuted, maxWidth);
-    drawLine(canvas, assets, combo, kLeft + label + kS1, kFooterMiddle - kBody.lineHeight / 2, kBody, kText);
+    const int keys = kS1 + textWidth(assets.fonts, combo, kBody.size);
+    const int label = drawLine(canvas, assets, say(state, T_OVERLAY_HINT), kLeft, top, kBody, kMuted, maxWidth - keys);
+    drawLine(canvas, assets, combo, kLeft + label + kS1, top, kBody, kText);
 }
 
 // The overlay's own switch is off, and how it is turned back on: small print
@@ -467,8 +468,12 @@ std::string fitted(const Assets& assets, const std::string& text, float size, in
     std::string cut = text;
     while (!cut.empty()) {
         // One character back, all of its bytes, and any space left at the end.
-        do cut.pop_back();
-        while (!cut.empty() && ((unsigned char)cut.back() & 0xC0) == 0x80);
+        // A character ends with its lead byte when read from the back.
+        unsigned char gone;
+        do {
+            gone = (unsigned char)cut.back();
+            cut.pop_back();
+        } while (!cut.empty() && (gone & 0xC0) == 0x80);
         while (!cut.empty() && cut.back() == ' ') cut.pop_back();
         if (textWidth(assets.fonts, cut + "\u2026", size) <= maxWidth) return cut + "\u2026";
     }
@@ -527,10 +532,14 @@ void drawDown(Canvas& canvas, const Assets& assets, const ScreenState& state, co
     const int width = right - kLeft;
     float top = drawTitle(canvas, assets, nick.empty() ? say(state, T_LINKED_TITLE) : nick, width) + kS1;
     top = drawStatus(canvas, assets, say(state, T_TRACKER_DOWN), top, kDanger, width) + kS1;
-    drawLines(canvas, assets, joined(state, say(state, T_STARTS), say(state, T_NOT_COUNTED)), kLeft, top,
-              width < kLeadWidth ? width : kLeadWidth, kBody, kMuted);
-    drawFooter(canvas, assets, {{kButtonMinus, say(state, T_HELP)}, {kButtonA, say(state, T_DONE), true}});
-    drawOverlayHint(canvas, assets, state, 420);
+    const int column = width < kLeadWidth ? width : kLeadWidth;
+    top = drawLines(canvas, assets, joined(state, say(state, T_STARTS), say(state, T_NOT_COUNTED)), kLeft, top, column,
+                    kBody, kMuted);
+    drawOverlayHint(canvas, assets, state, top + kS2, column);
+    std::vector<Action> actions = {{kButtonMinus, say(state, T_HELP)}};
+    if (!settingsRows(state).empty()) actions.push_back({kButtonY, say(state, T_SETTINGS)});
+    actions.push_back({kButtonA, say(state, T_DONE), true});
+    drawFooter(canvas, assets, actions);
 }
 
 // The linked screen's text column, `width` wide, its title from `origin`
@@ -620,7 +629,9 @@ void drawLinked(Canvas& canvas, const Assets& assets, const ScreenState& state) 
         drawLineCentred(canvas, assets, address, centre, qrTop + kProfileQr + kS1 + nameHeight, kCaption, kMuted, side);
     }
 
-    std::vector<Action> actions = {{kButtonMinus, say(state, T_HELP)}, {kButtonY, say(state, T_SETTINGS)}};
+    // The settings are offered while they hold anything (settingsRows).
+    std::vector<Action> actions = {{kButtonMinus, say(state, T_HELP)}};
+    if (!settingsRows(state).empty()) actions.push_back({kButtonY, say(state, T_SETTINGS)});
     if (state.updateWaiting && !state.updateVersion.empty()) actions.push_back({kButtonX, say(state, T_UPDATE_NOW)});
     actions.push_back({kButtonA, say(state, T_DONE), true});
     drawFooter(canvas, assets, actions);
@@ -726,7 +737,10 @@ void drawReport(Canvas& canvas, const Assets& assets, const ScreenState& state) 
         drawFooter(canvas, assets, {{kButtonB, say(state, T_BACK), true}});
         return;
     }
-    const std::string lead = state.network == Network::WifiOff ? say(state, T_WIFI_TURN_ON) : say(state, T_CHECK_NETWORK);
+    // A server that answered, though not with a code, is not the network's fault.
+    const std::string lead = state.network == Network::WifiOff ? say(state, T_WIFI_TURN_ON)
+                             : state.reportRefused             ? say(state, T_REFUSED_LEAD)
+                                                               : say(state, T_CHECK_NETWORK);
     const float top = drawMessage(canvas, assets, say(state, T_REPORT_FAILED), lead);
     if (!state.reportDetail.empty() && state.network != Network::WifiOff && state.network != Network::NoInternet) {
         drawLines(canvas, assets, format(say(state, T_SUPPORT_CODE), state.reportDetail), kLeft, top + kS4,

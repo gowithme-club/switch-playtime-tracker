@@ -1,3 +1,4 @@
+#include "overlay.hpp"
 #include "notify.hpp"
 
 #include <json-c/json.h>
@@ -12,7 +13,7 @@
 // alive (nx-ovlloader + ovlmenu); a write while it is down just sits on the
 // card until the next launch, or gets deleted on ovlmenu boot. That is the
 // user's problem, not ours — we do not queue, retry, or log a miss.
-static const char* NOTIFY_DIR = "sdmc:/config/ultrahand/notifications";
+static const char* NOTIFY_DIR = ULTRAHAND_NOTIFY_DIR;
 
 void notifyUltrahand(const IngestConfig& cfg, const char* text) {
     if (!cfg.ultrahandNotify || text == NULL || text[0] == '\0') return;

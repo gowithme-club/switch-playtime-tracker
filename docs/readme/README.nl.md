@@ -127,7 +127,7 @@ De title ID en naam van de game, de begin- en eindtijd van sessies, de speeltijd
 en de bijnaam van het consoleprofiel.
 
 **Hoe verwijder ik hem?**
-Open het installatieprogramma, druk op − voor Help en daarna op X **Tracker verwijderen**.
+Open het installatieprogramma, druk op Y voor Instellingen en kies daarna **Tracker verwijderen**.
 
 **Ik heb een Switch zonder mods.**
 Een Switch zonder mods koppel je op gowithme.club met je vriendcode, zonder

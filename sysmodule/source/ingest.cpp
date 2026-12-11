@@ -68,6 +68,23 @@ void ingestSetSystem(const char* firmware, const char* cfw, int emummc) {
 
 void ingestSetPack(const char* pack) { snprintf(g_pack, sizeof(g_pack), "%s", pack ? pack : ""); }
 
+static char g_model[24];
+static char g_language[12];
+static char g_overlay[12];
+static int g_overlayNotifications = -1;
+static int g_toasts = -1;
+
+void ingestSetConsole(const char* model, const char* language) {
+    snprintf(g_model, sizeof(g_model), "%s", model ? model : "");
+    snprintf(g_language, sizeof(g_language), "%s", language ? language : "");
+}
+
+void ingestSetOverlay(const char* overlay, int overlayNotifications, bool toasts) {
+    snprintf(g_overlay, sizeof(g_overlay), "%s", overlay ? overlay : "");
+    g_overlayNotifications = overlayNotifications;
+    g_toasts = toasts;
+}
+
 static char g_consoleId[33];
 static std::vector<RegisteredUser> g_profiles;
 static bool g_profilesKnown = false;
@@ -190,12 +207,20 @@ bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 starte
         }
         json_object_object_add(root, "journal", journal);
     }
-    if (g_firmware[0] != '\0' || g_cfw[0] != '\0' || g_emummc >= 0 || g_pack[0] != '\0') {
+    if (g_firmware[0] != '\0' || g_cfw[0] != '\0' || g_emummc >= 0 || g_pack[0] != '\0' || g_model[0] != '\0' ||
+        g_language[0] != '\0' || g_overlay[0] != '\0') {
         json_object* system = json_object_new_object();
         if (g_firmware[0] != '\0') json_object_object_add(system, "firmware", json_object_new_string(g_firmware));
         if (g_cfw[0] != '\0') json_object_object_add(system, "cfw", json_object_new_string(g_cfw));
         if (g_emummc >= 0) json_object_object_add(system, "emummc", json_object_new_boolean(g_emummc));
         if (g_pack[0] != '\0') json_object_object_add(system, "pack", json_object_new_string(g_pack));
+        if (g_model[0] != '\0') json_object_object_add(system, "model", json_object_new_string(g_model));
+        if (g_language[0] != '\0') json_object_object_add(system, "language", json_object_new_string(g_language));
+        if (g_overlay[0] != '\0') json_object_object_add(system, "overlay", json_object_new_string(g_overlay));
+        if (g_overlayNotifications >= 0) {
+            json_object_object_add(system, "overlayNotifications", json_object_new_boolean(g_overlayNotifications));
+        }
+        if (g_toasts >= 0) json_object_object_add(system, "toasts", json_object_new_boolean(g_toasts));
         json_object_object_add(root, "system", system);
     }
 

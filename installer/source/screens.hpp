@@ -128,6 +128,7 @@ struct ScreenState {
     bool reportSending = false;  ///< the report is on its way
     std::string reportCode;      ///< what the server answered; empty when it did not go
     std::string reportDetail;    ///< why it did not go, for support
+    bool reportRefused = false;  ///< it reached the server, which did not take it
     Screen helpFrom = Screen::Linked;  ///< where help was opened, and where B on it goes back to
 };
 

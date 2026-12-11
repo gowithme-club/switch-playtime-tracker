@@ -127,7 +127,7 @@ Title ID-ul și numele jocului, ora de început și de sfârșit a sesiunilor,
 timpul de joc și pseudonimul profilului de pe consolă.
 
 **Cum îl dezinstalez?**
-Deschide programul de instalare, apasă − pentru Help, apoi X **Remove the tracker**.
+Deschide programul de instalare, apasă Y pentru Settings, apoi alege **Remove the tracker**.
 
 **Am un Switch nemodat.**
 Un Switch nemodat se conectează pe gowithme.club prin codul de prieten (Friend
