@@ -10,7 +10,6 @@
 - Fixed the tracker stopping by itself while it uploads a long play history.
 - Fixed homebrew and forwarders in a long history reaching the site without
   their names.
-- Removed the notification shown when a game starts.
 
 ## 1.5.3
 

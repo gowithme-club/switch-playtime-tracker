@@ -87,17 +87,8 @@ enum Text {
     T_STEP_PLAY_TEXT,
     T_WELCOME_TITLE,
     T_POINT_BACKGROUND,
-    T_POINT_LINK,
+    T_POINT_HISTORY,
     T_POINT_FREE,
-    T_FEATURES_TITLE,
-    T_FEAT_HISTORY,
-    T_FEAT_HISTORY_TEXT,
-    T_FEAT_LIVE,
-    T_FEAT_LIVE_TEXT,
-    T_FEAT_USERS,
-    T_FEAT_USERS_TEXT,
-    T_FEAT_OFFLINE,
-    T_FEAT_OFFLINE_TEXT,
     T_TRACKER_DOWN,
     T_NOT_COUNTED,
     T_STARTS,
@@ -130,7 +121,6 @@ enum Text {
     T_SELECT,
     T_NOTIFY_OFF,
     T_NOTIFY_HOLD,
-    T_RUNS_YOUR_PROFILE,
     T_YOUR_PROFILE,
     T_RECORDED_HERE,
     T_UPDATE_TO,
@@ -1140,19 +1130,19 @@ static const char* const kTexts[][LANG_COUNT] = {
         "再次開啟\u200b本程式\u200b即可恢復。",  // zh-Hant
     },
     {  // T_WELCOME_LEAD
-        "gowithme.club records what you play and for how long, and shows it in your profile on the site.",  // en
-        "gowithme.club записывает, во что и сколько вы играете, и показывает это в вашем профиле на сайте.",  // ru
-        "gowithme.clubは、\u200bプレイした\u200bゲームと\u200bプレイ時間を\u200b記録し、\u200bサイトの\u200bプロフィールに\u200b表示します。",  // ja
-        "gowithme.club enregistre vos jeux et votre temps de jeu, et les affiche dans votre profil sur le site.",  // fr
-        "gowithme.club registra a qué juegas y cuánto tiempo, y lo muestra en tu perfil en la web.",  // es
-        "gowithme.club erfasst, was und wie lange du spielst, und zeigt alles in deinem Profil auf der Website.",  // de
-        "gowithme.club registra a cosa giochi e per quanto tempo, e mostra tutto nel tuo profilo sul sito.",  // it
-        "gowithme.club legt vast wat je speelt en hoe lang, en toont het in je profiel op de website.",  // nl
-        "gowithme.club regista o que jogas e durante quanto tempo, e mostra tudo no teu perfil no site.",  // pt
-        "gowithme.club registra o que você joga e por quanto tempo, e mostra tudo no seu perfil no site.",  // pt-BR
-        "gowithme.club은 플레이한 게임과 플레이 시간을 기록하여 사이트의 프로필에 표시합니다.",  // ko
-        "gowithme.club\u200b会记录\u200b你玩的游戏\u200b和游戏时长，\u200b并显示在\u200b网站的\u200b个人资料中。",  // zh-Hans
-        "gowithme.club\u200b會記錄\u200b你玩的遊戲\u200b和遊戲時數，\u200b並顯示在\u200b網站的\u200b個人檔案中。",  // zh-Hant
+        "Records what you play and for how long, and shows it in your profile on gowithme.club. You can link your other consoles and platforms there too.",  // en
+        "Записывает, во что и сколько вы играете, и показывает это в вашем профиле на gowithme.club. Там же можно подключить другие ваши консоли и платформы.",  // ru
+        "プレイした\u200bゲームと\u200bプレイ時間を\u200b記録し、\u200bgowithme.clubの\u200bプロフィールに\u200b表示します。\u200bサイトでは、\u200bほかの\u200bゲーム機や\u200bプラットフォームも\u200b連携できます。",  // ja
+        "Enregistre vos jeux et votre temps de jeu, et les affiche dans votre profil sur gowithme.club. Vous pouvez aussi y associer vos autres consoles et plateformes.",  // fr
+        "Registra a qué juegas y cuánto tiempo, y lo muestra en tu perfil de gowithme.club. Allí también puedes vincular tus otras consolas y plataformas.",  // es
+        "Erfasst, was und wie lange du spielst, und zeigt alles in deinem Profil auf gowithme.club. Dort kannst du auch deine anderen Konsolen und Plattformen verknüpfen.",  // de
+        "Registra a cosa giochi e per quanto tempo, e mostra tutto nel tuo profilo su gowithme.club. Lì puoi collegare anche le tue altre console e piattaforme.",  // it
+        "Legt vast wat je speelt en hoe lang, en toont het in je profiel op gowithme.club. Daar kun je ook je andere consoles en platforms koppelen.",  // nl
+        "Regista o que jogas e durante quanto tempo, e mostra tudo no teu perfil em gowithme.club. Lá também podes vincular as tuas outras consolas e plataformas.",  // pt
+        "Registra o que você joga e por quanto tempo, e mostra tudo no seu perfil em gowithme.club. Lá você também pode vincular seus outros consoles e plataformas.",  // pt-BR
+        "플레이한 게임과 플레이 시간을 기록하여 gowithme.club 프로필에 표시합니다. 사이트에서 다른 게임기와 플랫폼도 연동할 수 있습니다.",  // ko
+        "记录\u200b你玩的游戏\u200b和游戏时长，\u200b并显示在\u200bgowithme.club\u200b的个人资料中。\u200b你还可以\u200b在网站上\u200b关联\u200b其他主机\u200b和平台。",  // zh-Hans
+        "記錄\u200b你玩的遊戲\u200b和遊戲時數，\u200b並顯示在\u200bgowithme.club\u200b的個人檔案中。\u200b你還可以\u200b在網站上\u200b連結\u200b其他主機\u200b和平台。",  // zh-Hant
     },
     {  // T_STEPS_TITLE
         "Three steps",  // en
@@ -1230,19 +1220,19 @@ static const char* const kTexts[][LANG_COUNT] = {
         "開始遊戲",  // zh-Hant
     },
     {  // T_STEP_PLAY_TEXT
-        "Games and hours show up in your profile, past years too.",  // en
-        "Игры и часы появятся в профиле, прошлые годы тоже.",  // ru
-        "ゲームとプレイ時間が、過去の分もプロフィールに表示されます。",  // ja
-        "Jeux et heures s’affichent sur votre profil, passé compris.",  // fr
-        "Juegos y horas llegan a tu perfil, incluso de años pasados.",  // es
-        "Spiele und Stunden landen im Profil, auch frühere Jahre.",  // de
-        "Giochi e ore arrivano sul profilo, anche degli anni passati.",  // it
-        "Games en uren verschijnen in je profiel, ook van vorige jaren.",  // nl
-        "Jogos e horas chegam ao teu perfil, mesmo de anos passados.",  // pt
-        "Jogos e horas aparecem no seu perfil, até de anos passados.",  // pt-BR
-        "게임과 플레이 시간이 지난 기록까지 프로필에 표시됩니다.",  // ko
-        "游戏和游玩时间会显示在个人资料中，包括往年的记录。",  // zh-Hans
-        "遊戲和遊玩時間會顯示在個人檔案中，包括往年的紀錄。",  // zh-Hant
+        "Games and hours show up in your profile.",  // en
+        "Игры и часы появятся в профиле.",  // ru
+        "ゲームとプレイ時間がプロフィールに表示されます。",  // ja
+        "Jeux et heures s’affichent sur votre profil.",  // fr
+        "Juegos y horas llegan a tu perfil.",  // es
+        "Spiele und Stunden landen im Profil.",  // de
+        "Giochi e ore arrivano sul profilo.",  // it
+        "Games en uren verschijnen in je profiel.",  // nl
+        "Jogos e horas chegam ao teu perfil.",  // pt
+        "Jogos e horas aparecem no seu perfil.",  // pt-BR
+        "게임과 플레이 시간이 프로필에 표시됩니다.",  // ko
+        "游戏和游玩时间会显示在个人资料中。",  // zh-Hans
+        "遊戲和遊玩時間會顯示在個人檔案中。",  // zh-Hant
     },
     {  // T_WELCOME_TITLE
         "Switch playtime tracker",  // en
@@ -1274,20 +1264,20 @@ static const char* const kTexts[][LANG_COUNT] = {
         "在后台\u200b自动运行",  // zh-Hans
         "在背景\u200b自動執行",  // zh-Hant
     },
-    {  // T_POINT_LINK
-        "Linking takes a minute",  // en
-        "Привязка занимает минуту",  // ru
-        "リンクは\u200b1分で\u200b完了",  // ja
-        "L’association prend une minute",  // fr
-        "La vinculación lleva un minuto",  // es
-        "Verknüpfen dauert eine Minute",  // de
-        "Il collegamento richiede un minuto",  // it
-        "Koppelen duurt een minuut",  // nl
-        "A vinculação demora um minuto",  // pt
-        "A vinculação leva um minuto",  // pt-BR
-        "연결은 1분이면 끝납니다",  // ko
-        "关联\u200b只需\u200b一分钟",  // zh-Hans
-        "連結\u200b只需\u200b一分鐘",  // zh-Hant
+    {  // T_POINT_HISTORY
+        "Uploads past years of play too",  // en
+        "Загрузит историю за прошлые годы",  // ru
+        "過去の\u200bプレイ記録も\u200bアップロード",  // ja
+        "Envoie aussi les années passées",  // fr
+        "Sube también los años pasados",  // es
+        "Lädt auch frühere Jahre hoch",  // de
+        "Carica anche gli anni passati",  // it
+        "Uploadt ook vorige jaren",  // nl
+        "Envia também os anos passados",  // pt
+        "Envia também os anos passados",  // pt-BR
+        "지난 플레이 기록도 업로드합니다",  // ko
+        "往年的\u200b记录\u200b也会上传",  // zh-Hans
+        "往年的\u200b紀錄\u200b也會上傳",  // zh-Hant
     },
     {  // T_POINT_FREE
         "Free and open source",  // en
@@ -1303,141 +1293,6 @@ static const char* const kTexts[][LANG_COUNT] = {
         "무료, 오픈 소스",  // ko
         "免费，\u200b开源",  // zh-Hans
         "免費，\u200b開放原始碼",  // zh-Hant
-    },
-    {  // T_FEATURES_TITLE
-        "What you get",  // en
-        "Что вы получите",  // ru
-        "できること",  // ja
-        "Ce que vous obtenez",  // fr
-        "Qué obtienes",  // es
-        "Das bekommst du",  // de
-        "Cosa ottieni",  // it
-        "Wat je krijgt",  // nl
-        "O que recebes",  // pt
-        "O que você ganha",  // pt-BR
-        "제공되는 기능",  // ko
-        "你将获得",  // zh-Hans
-        "你將獲得",  // zh-Hant
-    },
-    {  // T_FEAT_HISTORY
-        "Your whole history",  // en
-        "Вся история",  // ru
-        "これまでの全記録",  // ja
-        "Tout votre historique",  // fr
-        "Todo tu historial",  // es
-        "Dein ganzer Verlauf",  // de
-        "Tutta la tua cronologia",  // it
-        "Je hele geschiedenis",  // nl
-        "Todo o teu histórico",  // pt
-        "Todo o seu histórico",  // pt-BR
-        "전체 플레이 기록",  // ko
-        "完整的游戏记录",  // zh-Hans
-        "完整的遊戲紀錄",  // zh-Hant
-    },
-    {  // T_FEAT_HISTORY_TEXT
-        "Every game and hour from this console, past years too.",  // en
-        "Все игры и часы с этой консоли, прошлые годы тоже.",  // ru
-        "この本体の\u200bゲームと\u200bプレイ時間を、\u200b過去の年の分も\u200bまとめて\u200b記録します。",  // ja
-        "Tous les jeux et toutes les heures de cette console, années passées comprises.",  // fr
-        "Todos los juegos y horas de esta consola, también de años anteriores.",  // es
-        "Alle Spiele und Stunden dieser Konsole, auch aus früheren Jahren.",  // de
-        "Tutti i giochi e le ore di questa console, anche degli anni passati.",  // it
-        "Alle games en uren van deze console, ook van vorige jaren.",  // nl
-        "Todos os jogos e horas desta consola, também de anos anteriores.",  // pt
-        "Todos os jogos e horas deste console, também de anos anteriores.",  // pt-BR
-        "이 콘솔의 모든 게임과 시간을 지난 몇 년 치까지 기록합니다.",  // ko
-        "这台主机上的\u200b全部游戏\u200b和时长，\u200b往年的\u200b也包括在内。",  // zh-Hans
-        "這台主機上的\u200b全部遊戲\u200b和時數，\u200b往年的\u200b也包括在內。",  // zh-Hant
-    },
-    {  // T_FEAT_LIVE
-        "Playing now",  // en
-        "Играет сейчас",  // ru
-        "プレイ中の表示",  // ja
-        "En train de jouer",  // fr
-        "Jugando ahora",  // es
-        "Spielt gerade",  // de
-        "In gioco ora",  // it
-        "Speelt nu",  // nl
-        "A jogar agora",  // pt
-        "Jogando agora",  // pt-BR
-        "지금 플레이 중",  // ko
-        "正在游玩",  // zh-Hans
-        "正在遊玩",  // zh-Hant
-    },
-    {  // T_FEAT_LIVE_TEXT
-        "Your profile shows what you are playing right now.",  // en
-        "В профиле видно, во что вы играете прямо сейчас.",  // ru
-        "いま\u200bプレイしている\u200bゲームが\u200bプロフィールに\u200b表示されます。",  // ja
-        "Votre profil montre à quoi vous jouez en ce moment.",  // fr
-        "Tu perfil muestra a qué estás jugando ahora mismo.",  // es
-        "Dein Profil zeigt, was du gerade spielst.",  // de
-        "Il tuo profilo mostra a cosa stai giocando in questo momento.",  // it
-        "Je profiel laat zien wat je nu speelt.",  // nl
-        "O teu perfil mostra o que estás a jogar neste momento.",  // pt
-        "Seu perfil mostra o que você está jogando neste momento.",  // pt-BR
-        "지금 하고 있는 게임이 프로필에 표시됩니다.",  // ko
-        "个人资料\u200b会显示\u200b你现在\u200b正在玩的\u200b游戏。",  // zh-Hans
-        "個人檔案\u200b會顯示\u200b你現在\u200b正在玩的\u200b遊戲。",  // zh-Hant
-    },
-    {  // T_FEAT_USERS
-        "Every user separately",  // en
-        "Каждый пользователь отдельно",  // ru
-        "ユーザーごとに記録",  // ja
-        "Chaque utilisateur à part",  // fr
-        "Cada usuario por separado",  // es
-        "Jeder Nutzer für sich",  // de
-        "Ogni utente a parte",  // it
-        "Elke gebruiker apart",  // nl
-        "Cada utilizador à parte",  // pt
-        "Cada usuário separado",  // pt-BR
-        "사용자별로 따로",  // ko
-        "每位用户单独统计",  // zh-Hans
-        "每位使用者分開統計",  // zh-Hant
-    },
-    {  // T_FEAT_USERS_TEXT
-        "Each user's games on this console are counted separately.",  // en
-        "Игры каждого пользователя консоли считаются отдельно.",  // ru
-        "本体の\u200bユーザーごとに、\u200bプレイした\u200bゲームを\u200b別々に\u200b記録します。",  // ja
-        "Les jeux de chaque utilisateur de la console sont comptés à part.",  // fr
-        "Los juegos de cada usuario de la consola se cuentan por separado.",  // es
-        "Die Spiele jedes Nutzers dieser Konsole werden getrennt gezählt.",  // de
-        "I giochi di ogni utente della console sono contati a parte.",  // it
-        "De games van elke gebruiker van deze console worden apart geteld.",  // nl
-        "Os jogos de cada utilizador da consola são contados à parte.",  // pt
-        "Os jogos de cada usuário do console são contados separadamente.",  // pt-BR
-        "콘솔의 사용자마다 플레이한 게임을 따로 기록합니다.",  // ko
-        "主机上\u200b每位用户\u200b玩的游戏\u200b会分开统计。",  // zh-Hans
-        "主機上\u200b每位使用者\u200b玩的遊戲\u200b會分開統計。",  // zh-Hant
-    },
-    {  // T_FEAT_OFFLINE
-        "Works offline too",  // en
-        "Без интернета тоже",  // ru
-        "オフラインでも記録",  // ja
-        "Même hors ligne",  // fr
-        "También sin conexión",  // es
-        "Auch offline",  // de
-        "Anche offline",  // it
-        "Ook offline",  // nl
-        "Também offline",  // pt
-        "Também offline",  // pt-BR
-        "오프라인에서도",  // ko
-        "离线也能记录",  // zh-Hans
-        "離線也能記錄",  // zh-Hant
-    },
-    {  // T_FEAT_OFFLINE_TEXT
-        "Games played offline go up once the console is back online.",  // en
-        "Игры без сети уйдут на сайт, когда консоль выйдет в интернет.",  // ru
-        "オフラインでの\u200bプレイは、\u200b本体が\u200bオンラインに\u200b戻ると\u200b送信されます。",  // ja
-        "Les parties jouées hors ligne sont envoyées dès que la console est de nouveau en ligne.",  // fr
-        "Las partidas sin conexión se suben cuando la consola vuelve a estar en línea.",  // es
-        "Offline gespielte Spiele werden hochgeladen, sobald die Konsole wieder online ist.",  // de
-        "Le partite giocate offline vengono inviate quando la console torna online.",  // it
-        "Offline gespeelde games gaan omhoog zodra de console weer online is.",  // nl
-        "Os jogos jogados offline são enviados quando a consola voltar a estar online.",  // pt
-        "Os jogos jogados offline são enviados quando o console voltar a ficar online.",  // pt-BR
-        "오프라인에서 플레이한 기록은 콘솔이 다시 온라인이 되면 올라갑니다.",  // ko
-        "离线时\u200b玩的游戏，\u200b会在主机\u200b重新联网后\u200b上传。",  // zh-Hans
-        "離線時\u200b玩的遊戲，\u200b會在主機\u200b重新連線後\u200b上傳。",  // zh-Hant
     },
     {  // T_TRACKER_DOWN
         "The tracker isn't running",  // en
@@ -1770,19 +1625,19 @@ static const char* const kTexts[][LANG_COUNT] = {
         "報告包含\u200b追蹤器的記錄\u200b和主機資訊。",  // zh-Hant
     },
     {  // T_CHOOSE_PROFILE
-        "Who are you on this console?",  // en
-        "Кто вы на этой консоли?",  // ru
-        "あなたはどのユーザーですか?",  // ja
-        "Qui êtes-vous sur cette console ?",  // fr
-        "¿Quién eres en esta consola?",  // es
-        "Wer bist du auf dieser Konsole?",  // de
-        "Chi sei su questa console?",  // it
-        "Wie ben jij op deze console?",  // nl
-        "Quem és tu nesta consola?",  // pt
-        "Quem é você neste console?",  // pt-BR
-        "이 콘솔에서 누구인가요?",  // ko
-        "你是这台主机上的哪位用户?",  // zh-Hans
-        "你是這台主機上的哪位使用者?",  // zh-Hant
+        "Which user do you play as?",  // en
+        "Под каким пользователем вы играете?",  // ru
+        "どのユーザーでプレイしますか?",  // ja
+        "Avec quel utilisateur jouez-vous ?",  // fr
+        "¿Con qué usuario juegas?",  // es
+        "Mit welchem Nutzer spielst du?",  // de
+        "Con quale utente giochi?",  // it
+        "Met welke gebruiker speel jij?",  // nl
+        "Com que utilizador jogas?",  // pt
+        "Com qual usuário você joga?",  // pt-BR
+        "어떤 사용자로 플레이하나요?",  // ko
+        "你用哪位用户玩游戏?",  // zh-Hans
+        "你用哪位使用者玩遊戲?",  // zh-Hant
     },
     {  // T_CHOOSE_PROFILE_LEAD
         "This user's games go to your profile on the site. The console's other users can be added there.",  // en
@@ -1918,21 +1773,6 @@ static const char* const kTexts[][LANG_COUNT] = {
         "{} 3초 길게 누르기",  // ko
         "长按{}3秒",  // zh-Hans
         "長按{}3秒",  // zh-Hant
-    },
-    {  // T_RUNS_YOUR_PROFILE
-        "Games and hours will show up in your gowithme.club profile.",  // en
-        "Игры и часы появятся в вашем профиле на gowithme.club.",  // ru
-        "ゲームと\u200bプレイ時間が\u200bgowithme.clubの\u200bプロフィールに\u200b表示されます。",  // ja
-        "Les jeux et les heures apparaîtront dans votre profil gowithme.club.",  // fr
-        "Los juegos y las horas aparecerán en tu perfil de gowithme.club.",  // es
-        "Spiele und Stunden erscheinen in deinem Profil auf gowithme.club.",  // de
-        "Giochi e ore compariranno nel tuo profilo gowithme.club.",  // it
-        "Games en uren verschijnen in je profiel op gowithme.club.",  // nl
-        "Os jogos e as horas vão aparecer no teu perfil no gowithme.club.",  // pt
-        "Os jogos e as horas vão aparecer no seu perfil no gowithme.club.",  // pt-BR
-        "게임과 플레이 시간이 gowithme.club 프로필에 표시됩니다.",  // ko
-        "游戏\u200b和时长\u200b会显示在\u200bgowithme.club上的\u200b个人资料中。",  // zh-Hans
-        "遊戲\u200b和時數\u200b會顯示在\u200bgowithme.club上的\u200b個人檔案中。",  // zh-Hant
     },
     {  // T_YOUR_PROFILE
         "Your profile",  // en

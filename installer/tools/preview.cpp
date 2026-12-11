@@ -119,8 +119,7 @@ int main(int argc, char** argv) {
     const Case cases[] = {
         // The screens of the standard, by its names.
         {"welcome", Screen::Welcome, [](ScreenState&) {}},
-        {"features", Screen::Welcome, [](ScreenState& s) { s.welcomePage = 1; }},
-        {"steps", Screen::Welcome, [](ScreenState& s) { s.welcomePage = 2; }},
+        {"steps", Screen::Welcome, [](ScreenState& s) { s.welcomePage = 1; }},
         {"pairing", Screen::Pairing, [](ScreenState&) {}},
         {"linked", Screen::Linked,
          [](ScreenState& s) {
