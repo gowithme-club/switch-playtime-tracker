@@ -56,19 +56,29 @@ kurar ve konsolu QR koduyla ilişkilendirir.
 
 ## Özellikler
 
-- Her oyun oturumunun başlangıcı, bitişi ve süresi; konsolun oyun günlüğünden okunur.
-- Konsoldaki her kullanıcı profili ayrı ayrı takip edilir.
-- Profilinizde canlı “şu an oynuyor” durumu; kısa bir bildirim ne kadar oynadığınızı gösterir.
-- Çevrimdışı oynanan günler, konsol çevrimiçi olunca günlükten tamamlanır.
-- Sistemle birlikte başlar ve arka planda çalışır.
-- Yükleyici ve bildirimler 13 dilde, konsolun diline göre.
+**Konsolda**
 
-<p align="center">
-  <img src="../../.github/assets/profile-stats.png" alt="Aynı profilin Switch istatistikleri: saatler ve oyunlar, etkinlik takvimi, rekorlar ve aylara göre saatler" width="100%">
-</p>
+- Her oyun oturumunu kaydeder: başlangıç, bitiş ve süre.
+- Kurulumdan önceki geçmişi yükler.
+- Her kullanıcı profilini ayrı izler.
+- Her oyundan sonra oynama sürenizi gösterir.
+- Çevrimdışı oynanan günleri sonradan ekler.
+- 13 dili destekler.
 
 <p align="center">
   <img src="../../.github/assets/notification.png" alt="Oyundan sonra konsoldaki bildirim: oyunun adı, oturumun süresi ve toplam süre" width="100%">
+</p>
+
+**gowithme.club profilinizde**
+
+- Oyun başına saatler ve gün gün tüm oturumlar.
+- Canlı “şu anda oynuyor” durumu.
+- İstatistikler: etkinlik takvimi, rekorlar, platforma göre saatler.
+- Switch, PlayStation, Xbox, Steam ve PC için tek profil.
+- Haftalık ve aylık raporlar.
+
+<p align="center">
+  <img src="../../.github/assets/profile-stats.png" alt="Aynı profilin Switch istatistikleri: saatler ve oyunlar, etkinlik takvimi, rekorlar ve aylara göre saatler" width="100%">
 </p>
 
 ## Kurulum

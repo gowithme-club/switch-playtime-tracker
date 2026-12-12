@@ -57,19 +57,29 @@ konsollen med en QR-kode.
 
 ## Funktioner
 
-- Hver spilsession med start, slut og varighed, læst fra konsollens spillelog.
-- Hver brugerprofil på konsollen registreres for sig.
-- Live-status »spiller nu« på din profil; en kort besked på skærmen viser, hvor længe du har spillet.
-- Dage, hvor du har spillet offline, hentes efterfølgende fra loggen, når konsollen er online.
-- Starter sammen med systemet og kører i baggrunden.
-- Installationsprogrammet og meddelelser på 13 sprog, der følger konsollens sprog.
+**På konsollen**
 
-<p align="center">
-  <img src="../../.github/assets/profile-stats.png" alt="Samme profils statistik for Switch: timer og spil, en aktivitetskalender, rekorder og timer pr. måned" width="100%">
-</p>
+- Registrerer hver spilsession: start, slut og længde.
+- Uploader historikken fra før installationen.
+- Følger hver brugerprofil for sig.
+- Viser din spilletid efter hvert spil.
+- Indhenter dage spillet offline.
+- Understøtter 13 sprog.
 
 <p align="center">
   <img src="../../.github/assets/notification.png" alt="Notifikationen på konsollen efter et spil: spillets navn, sessionens længde og den samlede tid" width="100%">
+</p>
+
+**På din gowithme.club-profil**
+
+- Timer pr. spil og alle sessioner dag for dag.
+- Live-status „spiller nu“.
+- Statistik: aktivitetskalender, rekorder, timer pr. platform.
+- Én profil til Switch, PlayStation, Xbox, Steam og pc.
+- Ugentlige og månedlige rapporter.
+
+<p align="center">
+  <img src="../../.github/assets/profile-stats.png" alt="Samme profils statistik for Switch: timer og spil, en aktivitetskalender, rekorder og timer pr. måned" width="100%">
 </p>
 
 ## Installation

@@ -56,19 +56,29 @@ a propojí konzoli přes QR kód.
 
 ## Funkce
 
-- Každá herní relace se začátkem, koncem a délkou, načtená z herního deníku konzole.
-- Každý uživatelský profil na konzoli se sleduje zvlášť.
-- Živý stav „právě hraje“ v tvém profilu; vyskakovací oznámení ukáže odehraný čas.
-- Dny odehrané offline se doplní z deníku, jakmile je konzole online.
-- Spouští se se systémem a běží na pozadí.
-- Instalátor a oznámení ve 13 jazycích, podle jazyka konzole.
+**Na konzoli**
 
-<p align="center">
-  <img src="../../.github/assets/profile-stats.png" alt="Statistiky stejného profilu pro Switch: hodiny a hry, kalendář aktivity, rekordy a hodiny po měsících" width="100%">
-</p>
+- Zaznamená každou herní relaci: začátek, konec a délku.
+- Nahraje historii z doby před instalací.
+- Sleduje každý uživatelský profil zvlášť.
+- Po každé hře ukáže, jak dlouho jste hráli.
+- Doplní dny odehrané offline.
+- Podporuje 13 jazyků.
 
 <p align="center">
   <img src="../../.github/assets/notification.png" alt="Oznámení na konzoli po hře: název hry, délka relace a celkový čas" width="100%">
+</p>
+
+**Ve vašem profilu na gowithme.club**
+
+- Hodiny u každé hry a všechny relace po dnech.
+- Živý stav „právě hraje“.
+- Statistiky: kalendář aktivity, rekordy, hodiny podle platformy.
+- Jeden profil pro Switch, PlayStation, Xbox, Steam a PC.
+- Týdenní a měsíční přehledy.
+
+<p align="center">
+  <img src="../../.github/assets/profile-stats.png" alt="Statistiky stejného profilu pro Switch: hodiny a hry, kalendář aktivity, rekordy a hodiny po měsících" width="100%">
 </p>
 
 ## Instalace

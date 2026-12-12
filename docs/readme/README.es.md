@@ -57,19 +57,29 @@ mediante un código QR.
 
 ## Funciones
 
-- Cada sesión de juego con su inicio, su fin y su duración, leída del registro de juego de la consola.
-- Cada perfil de usuario de la consola se registra por separado.
-- Estado «jugando ahora» en directo en tu perfil; un aviso en pantalla muestra cuánto tiempo has jugado.
-- Los días jugados sin conexión se recuperan del registro en cuanto la consola se conecta.
-- Se inicia con el sistema y funciona en segundo plano.
-- Instalador y notificaciones en 13 idiomas, en el idioma de la consola.
+**En la consola**
 
-<p align="center">
-  <img src="../../.github/assets/profile-stats.png" alt="Estadísticas de Switch del mismo perfil: horas y juegos, un calendario de actividad, récords y horas por mes" width="100%">
-</p>
+- Registra cada sesión de juego: inicio, fin y duración.
+- Sube el historial anterior a la instalación.
+- Sigue cada perfil de usuario por separado.
+- Muestra tu tiempo de juego después de cada partida.
+- Recupera los días jugados sin conexión.
+- Disponible en 13 idiomas.
 
 <p align="center">
   <img src="../../.github/assets/notification.png" alt="La notificación en la consola después de jugar: el nombre del juego, la duración de la sesión y el tiempo total" width="100%">
+</p>
+
+**En tu perfil de gowithme.club**
+
+- Horas por juego y todas las sesiones por día.
+- Estado «jugando ahora» en directo.
+- Estadísticas: calendario de actividad, récords, horas por plataforma.
+- Un perfil para Switch, PlayStation, Xbox, Steam y PC.
+- Informes semanales y mensuales.
+
+<p align="center">
+  <img src="../../.github/assets/profile-stats.png" alt="Estadísticas de Switch del mismo perfil: horas y juegos, un calendario de actividad, récords y horas por mes" width="100%">
 </p>
 
 ## Instalación

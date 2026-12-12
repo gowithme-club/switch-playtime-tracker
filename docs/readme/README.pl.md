@@ -56,19 +56,29 @@ instalacyjna wszystko konfiguruje i łączy konsolę przez kod QR.
 
 ## Funkcje
 
-- Każda sesja gry z godziną rozpoczęcia, zakończenia i czasem trwania, odczytywana z dziennika gier konsoli.
-- Każdy profil użytkownika na konsoli liczony osobno.
-- Status „gra teraz” na żywo w profilu; powiadomienie pokazuje, ile trwała gra.
-- Dni gry offline są uzupełniane z dziennika, gdy konsola połączy się z internetem.
-- Uruchamia się razem z systemem i działa w tle.
-- Instalator i powiadomienia w 13 językach, zgodnie z językiem konsoli.
+**Na konsoli**
 
-<p align="center">
-  <img src="../../.github/assets/profile-stats.png" alt="Statystyki tego samego profilu dla Switcha: godziny i gry, kalendarz aktywności, rekordy i godziny w poszczególnych miesiącach" width="100%">
-</p>
+- Zapisuje każdą sesję gry: początek, koniec i długość.
+- Wysyła historię sprzed instalacji.
+- Śledzi każdy profil użytkownika osobno.
+- Pokazuje czas gry po każdej grze.
+- Uzupełnia dni rozegrane offline.
+- Obsługuje 13 języków.
 
 <p align="center">
   <img src="../../.github/assets/notification.png" alt="Powiadomienie na konsoli po grze: nazwa gry, długość sesji i łączny czas" width="100%">
+</p>
+
+**W Twoim profilu na gowithme.club**
+
+- Godziny w każdej grze i wszystkie sesje dzień po dniu.
+- Status „gra teraz” na żywo.
+- Statystyki: kalendarz aktywności, rekordy, godziny według platformy.
+- Jeden profil dla Switcha, PlayStation, Xboksa, Steama i PC.
+- Raporty tygodniowe i miesięczne.
+
+<p align="center">
+  <img src="../../.github/assets/profile-stats.png" alt="Statystyki tego samego profilu dla Switcha: godziny i gry, kalendarz aktywności, rekordy i godziny w poszczególnych miesiącach" width="100%">
 </p>
 
 ## Instalacja

@@ -57,19 +57,29 @@ csatolja a konzolt.
 
 ## Funkciók
 
-- Minden játékmenet a kezdetével, a végével és a hosszával, a konzol játéknaplójából.
-- A konzol minden felhasználói profilját külön követi.
-- Élő „most játszik” állapot a profilodon; egy felugró értesítés mutatja, mennyit játszottál.
-- Az internet nélkül játszott napok utólag bekerülnek a naplóból, amint a konzol újra online.
-- A rendszerrel együtt indul, és a háttérben fut.
-- Telepítő és értesítések 13 nyelven, a konzol nyelvét követve.
+**A konzolon**
 
-<p align="center">
-  <img src="../../.github/assets/profile-stats.png" alt="Ugyanennek a profilnak a Switch-statisztikái: órák és játékok, aktivitási naptár, rekordok és havi órák" width="100%">
-</p>
+- Rögzít minden játékmenetet: kezdet, vég és hossz.
+- Feltölti a telepítés előtti előzményeket.
+- Minden felhasználói profilt külön követ.
+- Minden játék után megmutatja a játékidőt.
+- Pótolja az offline játszott napokat.
+- 13 nyelvet támogat.
 
 <p align="center">
   <img src="../../.github/assets/notification.png" alt="Az értesítés a konzolon játék után: a játék neve, a munkamenet hossza és az összes idő" width="100%">
+</p>
+
+**A gowithme.club-profilodban**
+
+- Órák játékonként és minden játékmenet naponként.
+- Élő „most játszik” állapot.
+- Statisztika: aktivitási naptár, rekordok, órák platformonként.
+- Egy profil Switchhez, PlayStationhöz, Xboxhoz, Steamhez és PC-hez.
+- Heti és havi összesítők.
+
+<p align="center">
+  <img src="../../.github/assets/profile-stats.png" alt="Ugyanennek a profilnak a Switch-statisztikái: órák és játékok, aktivitási naptár, rekordok és havi órák" width="100%">
 </p>
 
 ## Telepítés

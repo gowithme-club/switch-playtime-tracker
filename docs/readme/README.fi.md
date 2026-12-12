@@ -56,19 +56,29 @@ tarvita. Yksi asennussovellus asentaa kaiken ja yhdistää konsolin QR-koodilla.
 
 ## Ominaisuudet
 
-- Jokainen pelikerta alkamis- ja päättymisaikoineen ja kestoineen konsolin pelaamislokista luettuna.
-- Konsolin jokaista käyttäjäprofiilia seurataan erikseen.
-- Reaaliaikainen ”pelaa nyt” -tila profiilissasi; ilmoitus kertoo, kuinka kauan pelasit.
-- Ilman verkkoyhteyttä pelatut päivät täydennetään lokista, kun konsoli on taas verkossa.
-- Käynnistyy järjestelmän mukana ja toimii taustalla.
-- Asennusohjelma ja ilmoitukset 13 kielellä konsolin kielen mukaan.
+**Konsolilla**
 
-<p align="center">
-  <img src="../../.github/assets/profile-stats.png" alt="Saman profiilin Switch-tilastot: tunnit ja pelit, aktiivisuuskalenteri, ennätykset ja tunnit kuukausittain" width="100%">
-</p>
+- Tallentaa jokaisen pelikerran: alun, lopun ja keston.
+- Lähettää asennusta edeltävän historian.
+- Seuraa jokaista käyttäjäprofiilia erikseen.
+- Näyttää peliaikasi jokaisen pelin jälkeen.
+- Täydentää offline-tilassa pelatut päivät.
+- Tukee 13 kieltä.
 
 <p align="center">
   <img src="../../.github/assets/notification.png" alt="Ilmoitus konsolilla pelin jälkeen: pelin nimi, pelikerran pituus ja kokonaisaika" width="100%">
+</p>
+
+**gowithme.club-profiilissasi**
+
+- Tunnit peleittäin ja kaikki pelikerrat päivittäin.
+- Reaaliaikainen ”pelaa nyt” -tila.
+- Tilastot: aktiivisuuskalenteri, ennätykset, tunnit alustoittain.
+- Yksi profiili Switchille, PlayStationille, Xboxille, Steamille ja PC:lle.
+- Viikko- ja kuukausiraportit.
+
+<p align="center">
+  <img src="../../.github/assets/profile-stats.png" alt="Saman profiilin Switch-tilastot: tunnit ja pelit, aktiivisuuskalenteri, ennätykset ja tunnit kuukausittain" width="100%">
 </p>
 
 ## Asennus
