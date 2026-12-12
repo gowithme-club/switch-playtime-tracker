@@ -67,6 +67,10 @@ a propojí konzoli přes QR kód.
   <img src="../../.github/assets/profile-stats.png" alt="Statistiky stejného profilu pro Switch: hodiny a hry, kalendář aktivity, rekordy a hodiny po měsících" width="100%">
 </p>
 
+<p align="center">
+  <img src="../../.github/assets/notification.png" alt="Oznámení na konzoli po hře: název hry, délka relace a celkový čas" width="100%">
+</p>
+
 ## Instalace
 
 1. Stáhni `gowithme.club_v<version>.nro`

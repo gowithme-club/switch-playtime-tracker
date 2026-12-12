@@ -63,6 +63,10 @@
   <img src="../../.github/assets/profile-stats.png" alt="同一份个人资料的Switch统计数据：游玩时长和游戏数、活动日历、个人纪录和每月游玩时长" width="100%">
 </p>
 
+<p align="center">
+  <img src="../../.github/assets/notification.png" alt="游戏结束后主机上的通知：游戏名称、本次游玩时长和累计时长" width="100%">
+</p>
+
 ## 安装
 
 1. 从[最新版本](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest)下载`gowithme.club_v<version>.nro`，放入SD卡的`switch`文件夹。

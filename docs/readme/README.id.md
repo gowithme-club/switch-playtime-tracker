@@ -67,6 +67,10 @@ Satu aplikasi installer memasang semuanya dan menautkan konsol lewat kode QR.
   <img src="../../.github/assets/profile-stats.png" alt="Statistik Switch dari profil yang sama: jam dan game, kalender aktivitas, rekor, serta jam per bulan" width="100%">
 </p>
 
+<p align="center">
+  <img src="../../.github/assets/notification.png" alt="Notifikasi di konsol setelah bermain: nama game, lama sesi, dan total waktu" width="100%">
+</p>
+
 ## Instalasi
 
 1. Unduh `gowithme.club_v<version>.nro` dari

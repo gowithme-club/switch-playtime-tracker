@@ -67,6 +67,10 @@ tarvita. Yksi asennussovellus asentaa kaiken ja yhdistää konsolin QR-koodilla.
   <img src="../../.github/assets/profile-stats.png" alt="Saman profiilin Switch-tilastot: tunnit ja pelit, aktiivisuuskalenteri, ennätykset ja tunnit kuukausittain" width="100%">
 </p>
 
+<p align="center">
+  <img src="../../.github/assets/notification.png" alt="Ilmoitus konsolilla pelin jälkeen: pelin nimi, pelikerran pituus ja kokonaisaika" width="100%">
+</p>
+
 ## Asennus
 
 1. Lataa `gowithme.club_v<version>.nro`

@@ -71,6 +71,10 @@ Nintendo Switch з Atmosphere CFW. Він записує час гри, ігро
   <img src="../../.github/assets/profile-stats.png" alt="Статистика того самого профілю для Switch: години та ігри, календар активності, рекорди та години за місяцями" width="100%">
 </p>
 
+<p align="center">
+  <img src="../../.github/assets/notification.png" alt="Сповіщення на консолі після гри: назва гри, тривалість сесії та загальний час" width="100%">
+</p>
+
 ## Встановлення
 
 1. Завантажте `gowithme.club_v<version>.nro` з

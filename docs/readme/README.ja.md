@@ -63,6 +63,10 @@ CFWのAtmosphereを導入したNintendo Switch向けの、オープンソース�
   <img src="../../.github/assets/profile-stats.png" alt="同じプロフィールのSwitchの統計：プレイ時間、ゲーム数、アクティビティカレンダー、自己ベスト、月別のプレイ時間" width="100%">
 </p>
 
+<p align="center">
+  <img src="../../.github/assets/notification.png" alt="ゲーム終了後に本体に表示される通知：ゲーム名、セッションの長さ、合計プレイ時間" width="100%">
+</p>
+
 ## インストール
 
 1. [最新リリース](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest)から`gowithme.club_v<version>.nro`をダウンロードし、SDカードの`switch`フォルダに置きます。

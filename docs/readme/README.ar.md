@@ -66,6 +66,10 @@ Nintendo Switch Online. تطبيق تثبيت واحد يجهّز كل شيء و
   <img src="../../.github/assets/profile-stats.png" alt="إحصاءات ملف التعريف نفسه على Switch: الساعات والألعاب، وتقويم النشاط، والأرقام القياسية، والساعات حسب الشهر" width="100%">
 </p>
 
+<p align="center">
+  <img src="../../.github/assets/notification.png" alt="الإشعار على الجهاز بعد اللعب: اسم اللعبة ومدة الجلسة والوقت الإجمالي" width="100%">
+</p>
+
 ## التثبيت
 
 1. نزّل `gowithme.club_v<version>.nro` من

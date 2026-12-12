@@ -67,6 +67,10 @@ kurar ve konsolu QR koduyla ilişkilendirir.
   <img src="../../.github/assets/profile-stats.png" alt="Aynı profilin Switch istatistikleri: saatler ve oyunlar, etkinlik takvimi, rekorlar ve aylara göre saatler" width="100%">
 </p>
 
+<p align="center">
+  <img src="../../.github/assets/notification.png" alt="Oyundan sonra konsoldaki bildirim: oyunun adı, oturumun süresi ve toplam süre" width="100%">
+</p>
+
 ## Kurulum
 
 1. [Son sürüm](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest)

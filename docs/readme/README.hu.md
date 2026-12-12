@@ -68,6 +68,10 @@ csatolja a konzolt.
   <img src="../../.github/assets/profile-stats.png" alt="Ugyanennek a profilnak a Switch-statisztikái: órák és játékok, aktivitási naptár, rekordok és havi órák" width="100%">
 </p>
 
+<p align="center">
+  <img src="../../.github/assets/notification.png" alt="Az értesítés a konzolon játék után: a játék neve, a munkamenet hossza és az összes idő" width="100%">
+</p>
+
 ## Telepítés
 
 1. Töltsd le a `gowithme.club_v<version>.nro` fájlt a

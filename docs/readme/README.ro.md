@@ -68,6 +68,10 @@ cod QR.
   <img src="../../.github/assets/profile-stats.png" alt="Statisticile aceluiași profil pentru Switch: ore și jocuri, un calendar de activitate, recorduri și ore pe luni" width="100%">
 </p>
 
+<p align="center">
+  <img src="../../.github/assets/notification.png" alt="Notificarea de pe consolă după un joc: numele jocului, durata sesiunii și timpul total" width="100%">
+</p>
+
 ## Instalare
 
 1. Descarcă `gowithme.club_v<version>.nro` din

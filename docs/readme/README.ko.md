@@ -63,6 +63,10 @@ Atmosphere CFW를 설치한 Nintendo Switch용 오픈 소스 홈브류 플레이
   <img src="../../.github/assets/profile-stats.png" alt="같은 프로필의 Switch 통계: 플레이 시간과 게임 수, 활동 캘린더, 최고 기록, 월별 플레이 시간" width="100%">
 </p>
 
+<p align="center">
+  <img src="../../.github/assets/notification.png" alt="게임이 끝난 뒤 콘솔에 표시되는 알림: 게임 이름, 세션 길이, 총 플레이 시간" width="100%">
+</p>
+
 ## 설치
 
 1. [최신 릴리스](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest)에서 `gowithme.club_v<version>.nro`를 다운로드해 SD 카드의 `switch` 폴더에 넣으세요.

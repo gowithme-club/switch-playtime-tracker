@@ -67,6 +67,10 @@ thiết lập mọi thứ và liên kết máy bằng mã QR.
   <img src="../../.github/assets/profile-stats.png" alt="Thống kê Switch của cùng hồ sơ đó: số giờ và game, lịch hoạt động, kỷ lục và số giờ theo tháng" width="100%">
 </p>
 
+<p align="center">
+  <img src="../../.github/assets/notification.png" alt="Thông báo trên máy sau khi chơi: tên trò chơi, thời lượng phiên chơi và tổng thời gian" width="100%">
+</p>
+
 ## Cài đặt
 
 1. Tải `gowithme.club_v<version>.nro` từ
