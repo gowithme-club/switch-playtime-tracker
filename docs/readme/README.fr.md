@@ -68,6 +68,10 @@ console par code QR.
   <img src="../../.github/assets/profile-stats.png" alt="Les statistiques Switch du même profil : heures et jeux, calendrier d’activité, records et heures par mois" width="100%">
 </p>
 
+<p align="center">
+  <img src="../../.github/assets/notification.png" alt="La notification sur la console après une partie : le nom du jeu, la durée de la session et le temps total" width="100%">
+</p>
+
 ## Installation
 
 1. Téléchargez `gowithme.club_v<version>.nro` depuis la

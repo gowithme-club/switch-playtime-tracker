@@ -67,6 +67,10 @@ de console via een QR-code.
   <img src="../../.github/assets/profile-stats.png" alt="De statistieken van hetzelfde profiel voor Switch: uren en games, een activiteitenkalender, records en uren per maand" width="100%">
 </p>
 
+<p align="center">
+  <img src="../../.github/assets/notification.png" alt="De melding op de console na een game: de naam van de game, de duur van de sessie en de totale tijd" width="100%">
+</p>
+
 ## Installatie
 
 1. Download `gowithme.club_v<version>.nro` van de

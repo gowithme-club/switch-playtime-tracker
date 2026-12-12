@@ -68,6 +68,10 @@ konsollen med en QR-kode.
   <img src="../../.github/assets/profile-stats.png" alt="Samme profils statistik for Switch: timer og spil, en aktivitetskalender, rekorder og timer pr. måned" width="100%">
 </p>
 
+<p align="center">
+  <img src="../../.github/assets/notification.png" alt="Notifikationen på konsollen efter et spil: spillets navn, sessionens længde og den samlede tid" width="100%">
+</p>
+
 ## Installation
 
 1. Download `gowithme.club_v<version>.nro` fra den

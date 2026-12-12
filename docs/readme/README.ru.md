@@ -67,6 +67,10 @@
   <img src="../../.github/assets/profile-stats.ru.png" alt="Статистика того же профиля по Switch: часы и игры, календарь активности, рекорды и часы по месяцам" width="100%">
 </p>
 
+<p align="center">
+  <img src="../../.github/assets/notification.ru.png" alt="Уведомление на консоли после игры: название игры, длина сессии и общее время" width="100%">
+</p>
+
 ## Установка
 
 1. Скачайте `gowithme.club_v<версия>.nro` из

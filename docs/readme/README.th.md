@@ -63,6 +63,10 @@
   <img src="../../.github/assets/profile-stats.png" alt="สถิติ Switch ของโปรไฟล์เดียวกัน: ชั่วโมงและเกม, ปฏิทินกิจกรรม, สถิติสูงสุด และชั่วโมงรายเดือน" width="100%">
 </p>
 
+<p align="center">
+  <img src="../../.github/assets/notification.png" alt="การแจ้งเตือนบนเครื่องหลังเล่นเกมจบ: ชื่อเกม ระยะเวลาของเซสชัน และเวลารวม" width="100%">
+</p>
+
 ## การติดตั้ง
 
 1. ดาวน์โหลด `gowithme.club_v<version>.nro` จาก [เวอร์ชันล่าสุด](https://github.com/gowithme-club/switch-playtime-tracker/releases/latest) แล้ววางไว้ในโฟลเดอร์ `switch` บนการ์ด SD

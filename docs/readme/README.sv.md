@@ -67,6 +67,10 @@ enda installationsapp sätter upp allt och länkar konsolen med en QR-kod.
   <img src="../../.github/assets/profile-stats.png" alt="Samma profils statistik för Switch: timmar och spel, en aktivitetskalender, rekord och timmar per månad" width="100%">
 </p>
 
+<p align="center">
+  <img src="../../.github/assets/notification.png" alt="Aviseringen på konsolen efter ett spel: spelets namn, sessionens längd och den totala tiden" width="100%">
+</p>
+
 ## Installation
 
 1. Ladda ned `gowithme.club_v<version>.nro` från

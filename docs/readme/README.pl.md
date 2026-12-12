@@ -67,6 +67,10 @@ instalacyjna wszystko konfiguruje i łączy konsolę przez kod QR.
   <img src="../../.github/assets/profile-stats.png" alt="Statystyki tego samego profilu dla Switcha: godziny i gry, kalendarz aktywności, rekordy i godziny w poszczególnych miesiącach" width="100%">
 </p>
 
+<p align="center">
+  <img src="../../.github/assets/notification.png" alt="Powiadomienie na konsoli po grze: nazwa gry, długość sesji i łączny czas" width="100%">
+</p>
+
 ## Instalacja
 
 1. Pobierz `gowithme.club_v<version>.nro` z
