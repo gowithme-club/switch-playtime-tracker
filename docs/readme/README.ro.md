@@ -57,19 +57,29 @@ cod QR.
 
 ## Funcții
 
-- Fiecare sesiune de joc, cu începutul, sfârșitul și durata ei, citită din jurnalul de joc al consolei.
-- Fiecare profil de utilizator de pe consolă e urmărit separat.
-- Starea „joacă acum” în timp real pe profilul tău; o notificare îți arată cât ai jucat.
-- Zilele jucate offline sunt completate din jurnal când consola revine online.
-- Pornește odată cu sistemul și rulează în fundal.
-- Programul de instalare și notificările în 13 limbi, în limba consolei.
+**Pe consolă**
 
-<p align="center">
-  <img src="../../.github/assets/profile-stats.png" alt="Statisticile aceluiași profil pentru Switch: ore și jocuri, un calendar de activitate, recorduri și ore pe luni" width="100%">
-</p>
+- Înregistrează fiecare sesiune de joc: început, sfârșit și durată.
+- Încarcă istoricul dinaintea instalării.
+- Urmărește separat fiecare profil de utilizator.
+- Arată timpul de joc după fiecare joc.
+- Recuperează zilele jucate offline.
+- Disponibil în 13 limbi.
 
 <p align="center">
   <img src="../../.github/assets/notification.png" alt="Notificarea de pe consolă după un joc: numele jocului, durata sesiunii și timpul total" width="100%">
+</p>
+
+**În profilul tău gowithme.club**
+
+- Ore pe joc și toate sesiunile pe zile.
+- Stare „se joacă acum” în timp real.
+- Statistici: calendar de activitate, recorduri, ore pe platformă.
+- Un singur profil pentru Switch, PlayStation, Xbox, Steam și PC.
+- Rapoarte săptămânale și lunare.
+
+<p align="center">
+  <img src="../../.github/assets/profile-stats.png" alt="Statisticile aceluiași profil pentru Switch: ore și jocuri, un calendar de activitate, recorduri și ore pe luni" width="100%">
 </p>
 
 ## Instalare

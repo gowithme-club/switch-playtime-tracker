@@ -57,19 +57,29 @@ per QR-Code.
 
 ## Funktionen
 
-- Jede Spielsitzung mit Beginn, Ende und Dauer, gelesen aus dem Spielprotokoll der Konsole.
-- Jedes Benutzerprofil auf der Konsole wird separat erfasst.
-- Live-Status „spielt gerade“ in Ihrem Profil; eine Einblendung zeigt, wie lange Sie gespielt haben.
-- Offline gespielte Tage werden aus dem Protokoll nachgetragen, sobald die Konsole online ist.
-- Startet mit dem System und läuft im Hintergrund.
-- Installer und Mitteilungen in 13 Sprachen, passend zur Sprache der Konsole.
+**Auf der Konsole**
 
-<p align="center">
-  <img src="../../.github/assets/profile-stats.png" alt="Die Statistik desselben Profils für Switch: Stunden und Spiele, ein Aktivitätskalender, Rekorde und Stunden pro Monat" width="100%">
-</p>
+- Zeichnet jede Spielsitzung auf: Beginn, Ende und Dauer.
+- Lädt den Verlauf aus der Zeit vor der Installation hoch.
+- Erfasst jedes Benutzerprofil getrennt.
+- Zeigt nach jedem Spiel deine Spielzeit.
+- Trägt offline gespielte Tage nach.
+- Unterstützt 13 Sprachen.
 
 <p align="center">
   <img src="../../.github/assets/notification.png" alt="Die Benachrichtigung auf der Konsole nach einem Spiel: Name des Spiels, Länge der Sitzung und Gesamtzeit" width="100%">
+</p>
+
+**In deinem gowithme.club-Profil**
+
+- Stunden pro Spiel und alle Sitzungen nach Tagen.
+- Live-Status „spielt gerade“.
+- Statistik: Aktivitätskalender, Rekorde, Stunden pro Plattform.
+- Ein Profil für Switch, PlayStation, Xbox, Steam und PC.
+- Wochen- und Monatsberichte.
+
+<p align="center">
+  <img src="../../.github/assets/profile-stats.png" alt="Die Statistik desselben Profils für Switch: Stunden und Spiele, ein Aktivitätskalender, Rekorde und Stunden pro Monat" width="100%">
 </p>
 
 ## Installation

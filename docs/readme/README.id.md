@@ -56,19 +56,29 @@ Satu aplikasi installer memasang semuanya dan menautkan konsol lewat kode QR.
 
 ## Fitur
 
-- Setiap sesi bermain dengan waktu mulai, waktu selesai, dan durasinya, dibaca dari jurnal bermain konsol.
-- Setiap profil pengguna di konsol dilacak secara terpisah.
-- Status “sedang bermain” secara real-time di profil Anda; notifikasi pop-up menampilkan berapa lama Anda bermain.
-- Hari-hari bermain saat offline dikirim belakangan dari jurnal setelah konsol online.
-- Berjalan otomatis saat sistem dinyalakan dan bekerja di latar belakang.
-- Installer dan notifikasi dalam 13 bahasa, mengikuti bahasa konsol.
+**Di konsol**
 
-<p align="center">
-  <img src="../../.github/assets/profile-stats.png" alt="Statistik Switch dari profil yang sama: jam dan game, kalender aktivitas, rekor, serta jam per bulan" width="100%">
-</p>
+- Mencatat setiap sesi bermain: mulai, selesai, dan durasi.
+- Mengunggah riwayat sebelum pemasangan.
+- Melacak setiap profil pengguna secara terpisah.
+- Menampilkan waktu bermain setelah setiap game.
+- Menyusulkan hari-hari bermain saat offline.
+- Mendukung 13 bahasa.
 
 <p align="center">
   <img src="../../.github/assets/notification.png" alt="Notifikasi di konsol setelah bermain: nama game, lama sesi, dan total waktu" width="100%">
+</p>
+
+**Di profil gowithme.club Anda**
+
+- Jam per game dan semua sesi per hari.
+- Status “sedang bermain” secara langsung.
+- Statistik: kalender aktivitas, rekor, jam per platform.
+- Satu profil untuk Switch, PlayStation, Xbox, Steam, dan PC.
+- Laporan mingguan dan bulanan.
+
+<p align="center">
+  <img src="../../.github/assets/profile-stats.png" alt="Statistik Switch dari profil yang sama: jam dan game, kalender aktivitas, rekor, serta jam per bulan" width="100%">
 </p>
 
 ## Instalasi

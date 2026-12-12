@@ -56,19 +56,29 @@ console by a QR code.
 
 ## Features
 
-- Every play session with its start, end and length, read from the console's play journal.
-- Each user profile on the console tracked separately.
-- Live “playing now” status on your profile; a toast shows how long you played.
-- Days played offline are backfilled from the journal once the console is online.
-- Starts with the system and runs in the background.
-- The installer and notifications in 13 languages, following the console's.
+**On the console**
 
-<p align="center">
-  <img src=".github/assets/profile-stats.png" alt="The same profile's statistics for Switch: hours and games, an activity calendar, records and hours by month" width="100%">
-</p>
+- Records every play session: start, end and length.
+- Uploads the history from before you installed it.
+- Tracks each user profile separately.
+- Shows your playtime after each game.
+- Backfills days played offline.
+- Supports 13 languages.
 
 <p align="center">
   <img src=".github/assets/notification.png" alt="The notification on the console after a game: the game's name, the session's length and the total time" width="100%">
+</p>
+
+**On your gowithme.club profile**
+
+- Hours per game and every session by day.
+- Live “playing now” status.
+- Statistics: activity calendar, records, hours by platform.
+- One profile for Switch, PlayStation, Xbox, Steam and PC.
+- Weekly and monthly reports.
+
+<p align="center">
+  <img src=".github/assets/profile-stats.png" alt="The same profile's statistics for Switch: hours and games, an activity calendar, records and hours by month" width="100%">
 </p>
 
 ## Install

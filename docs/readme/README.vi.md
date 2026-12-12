@@ -56,19 +56,29 @@ thiết lập mọi thứ và liên kết máy bằng mã QR.
 
 ## Tính năng
 
-- Mọi phiên chơi, kèm thời điểm bắt đầu, kết thúc và thời lượng, đọc từ nhật ký chơi của máy.
-- Mỗi hồ sơ người dùng trên máy được theo dõi riêng.
-- Trạng thái “đang chơi” trực tiếp trên hồ sơ của bạn; một thông báo nhỏ cho biết bạn đã chơi bao lâu.
-- Những ngày chơi khi không có mạng được bổ sung từ nhật ký ngay khi máy có mạng.
-- Tự khởi động cùng hệ thống và chạy nền.
-- Trình cài đặt và thông báo có 13 ngôn ngữ, theo ngôn ngữ của máy.
+**Trên máy**
 
-<p align="center">
-  <img src="../../.github/assets/profile-stats.png" alt="Thống kê Switch của cùng hồ sơ đó: số giờ và game, lịch hoạt động, kỷ lục và số giờ theo tháng" width="100%">
-</p>
+- Ghi lại mọi phiên chơi: bắt đầu, kết thúc và thời lượng.
+- Tải lên lịch sử từ trước khi cài đặt.
+- Theo dõi riêng từng hồ sơ người dùng.
+- Hiện thời gian chơi sau mỗi trò chơi.
+- Bổ sung những ngày chơi ngoại tuyến.
+- Hỗ trợ 13 ngôn ngữ.
 
 <p align="center">
   <img src="../../.github/assets/notification.png" alt="Thông báo trên máy sau khi chơi: tên trò chơi, thời lượng phiên chơi và tổng thời gian" width="100%">
+</p>
+
+**Trên hồ sơ gowithme.club của bạn**
+
+- Số giờ của từng trò chơi và mọi phiên chơi theo ngày.
+- Trạng thái “đang chơi” trực tiếp.
+- Thống kê: lịch hoạt động, kỷ lục, số giờ theo nền tảng.
+- Một hồ sơ cho Switch, PlayStation, Xbox, Steam và PC.
+- Báo cáo hằng tuần và hằng tháng.
+
+<p align="center">
+  <img src="../../.github/assets/profile-stats.png" alt="Thống kê Switch của cùng hồ sơ đó: số giờ và game, lịch hoạt động, kỷ lục và số giờ theo tháng" width="100%">
 </p>
 
 ## Cài đặt

@@ -57,19 +57,29 @@ console par code QR.
 
 ## Fonctionnalités
 
-- Chaque session de jeu avec son début, sa fin et sa durée, lue dans le journal d’activité de la console.
-- Chaque profil utilisateur de la console est suivi séparément.
-- Statut « en jeu » en direct sur votre profil ; une notification indique combien de temps vous avez joué.
-- Les jours de jeu hors ligne sont récupérés depuis le journal dès que la console est en ligne.
-- Démarre avec le système et tourne en arrière-plan.
-- Installateur et notifications en 13 langues, dans la langue de la console.
+**Sur la console**
 
-<p align="center">
-  <img src="../../.github/assets/profile-stats.png" alt="Les statistiques Switch du même profil : heures et jeux, calendrier d’activité, records et heures par mois" width="100%">
-</p>
+- Enregistre chaque session de jeu : début, fin et durée.
+- Envoie l'historique d'avant l'installation.
+- Suit chaque profil utilisateur séparément.
+- Affiche votre temps de jeu après chaque partie.
+- Rattrape les jours joués hors ligne.
+- Disponible en 13 langues.
 
 <p align="center">
   <img src="../../.github/assets/notification.png" alt="La notification sur la console après une partie : le nom du jeu, la durée de la session et le temps total" width="100%">
+</p>
+
+**Sur votre profil gowithme.club**
+
+- Heures par jeu et toutes les sessions jour par jour.
+- Statut « en train de jouer » en direct.
+- Statistiques : calendrier d'activité, records, heures par plateforme.
+- Un seul profil pour Switch, PlayStation, Xbox, Steam et PC.
+- Rapports hebdomadaires et mensuels.
+
+<p align="center">
+  <img src="../../.github/assets/profile-stats.png" alt="Les statistiques Switch du même profil : heures et jeux, calendrier d’activité, records et heures par mois" width="100%">
 </p>
 
 ## Installation

@@ -56,19 +56,29 @@ Um único app instalador configura tudo e vincula o console por um código QR.
 
 ## Recursos
 
-- Cada sessão de jogo com início, fim e duração, lida do registro de jogo do console.
-- Cada perfil de usuário do console é registrado separadamente.
-- Status “jogando agora” em tempo real no seu perfil; uma notificação mostra quanto tempo você jogou.
-- Os dias jogados offline são preenchidos a partir do registro quando o console volta a ficar online.
-- Inicia junto com o sistema e roda em segundo plano.
-- Instalador e notificações em 13 idiomas, no idioma do console.
+**No console**
 
-<p align="center">
-  <img src="../../.github/assets/profile-stats.png" alt="As estatísticas do mesmo perfil no Switch: horas e jogos, um calendário de atividade, recordes e horas por mês" width="100%">
-</p>
+- Registra cada sessão de jogo: início, fim e duração.
+- Envia o histórico anterior à instalação.
+- Acompanha cada perfil de usuário separadamente.
+- Mostra seu tempo de jogo depois de cada jogo.
+- Recupera os dias jogados offline.
+- Disponível em 13 idiomas.
 
 <p align="center">
   <img src="../../.github/assets/notification.png" alt="A notificação no console depois de jogar: o nome do jogo, a duração da sessão e o tempo total" width="100%">
+</p>
+
+**No seu perfil do gowithme.club**
+
+- Horas por jogo e todas as sessões por dia.
+- Status “jogando agora” ao vivo.
+- Estatísticas: calendário de atividade, recordes, horas por plataforma.
+- Um perfil para Switch, PlayStation, Xbox, Steam e PC.
+- Relatórios semanais e mensais.
+
+<p align="center">
+  <img src="../../.github/assets/profile-stats.png" alt="As estatísticas do mesmo perfil no Switch: horas e jogos, um calendário de atividade, recordes e horas por mês" width="100%">
 </p>
 
 ## Instalação

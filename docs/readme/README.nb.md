@@ -56,19 +56,29 @@ installasjonsapp setter alt opp og kobler til konsollen med en QR-kode.
 
 ## Funksjoner
 
-- Hver spilløkt med start, slutt og varighet, lest fra spilleloggen på konsollen.
-- Hver brukerprofil på konsollen spores for seg.
-- Sanntidsstatus «spiller nå» på profilen din; et varsel viser hvor lenge du har spilt.
-- Dager spilt uten nett fylles inn fra loggen når konsollen er på nett.
-- Starter med systemet og kjører i bakgrunnen.
-- Installasjonsprogrammet og varslene finnes på 13 språk og følger språket på konsollen.
+**På konsollen**
 
-<p align="center">
-  <img src="../../.github/assets/profile-stats.png" alt="Statistikken for Switch i samme profil: timer og spill, en aktivitetskalender, rekorder og timer per måned" width="100%">
-</p>
+- Registrerer hver spilløkt: start, slutt og lengde.
+- Laster opp historikken fra før installasjonen.
+- Følger hver brukerprofil for seg.
+- Viser spilletiden din etter hvert spill.
+- Henter inn dager spilt offline.
+- Støtter 13 språk.
 
 <p align="center">
   <img src="../../.github/assets/notification.png" alt="Varselet på konsollen etter et spill: spillets navn, øktens lengde og total tid" width="100%">
+</p>
+
+**På gowithme.club-profilen din**
+
+- Timer per spill og alle økter dag for dag.
+- Live-status «spiller nå».
+- Statistikk: aktivitetskalender, rekorder, timer per plattform.
+- Én profil for Switch, PlayStation, Xbox, Steam og PC.
+- Ukentlige og månedlige rapporter.
+
+<p align="center">
+  <img src="../../.github/assets/profile-stats.png" alt="Statistikken for Switch i samme profil: timer og spill, en aktivitetskalender, rekorder og timer per måned" width="100%">
 </p>
 
 ## Installering

@@ -56,19 +56,29 @@ de console via een QR-code.
 
 ## Functies
 
-- Elke speelsessie met begin, einde en duur, gelezen uit het speellogboek van de console.
-- Elk gebruikersprofiel op de console wordt apart bijgehouden.
-- Live status “speelt nu” op je profiel; een korte melding laat zien hoe lang je hebt gespeeld.
-- Dagen die je offline hebt gespeeld, worden aangevuld uit het logboek zodra de console online is.
-- Start samen met het systeem en draait op de achtergrond.
-- Het installatieprogramma en meldingen in 13 talen, in de taal van de console.
+**Op de console**
 
-<p align="center">
-  <img src="../../.github/assets/profile-stats.png" alt="De statistieken van hetzelfde profiel voor Switch: uren en games, een activiteitenkalender, records en uren per maand" width="100%">
-</p>
+- Legt elke speelsessie vast: begin, einde en duur.
+- Uploadt de geschiedenis van vóór de installatie.
+- Houdt elk gebruikersprofiel apart bij.
+- Toont je speeltijd na elke game.
+- Vult offline gespeelde dagen aan.
+- Ondersteunt 13 talen.
 
 <p align="center">
   <img src="../../.github/assets/notification.png" alt="De melding op de console na een game: de naam van de game, de duur van de sessie en de totale tijd" width="100%">
+</p>
+
+**Op je gowithme.club-profiel**
+
+- Uren per game en alle sessies per dag.
+- Live status ‘speelt nu’.
+- Statistieken: activiteitenkalender, records, uren per platform.
+- Eén profiel voor Switch, PlayStation, Xbox, Steam en pc.
+- Wekelijkse en maandelijkse rapporten.
+
+<p align="center">
+  <img src="../../.github/assets/profile-stats.png" alt="De statistieken van hetzelfde profiel voor Switch: uren en games, een activiteitenkalender, records en uren per maand" width="100%">
 </p>
 
 ## Installatie
