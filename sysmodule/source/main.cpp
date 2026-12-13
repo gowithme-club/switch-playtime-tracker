@@ -31,7 +31,6 @@
 #include "play_journal.hpp"
 #include "journal_dump.hpp"
 #include "launch_owner.hpp"
-#include "probe.hpp"
 #include "overlay.hpp"
 #include "shared_files.hpp"
 #include "toasts.hpp"
@@ -401,20 +400,18 @@ void __appInit(void) {
     //
     //   tmem = page_up(tcp_tx_max + tcp_rx_max + udp_tx + udp_rx) × sb_efficiency
     //
-    // libnx's own comment on that formula is the whole story of this bug: below
-    // the size the config implies, "the BSD sockets service would only send
-    // ZeroWindow packets (for TCP), resulting in a transfer rate not exceeding
-    // 1 byte/s". Shrinking these values to save memory did not make the module
-    // send slowly — it made send() never return at all. A 300-byte POST into an
-    // established connection sat in one send() call for 63 seconds and counting
-    // (0.3.9's probe), which is also precisely how curl hangs here: curl's
-    // CURLOPT_TIMEOUT is checked between waits, and a send that never comes back
-    // never lets it be checked.
+    // libnx's own comment on that formula: below the size the config implies,
+    // "the BSD sockets service would only send ZeroWindow packets (for TCP),
+    // resulting in a transfer rate not exceeding 1 byte/s". Here that does not
+    // mean a slow send: a 300-byte POST into an established connection stays in
+    // one send() call for over a minute without returning. curl hangs the same
+    // way, because its CURLOPT_TIMEOUT is checked between waits, and a send that
+    // never comes back never lets it be checked.
     //
-    // So these are SwitchRPC's values, which are known to carry heavier traffic
-    // than this module will ever produce, on this same hardware: 0x8000 × 4 =
-    // 128 KB of transfer memory. It is a lot, and it is the thing being tested.
-    // Trim it later by measurement, not by eye — the previous trim cost weeks.
+    // So these are SwitchRPC's values, which carry heavier traffic than this
+    // module will ever produce, on this same hardware: 0x8000 × 4 = 128 KB of
+    // transfer memory. Do not trim them to save heap; if they must change, move
+    // sb_efficiency one step at a time and confirm a POST goes through after each.
     SocketInitConfig sockConf = {
         .tcp_tx_buf_size = 0x800,
         .tcp_rx_buf_size = 0x1000,
@@ -564,13 +561,6 @@ int main(int argc, char* argv[]) {
             writeToLog("[Init] Warning: pscmGetPmModule failed (0x%08X); sleep detection is off.", prc);
         }
     }
-
-    // Only after psc is up and the loop is about to start: in 0.3.9 the probe
-    // ran on this thread, before all of that, and when it wedged the module
-    // could not be switched off from Sysmodules at all — the console had to be
-    // rebooted. It now runs on its own thread and only when armed by a marker
-    // file, so at worst it loses itself, not the module.
-    if (cfg.valid) startTransportProbe(cfg);
 
     while (true) {
         bool forceHeartbeat = false;

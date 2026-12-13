@@ -7,10 +7,8 @@ void initLog();
 void writeToLog(const char* format, ...);
 
 // How much of the module's heap is in use and how much is left, at a named
-// point. Every memory decision in this module has so far been made by argument
-// rather than measurement, and it has cost: the socket driver was starved into
-// never sending a byte, and the play-sessions POST failed with curl unable to
-// allocate. This is the number those arguments were missing.
+// point. The heap is too small to size by argument: a starved socket driver
+// never sends a byte, and curl fails to allocate the play-sessions POST.
 void logHeapUsage(const char* where);
 
 // A breadcrumb dropped immediately before a call that could block, so that a
