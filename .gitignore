@@ -9,6 +9,3 @@ dist/
 *.nro
 *.nacp
 installer/romfs/
-
-# Agents' local notes
-CLAUDE.md

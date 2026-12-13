@@ -29,8 +29,10 @@ dist: check-version installer
 	@cp installer/gowithme.club.nro dist/switch/$(NRO)
 	@echo "Built dist/switch/$(NRO)"
 
-# What a player reads, in every language, and the installer's cleanup of its
-# other copies, checked on this machine: no devkitPro, no console.
+# Checked on this machine, with no devkitPro and no console: what a player
+# reads, in every language; the installer's cleanup of its other copies; the
+# CHANGELOG as installed copies read it; and the profile a launch goes to when
+# the journal names none.
 test:
 	@mkdir -p build/test
 	@c++ -std=c++17 -Wall -Wextra -Werror -Wformat=2 -Wno-format-nonliteral -Icommon -Isysmodule/source \
