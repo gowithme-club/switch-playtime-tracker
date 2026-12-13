@@ -55,9 +55,6 @@ void fillRect(Canvas& canvas, int x, int y, int w, int h, Color color);
 void blendRect(Canvas& canvas, int x, int y, int w, int h, Color color, int alpha);
 void fillRoundRect(Canvas& canvas, int x, int y, int w, int h, int radius, Color color);
 void fillCircle(Canvas& canvas, int cx, int cy, int radius, Color color);
-/// A line `width` pixels thick through `count` points, given as x, y pairs,
-/// with round ends and joints. The path may run back over itself.
-void strokePath(Canvas& canvas, const float* xy, int count, float width, Color color);
 /// Straight RGBA bytes, blended by their own alpha.
 void blitRgba(Canvas& canvas, const uint8_t* rgba, int w, int h, int x, int y);
 
@@ -82,9 +79,6 @@ struct Mark {
     Color color = 0;
 };
 
-/// How many lines `utf8` takes within `maxWidth`, wrapped as drawParagraph
-/// wraps it.
-int paragraphLines(const Fonts& fonts, const std::string& utf8, int maxWidth, float size);
 /// Wraps within `maxWidth` at spaces and at U+200B, which Japanese and Chinese
 /// put between phrases, the first line's baseline at `baseline` and each next
 /// one `lineHeight` lower; returns how many lines it took.

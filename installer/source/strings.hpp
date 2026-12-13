@@ -37,7 +37,6 @@ enum Text {
     T_UPDATE_LATER,
     T_LINKED_TITLE,
     T_HISTORY_SOON,
-    T_HISTORY_LOADED,
     T_HISTORY_LOADING,
     T_HISTORY_REACHED,
     T_GAMES_0,
@@ -513,21 +512,6 @@ static const char* const kTexts[][LANG_COUNT] = {
         "1분 안에 플레이 기록 전송이 시작됩니다.",  // ko
         "游玩记录将在1分钟内开始上传。",  // zh-Hans
         "遊玩紀錄將在1分鐘內開始上傳。",  // zh-Hant
-    },
-    {  // T_HISTORY_LOADED
-        "Play history loaded",  // en
-        "История игр загружена",  // ru
-        "プレイ履歴を送信しました",  // ja
-        "Historique de jeu chargé",  // fr
-        "Historial de juego cargado",  // es
-        "Spielhistorie geladen",  // de
-        "Cronologia di gioco caricata",  // it
-        "Speelgeschiedenis geladen",  // nl
-        "Historial de jogos carregado",  // pt
-        "Histórico de jogos carregado",  // pt-BR
-        "플레이 기록 전송 완료",  // ko
-        "游玩记录已上传",  // zh-Hans
-        "遊玩紀錄已上傳",  // zh-Hant
     },
     {  // T_HISTORY_LOADING
         "Loading your play history",  // en
