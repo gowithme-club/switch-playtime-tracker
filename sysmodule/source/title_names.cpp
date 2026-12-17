@@ -126,7 +126,7 @@ static bool lookUpTitleName(u64 titleId, char* out, size_t outSize) {
 // Each title is read once while the table holds it. A journal scan meets the same handful of
 // titles over and over, and the running title is asked for on every pass of the
 // loop. Fixed storage rather than the heap: a name cache that grows through a
-// journal scan would leave holes curl then cannot use. A title that has no name
+// journal scan would leave holes the requests after it cannot use. A title that has no name
 // is remembered too, at no cost in names.
 //
 // When either table is full it is emptied and filled again. A name is wanted

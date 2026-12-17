@@ -1,8 +1,18 @@
 #include "http.hpp"
 
-#include <curl/curl.h>
+#include <switch.h>
+
+#include <arpa/inet.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <netdb.h>
+#include <netinet/in.h>
+#include <poll.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
-#include <strings.h>
+#include <sys/socket.h>
+#include <unistd.h>
 
 #include <string>
 
@@ -10,192 +20,361 @@
 #include "utilities.hpp"
 #include "version.hpp"
 
-// curl narrates its own progress — which host it is trying, when the connection
-// is up, when the request is away. When a request hangs with no error, that
-// narration is the only thing that says which of those steps it hung on.
-static void traceCurlLines(const char* prefix, const char* data, size_t size) {
-    size_t start = 0;
+// Connecting gets five seconds, and the whole request twelve.
+#define CONNECT_TIMEOUT_MS 5000
+#define REQUEST_TIMEOUT_MS 12000
+// The longest answer kept whole. The heartbeat's is a few hundred bytes; the
+// play-sessions answer, which grows with the batch, is never held whole
+// (ingest.cpp).
+#define MAX_HELD_ANSWER (8 * 1024)
 
-    while (start < size) {
-        size_t end = start;
-        while (end < size && data[end] != '\n' && data[end] != '\r') end++;
+static u64 nowMs() { return armTicksToNs(armGetSystemTick()) / 1000000; }
 
-        if (end > start) {
-            char line[128];
-            size_t length = end - start;
-            if (length > sizeof(line) - 1) length = sizeof(line) - 1;
-            memcpy(line, data + start, length);
-            line[length] = '\0';
+// Where a request goes: http://host[:port][/prefix].
+struct Endpoint {
+    std::string host;
+    u16 port = 80;
+    std::string prefix;
+};
 
-            // The log sits on a card anyone with the console can read, and the
-            // token is all it takes to report play as this console.
-            if (strncasecmp(line, "Authorization:", 14) == 0) snprintf(line, sizeof(line), "Authorization: <hidden>");
+static bool parseUrl(const std::string& url, Endpoint* out) {
+    if (url.compare(0, 7, "http://") != 0) return false;
+    const size_t hostEnd = url.find_first_of(":/", 7);
+    out->host = url.substr(7, hostEnd == std::string::npos ? std::string::npos : hostEnd - 7);
+    if (out->host.empty()) return false;
 
-            char stage[160];
-            snprintf(stage, sizeof(stage), "      %s %s", prefix, line);
-            writeTrace(stage);
-        }
+    size_t at = hostEnd == std::string::npos ? url.size() : hostEnd;
+    if (at < url.size() && url[at] == ':') {
+        const size_t portEnd = url.find('/', at + 1);
+        const std::string port =
+            url.substr(at + 1, portEnd == std::string::npos ? std::string::npos : portEnd - at - 1);
+        char* end = NULL;
+        const long number = strtol(port.c_str(), &end, 10);
+        if (port.empty() || *end != '\0' || number < 1 || number > 65535) return false;
+        out->port = (u16)number;
+        at = portEnd == std::string::npos ? url.size() : portEnd;
+    }
+    out->prefix = url.substr(at);
+    return true;
+}
 
-        start = end;
-        while (start < size && (data[start] == '\n' || data[start] == '\r')) start++;
+// DNS needs the service manager, and this module closes it.
+//
+// libnx resolves names through sfdnsres, and sfdnsres has no init function:
+// every single request opens the service for itself, with
+// smGetServiceOriginal (libnx nx/source/services/sfdnsres.c). That needs a
+// live sm session, and __appInit ends with smExit — every other service this
+// module uses was opened while sm was still up. So a hostname in the config
+// would fail no matter what the console or its DNS server does, while an IP
+// address works, because an IP never reaches the resolver.
+//
+// sm is therefore held for the lookup and given back, the same way acc and
+// pdm:qry are (see openUserServices). Both calls are reference counted, so
+// this nests safely.
+static bool resolve(const Endpoint& endpoint, struct sockaddr_in* address) {
+    memset(address, 0, sizeof(*address));
+    address->sin_family = AF_INET;
+    address->sin_port = htons(endpoint.port);
+    if (inet_pton(AF_INET, endpoint.host.c_str(), &address->sin_addr) == 1) return true;
+
+    const bool smHeld = R_SUCCEEDED(smInitialize());
+    if (!smHeld) writeToLog("[Http] smInitialize failed; a hostname will not resolve.");
+    struct addrinfo hints;
+    memset(&hints, 0, sizeof(hints));
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_STREAM;
+    struct addrinfo* found = NULL;
+    const int error = getaddrinfo(endpoint.host.c_str(), NULL, &hints, &found);
+    if (smHeld) smExit();
+    if (error != 0 || found == NULL) {
+        writeToLog("[Http] Could not resolve %s (%d).", endpoint.host.c_str(), error);
+        return false;
+    }
+    address->sin_addr = reinterpret_cast<struct sockaddr_in*>(found->ai_addr)->sin_addr;
+    freeaddrinfo(found);
+    return true;
+}
+
+// Waits until `fd` is ready for `events`: false once the deadline passes.
+static bool waitFor(int fd, short events, u64 deadlineMs) {
+    for (;;) {
+        const u64 now = nowMs();
+        if (now >= deadlineMs) return false;
+        struct pollfd entry;
+        entry.fd = fd;
+        entry.events = events;
+        entry.revents = 0;
+        const int ready = poll(&entry, 1, (int)(deadlineMs - now));
+        // An error or a hangup counts as ready: the next call reports it.
+        if (ready > 0) return true;
+        if (ready < 0 && errno != EINTR) return false;
     }
 }
 
-static int debugCallback(CURL* handle, curl_infotype type, char* data, size_t size, void* context) {
-    (void)handle;
-    (void)context;
-
-    switch (type) {
-        case CURLINFO_TEXT:
-            traceCurlLines("curl:", data, size);
-            break;
-        // Request headers are logged when curl hands them to the socket and the
-        // response headers when the first byte comes back, which is what tells
-        // a stalled send apart from a server that never answers.
-        case CURLINFO_HEADER_OUT:
-            traceCurlLines("curl >", data, size);
-            break;
-        case CURLINFO_HEADER_IN:
-            traceCurlLines("curl <", data, size);
-            break;
-        default:
-            break;
+// The socket is non-blocking throughout: a blocking call is one no timeout
+// can end, and a request must never hold up a console going to sleep.
+static int connectTo(const struct sockaddr_in& address, u64 deadlineMs, const char* path) {
+    const int fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0) {
+        writeToLog("[Http] POST %s: socket() failed: %s", path, strerror(errno));
+        return -1;
     }
+    fcntl(fd, F_SETFL, fcntl(fd, F_GETFL, 0) | O_NONBLOCK);
 
+    if (connect(fd, reinterpret_cast<const struct sockaddr*>(&address), sizeof(address)) != 0) {
+        int error = errno;
+        if (error == EINPROGRESS) {
+            if (!waitFor(fd, POLLOUT, deadlineMs)) {
+                error = ETIMEDOUT;
+            } else {
+                socklen_t length = sizeof(error);
+                if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &error, &length) != 0) error = errno;
+            }
+        }
+        if (error != 0) {
+            writeToLog("[Http] POST %s: could not connect: %s", path, strerror(error));
+            close(fd);
+            return -1;
+        }
+    }
+    return fd;
+}
+
+// 0 once all of it is sent, otherwise the error.
+static int sendAll(int fd, const char* data, size_t length, u64 deadlineMs) {
+    while (length > 0) {
+        const ssize_t sent = send(fd, data, length, 0);
+        if (sent > 0) {
+            data += sent;
+            length -= (size_t)sent;
+        } else if (sent < 0 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)) {
+            if (!waitFor(fd, POLLOUT, deadlineMs)) return ETIMEDOUT;
+        } else {
+            return sent < 0 ? errno : EPIPE;
+        }
+    }
     return 0;
 }
 
-static size_t writeCallback(char* data, size_t size, size_t count, void* context) {
-    const size_t length = size * count;
-    if (context != NULL) static_cast<std::string*>(context)->append(data, length);
-    return length;
-}
+// Sends what it is given a kilobyte at a time, the head and the body alike,
+// so the request is never held whole anywhere.
+class SocketWriter : public HttpBodyWriter {
+public:
+    SocketWriter(int fd, u64 deadlineMs) : fd_(fd), deadlineMs_(deadlineMs) {}
 
-static size_t headerCallback(char* data, size_t size, size_t count, void* context) {
-    (void)context;
-    const size_t length = size * count;
-    std::string header(data, length);
-
-    if (header.size() >= 5 && strncasecmp(header.c_str(), "Date:", 5) == 0) {
-        const char* value = header.c_str() + 5;
-        while (*value == ' ' || *value == '\t') value++;
-
-        const time_t serverUtc = curl_getdate(value, NULL);
-        if (serverUtc != -1) {
-            const u64 rawLocal = getRawNowSec();
-            if (rawLocal > 0) updateTimeOffset((int64_t)serverUtc - (int64_t)rawLocal);
-            updateClockAnchors((int64_t)serverUtc);
+    void write(const char* data, size_t length) override {
+        written_ += length;
+        while (length > 0 && error_ == 0) {
+            const size_t room = sizeof(buffer_) - used_;
+            const size_t piece = length < room ? length : room;
+            memcpy(buffer_ + used_, data, piece);
+            used_ += piece;
+            data += piece;
+            length -= piece;
+            if (used_ == sizeof(buffer_)) flush();
         }
     }
 
-    return length;
+    // 0 once everything written so far has gone, otherwise the error.
+    int flush() {
+        if (error_ == 0 && used_ > 0) error_ = sendAll(fd_, buffer_, used_, deadlineMs_);
+        used_ = 0;
+        return error_;
+    }
+
+    size_t written() const { return written_; }
+
+private:
+    int fd_;
+    u64 deadlineMs_;
+    char buffer_[1024];
+    size_t used_ = 0;
+    size_t written_ = 0;
+    int error_ = 0;
+};
+
+// Hands a reader the body of a 2xx alone. Any other answer's body is an error
+// page, the server's or a proxy's, and the status says all there is to say.
+class SuccessOnly : public HttpBodyReader {
+public:
+    explicit SuccessOnly(HttpBodyReader* reader) : reader_(reader) {}
+    void watch(const HttpAnswerParser* parser) { parser_ = parser; }
+
+    bool take(const char* data, size_t length) override {
+        const int status = parser_->status();
+        if (reader_ == NULL || status < 200 || status >= 300) return true;
+        return reader_->take(data, length);
+    }
+
+private:
+    HttpBodyReader* reader_;
+    const HttpAnswerParser* parser_ = NULL;
+};
+
+static bool receive(int fd, HttpAnswerParser* parser, u64 deadlineMs, const char* path) {
+    char buffer[1024];
+    for (;;) {
+        const ssize_t got = recv(fd, buffer, sizeof(buffer), 0);
+        if (got > 0) {
+            if (!parser->feed(buffer, (size_t)got)) {
+                writeToLog("[Http] POST %s: the answer could not be read.", path);
+                return false;
+            }
+            if (parser->complete()) return true;
+        } else if (got == 0) {
+            if (parser->finish()) return true;
+            writeToLog("[Http] POST %s: the connection closed before the answer was whole.", path);
+            return false;
+        } else if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR) {
+            if (!waitFor(fd, POLLIN, deadlineMs)) {
+                writeToLog("[Http] POST %s: no answer within %d seconds.", path, REQUEST_TIMEOUT_MS / 1000);
+                return false;
+            }
+        } else {
+            writeToLog("[Http] POST %s: receiving failed: %s", path, strerror(errno));
+            return false;
+        }
+    }
 }
 
-bool httpPost(const std::string& url, const char* path, const std::string& authToken, const char* body,
-              std::string* response) {
-    if (url.compare(0, 7, "http://") != 0) {
-        writeToLog("[Http] Only plain http:// is supported.");
+bool httpPost(const std::string& url, const char* path, const std::string& authToken, size_t length,
+              HttpBodyProducer produce, void* context, HttpBodyReader* answer) {
+    Endpoint endpoint;
+    if (!parseUrl(url, &endpoint)) {
+        writeToLog("[Http] Only plain http:// addresses are supported.");
         return false;
     }
 
-    writeTrace("    http: curl_easy_init");
-    CURL* curl = curl_easy_init();
-    if (curl == NULL) {
-        writeToLog("[Http] curl_easy_init failed (heap pressure).");
-        logHeapUsage("at curl_easy_init failure");
-        return false;
-    }
-
-    const std::string target = url + path;
-    const std::string authorization = "Authorization: Bearer " + authToken;
+    char port[8] = "";
+    if (endpoint.port != 80) snprintf(port, sizeof(port), ":%u", (unsigned)endpoint.port);
     // The User-Agent names the client for HTTP logs, where nothing else does.
     // X-Client-Version is the bare version: the server already knows the
     // device's platform from its token and shows this next to the device's
     // label on its status page, so a name there would repeat the platform.
-    const std::string userAgent = MODULE_CLIENT;
-    const std::string clientVersion = std::string("X-Client-Version: ") + MODULE_VERSION;
-    struct curl_slist* headers = NULL;
-    headers = curl_slist_append(headers, "Content-Type: application/json");
-    headers = curl_slist_append(headers, clientVersion.c_str());
-    headers = curl_slist_append(headers, "Accept: application/json");
-    headers = curl_slist_append(headers, authorization.c_str());
-    headers = curl_slist_append(headers, "Connection: close");
-
-    if (response != NULL) response->clear();
-
-    curl_easy_setopt(curl, CURLOPT_URL, target.c_str());
-    curl_easy_setopt(curl, CURLOPT_POST, 1L);
-    curl_easy_setopt(curl, CURLOPT_POSTFIELDS, body);
-    curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
-    curl_easy_setopt(curl, CURLOPT_USERAGENT, userAgent.c_str());
-    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 5L);
-    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 12L);
-    curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
-    // curl's own buffers, sized for a general-purpose client. Left alone it asks
-    // for a 64 KB upload buffer and a 16 KB receive buffer in single contiguous
-    // pieces, and on this heap that is the difference between a request going
-    // out and curl_easy_perform returning CURLE_OUT_OF_MEMORY — which is exactly
-    // how the play-sessions POST failed with 93 KB free, but free in eight
-    // fragments. 16 KB is curl's floor for the upload buffer. Neither is a
-    // constraint on the traffic: the largest request this module sends is a
-    // handful of play events and no response has reached a kilobyte.
-    curl_easy_setopt(curl, CURLOPT_UPLOAD_BUFFERSIZE, 16384L);
-    curl_easy_setopt(curl, CURLOPT_BUFFERSIZE, 4096L);
-    curl_easy_setopt(curl, CURLOPT_VERBOSE, 1L);
-    curl_easy_setopt(curl, CURLOPT_DEBUGFUNCTION, debugCallback);
-    curl_easy_setopt(curl, CURLOPT_HEADERFUNCTION, headerCallback);
-    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, writeCallback);
-    curl_easy_setopt(curl, CURLOPT_WRITEDATA, response);
-#ifdef CURLOPT_PROTOCOLS_STR
-    // Do not initialize or negotiate the TLS stack. This module only talks to
-    // the configured LAN endpoint and keeps the rest of curl out of the hot path.
-    curl_easy_setopt(curl, CURLOPT_PROTOCOLS_STR, "http");
-#else
-    curl_easy_setopt(curl, CURLOPT_PROTOCOLS, CURLPROTO_HTTP);
-#endif
-
-    // DNS needs the service manager, and this module closes it.
-    //
-    // libnx resolves names through sfdnsres, and sfdnsres has no init function:
-    // every single request opens the service for itself, with
-    // smGetServiceOriginal (libnx nx/source/services/sfdnsres.c). That needs a
-    // live sm session, and __appInit ends with smExit — every other service
-    // this module uses was opened while sm was still up. So a hostname in the
-    // config fails with "Couldn't resolve host name" no matter what the console
-    // or its DNS server does, while an IP address works, because an IP never
-    // reaches the resolver.
-    //
-    // sm is therefore held for the length of the request and given back, the
-    // same way acc and pdm:qry are (see openUserServices). Both calls are
-    // reference counted, so this nests safely.
-    const bool smHeld = R_SUCCEEDED(smInitialize());
-    if (!smHeld) writeToLog("[Http] smInitialize failed; a hostname will not resolve.");
-
-    writeTrace("    http: curl_easy_perform");
-    const CURLcode result = curl_easy_perform(curl);
-    writeTrace("    http: perform returned");
-
-    if (smHeld) smExit();
-    long status = 0;
-    curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &status);
-    curl_slist_free_all(headers);
-    curl_easy_cleanup(curl);
-
-    if (result != CURLE_OK) {
-        writeToLog("[Http] POST %s failed: %s", path, curl_easy_strerror(result));
-        if (result == CURLE_OUT_OF_MEMORY) logHeapUsage("at CURLE_OUT_OF_MEMORY");
+    // One request a connection: the console sleeps at any moment, and a fresh
+    // connection costs less than a half-open one.
+    char head[768];
+    const int headLength = snprintf(head, sizeof(head),
+                                    "POST %s%s HTTP/1.1\r\n"
+                                    "Host: %s%s\r\n"
+                                    "User-Agent: %s\r\n"
+                                    "X-Client-Version: %s\r\n"
+                                    "Authorization: Bearer %s\r\n"
+                                    "Content-Type: application/json\r\n"
+                                    "Accept: application/json\r\n"
+                                    "Connection: close\r\n"
+                                    "Content-Length: %u\r\n"
+                                    "\r\n",
+                                    endpoint.prefix.c_str(), path, endpoint.host.c_str(), port, MODULE_CLIENT,
+                                    MODULE_VERSION, authToken.c_str(), (unsigned)length);
+    if (headLength <= 0 || (size_t)headLength >= sizeof(head)) {
+        writeToLog("[Http] POST %s: the request's head runs past %u bytes.", path, (unsigned)sizeof(head));
         return false;
     }
 
-    if (status < 200 || status >= 300) {
-        writeToLog("[Http] POST %s returned HTTP %ld.", path, status);
+    const u64 startMs = nowMs();
+    const u64 deadlineMs = startMs + REQUEST_TIMEOUT_MS;
+
+    writeTrace("    http: resolve");
+    struct sockaddr_in address;
+    if (!resolve(endpoint, &address)) return false;
+
+    writeTrace("    http: connect");
+    const int fd = connectTo(address, startMs + CONNECT_TIMEOUT_MS, path);
+    if (fd < 0) return false;
+
+    writeTrace("    http: send");
+    SocketWriter writer(fd, deadlineMs);
+    writer.write(head, (size_t)headLength);
+    if (produce != NULL) produce(context, &writer);
+    const int sendError = writer.flush();
+    if (sendError != 0) {
+        writeToLog("[Http] POST %s: sending failed: %s", path, strerror(sendError));
+        close(fd);
+        return false;
+    }
+    if (writer.written() != (size_t)headLength + length) {
+        // The server would wait for the rest, or take the excess for a request.
+        writeToLog("[Http] POST %s: the body came to %u bytes, not the %u announced.", path,
+                   (unsigned)(writer.written() - (size_t)headLength), (unsigned)length);
+        close(fd);
+        return false;
+    }
+
+    writeTrace("    http: receive");
+    SuccessOnly body(answer);
+    HttpAnswerParser parser(&body);
+    body.watch(&parser);
+    const bool received = receive(fd, &parser, deadlineMs, path);
+    close(fd);
+
+    // The console's clock drifts on CFW and the server refuses timestamps
+    // from the future, so every answer teaches the module the real time.
+    if (parser.date() != 0) {
+        const u64 rawLocal = getRawNowSec();
+        if (rawLocal > 0) updateTimeOffset(parser.date() - (int64_t)rawLocal);
+        updateClockAnchors(parser.date());
+    }
+
+    if (!received) return false;
+    if (parser.status() < 200 || parser.status() >= 300) {
+        writeToLog("[Http] POST %s returned HTTP %d.", path, parser.status());
         return false;
     }
 
     static bool announced = false;
     if (!announced) {
         announced = true;
-        writeToLog("[Http] Transport works through curl (%s).", userAgent.c_str());
+        writeToLog("[Http] Transport works (%s).", MODULE_CLIENT);
     }
     return true;
+}
+
+static void produceText(void* context, HttpBodyWriter* out) {
+    const char* text = static_cast<const char*>(context);
+    out->write(text, strlen(text));
+}
+
+// Keeps a short answer whole. Room is asked of malloc before the string takes
+// it: a std::string that cannot grow does not throw in this module, built
+// without exceptions, but aborts the whole process.
+class HeldAnswer : public HttpBodyReader {
+public:
+    explicit HeldAnswer(std::string* text) : text_(text) {}
+
+    bool take(const char* data, size_t length) override {
+        if (text_ == NULL) return true;
+        const size_t needed = text_->size() + length;
+        if (needed > MAX_HELD_ANSWER) {
+            writeToLog("[Http] The answer runs past %u bytes.", (unsigned)MAX_HELD_ANSWER);
+            return false;
+        }
+        if (needed > text_->capacity()) {
+            // A kilobyte at a time, in a string of exactly that size: an empty
+            // string reserves what it is asked for, a full one may double it.
+            const size_t capacity = (needed + 1023) / 1024 * 1024;
+            void* room = malloc(capacity + 1);
+            if (room == NULL) {
+                writeToLog("[Http] An answer of %u bytes does not fit the heap.", (unsigned)needed);
+                return false;
+            }
+            free(room);
+            std::string bigger;
+            bigger.reserve(capacity);
+            bigger.append(*text_);
+            text_->swap(bigger);
+        }
+        text_->append(data, length);
+        return true;
+    }
+
+private:
+    std::string* text_;
+};
+
+bool httpPost(const std::string& url, const char* path, const std::string& authToken, const char* body,
+              std::string* response) {
+    if (response != NULL) response->clear();
+    HeldAnswer answer(response);
+    return httpPost(url, path, authToken, strlen(body), produceText, const_cast<char*>(body), &answer);
 }

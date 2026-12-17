@@ -1,18 +1,37 @@
 #pragma once
 
-#include <switch.h>
+#include <stddef.h>
 
 #include <string>
 
-/// Minimal HTTP/1.1 POST over a plain socket. There is no libcurl here on
-/// purpose: curl brings a TLS stack, and both its code and its buffers are
-/// memory a sysmodule holds for the life of the console — memory the system
-/// then cannot give to an applet. The console crashed opening the album and a
-/// game's privacy-policy browser until this went away.
+#include "http_answer.hpp"
+
+/// Takes a request body a piece at a time, as it is produced.
+class HttpBodyWriter {
+public:
+    virtual void write(const char* data, size_t length) = 0;
+
+protected:
+    ~HttpBodyWriter() {}
+};
+
+/// Writes a whole request body through `out`, in order.
+typedef void (*HttpBodyProducer)(void* context, HttpBodyWriter* out);
+
+/// One HTTP/1.1 POST over a plain socket. There is no libcurl here: its code
+/// and the buffers it asks for, two of 16 KB on every request, are memory this
+/// module holds out of the pool a game's applets draw on, and after a journal
+/// scan has cut up the heap, a buffer that size is what fails to fit. Plain
+/// http:// only, since a TLS stack would cost as much again.
 ///
-/// `url` must be http://host[:port] (an IP is what the setup documents; a
-/// hostname works when DNS does). `response` receives the raw body, framing and
-/// all — the caller looks for what it needs rather than parsing HTTP properly.
-/// Returns true only for a 2xx.
+/// `url` is http://host[:port][/prefix]: an IP, or a hostname when DNS works.
+/// The body, `length` bytes, is written by `produce` straight into the socket;
+/// the answer's body goes to `answer` as it arrives (NULL drops it). Returns
+/// true only for a 2xx that arrived whole.
+bool httpPost(const std::string& url, const char* path, const std::string& authToken, size_t length,
+              HttpBodyProducer produce, void* context, HttpBodyReader* answer);
+
+/// The same for a body held whole, with a short answer kept whole in
+/// `response`.
 bool httpPost(const std::string& url, const char* path, const std::string& authToken, const char* body,
               std::string* response);

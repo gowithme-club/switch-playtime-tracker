@@ -101,9 +101,9 @@ struct IngestBatchResult {
 
 /// Sends complete raw PDM journal slices. The server owns account selection,
 /// focus-time calculation, filtering and deduplication. `sessions` is consumed:
-/// it is emptied and its memory freed once the body is built, before the
-/// request goes out.
-/// `resultOut`, when non-NULL, is filled from the server's answer; transport
-/// failures leave it untouched.
+/// it is emptied and its memory freed once the body has gone out, before the
+/// answer arrives.
+/// Returns false when the batch did not go or its answer could not be read.
+/// `resultOut`, when non-NULL, is filled from the answer, and left empty then.
 bool ingestPlaySessions(const IngestConfig& cfg, std::vector<PlayJournalSession>* sessions,
                         std::string* watermarkOut, IngestBatchResult* resultOut = NULL);

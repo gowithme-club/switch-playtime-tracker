@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "http.hpp"
+#include "json_rows.hpp"
 #include "logging.hpp"
 #include "shared_files.hpp"
 
@@ -18,19 +19,28 @@ static bool postJson(const IngestConfig& cfg, const char* path, const char* body
     return httpPost(cfg.baseUrl, path, cfg.token, body, response);
 }
 
-static void readWatermark(const std::string& response, std::string* watermarkOut) {
-    if (watermarkOut == NULL) return;
-    watermarkOut->clear();
-
-    json_object* parsed = json_tokener_parse(response.c_str());
-    if (parsed) {
-        json_object* watermark = NULL;
-        if (json_object_object_get_ex(parsed, "sessionsWatermark", &watermark) &&
-            json_object_is_type(watermark, json_type_string)) {
-            watermarkOut->assign(json_object_get_string(watermark));
-        }
-        json_object_put(parsed);
+// The watermark an answer carries: a string, or null for a console with
+// nothing stored yet (a fresh link, or a server reading the journal again),
+// which starts the upload from the journal's first entry. Only an answer that
+// was read, and says so, moves it: an empty one sends the upload back to that
+// first entry, so an answer that could not be read, or that has no
+// `sessionsWatermark` at all, leaves it as it was.
+static void readWatermark(json_object* parsed, std::string* watermarkOut) {
+    json_object* watermark = NULL;
+    if (watermarkOut == NULL || !json_object_object_get_ex(parsed, "sessionsWatermark", &watermark)) return;
+    if (json_object_is_type(watermark, json_type_string)) {
+        watermarkOut->assign(json_object_get_string(watermark));
+    } else {
+        watermarkOut->clear();
     }
+}
+
+// Parses an answer, then lets the text go: the tree is all that is read from
+// then on.
+static json_object* parseAnswer(std::string* response) {
+    json_object* parsed = json_tokener_parse(response->c_str());
+    std::string().swap(*response);
+    return parsed;
 }
 
 // Copies a string field out of a json object, bounded: a toast has room for
@@ -162,9 +172,7 @@ static void keepProfile(json_object* parsed) {
 // knows of (`latestVersion`, "1.2.0"), kept until a heartbeat says otherwise
 // and ignored unless shaped like a version, the owner's page and what the
 // console has recorded.
-static void readAnswer(const std::string& response) {
-    json_object* parsed = json_tokener_parse(response.c_str());
-    if (parsed == NULL) return;
+static void readAnswer(json_object* parsed) {
     json_object* latest = NULL;
     if (json_object_object_get_ex(parsed, "latestVersion", &latest) && json_object_is_type(latest, json_type_string)) {
         unsigned major, minor, micro;
@@ -174,7 +182,6 @@ static void readAnswer(const std::string& response) {
         }
     }
     keepProfile(parsed);
-    json_object_put(parsed);
 }
 
 void ingestSetConsoleId(const char* consoleId) {
@@ -284,9 +291,17 @@ bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 starte
 
     // The response is the only back-channel the server has: it carries the
     // sessions watermark that will drive the play-record upload, the newest
-    // release and the owner's page.
-    readWatermark(response, watermarkOut);
-    readAnswer(response);
+    // release and the owner's page. One that cannot be read (a captive
+    // portal's page, or no heap left for it) counts as no answer, so the
+    // upload never starts from a watermark nobody read.
+    json_object* parsed = parseAnswer(&response);
+    if (parsed == NULL) {
+        writeToLog("[Http] The heartbeat's answer could not be read.");
+        return false;
+    }
+    readWatermark(parsed, watermarkOut);
+    readAnswer(parsed);
+    json_object_put(parsed);
 
     return true;
 }
@@ -312,21 +327,13 @@ static void appendJsonString(Sink* out, const std::string& text) {
     out->push_back('"');
 }
 
-// The body is written straight into one string sized up front. A json-c tree
-// of the same batch — an object with its own hash table per event, up to 128
-// events a session — plus the printbuf it serializes into, doubling as it
-// grows, held ~64 KB while curl was trying to allocate, and a long session
-// (Super Mario Galaxy 2, 2026-09-23) failed with CURLE_OUT_OF_MEMORY on every
-// attempt, reboot or not.
-//
-// The module is built without exceptions, so a string that cannot get its
-// buffer does not throw: operator new aborts the whole process, and the log
-// says no more than "[Exit] Sysmodule stopping." A batch of long sessions
-// after a scan of a big journal asks for more than the fragmented heap has in
-// one piece, so the room is asked of malloc first, and a body that does not
-// fit is a batch that did not go: the caller halves it, as for curl. The size
-// is counted by writing the body once into a counter, so the string never
-// grows past what it asked for.
+// The body is written as it goes out, a kilobyte at a time, and is never held
+// whole. Held whole, a slice of a long game is ten kilobytes, and a request
+// built around it twice that, each in one piece; after a scan of a big journal
+// the heap may have no such piece, and then the same batch fails on every
+// retry while every slice behind it waits. The length goes first, in the
+// Content-Length, so the body is written twice: into a counter, then into the
+// socket.
 struct LengthCounter {
     size_t length = 0;
     LengthCounter& append(const char* text) {
@@ -334,6 +341,15 @@ struct LengthCounter {
         return *this;
     }
     void push_back(char) { length++; }
+};
+
+struct BodyStream {
+    HttpBodyWriter* out;
+    BodyStream& append(const char* text) {
+        out->write(text, strlen(text));
+        return *this;
+    }
+    void push_back(char c) { out->write(&c, 1); }
 };
 
 template <typename Sink>
@@ -389,121 +405,173 @@ static void writePlaySessionsBody(const std::vector<PlayJournalSession>& session
     body->append("]}");
 }
 
-static bool buildPlaySessionsBody(const std::vector<PlayJournalSession>& sessions, std::string* out) {
-    LengthCounter counter;
-    writePlaySessionsBody(sessions, &counter);
-
-    void* room = malloc(counter.length + 1);
-    if (room == NULL) {
-        writeToLog("[Http] A play-sessions body of %u bytes does not fit the heap.", (unsigned)counter.length);
-        return false;
-    }
-    free(room);
-
-    out->clear();
-    out->reserve(counter.length);
-    writePlaySessionsBody(sessions, out);
-    return true;
+static void producePlaySessionsBody(void* context, HttpBodyWriter* out) {
+    std::vector<PlayJournalSession>* sessions = static_cast<std::vector<PlayJournalSession>*>(context);
+    BodyStream stream = {out};
+    writePlaySessionsBody(*sessions, &stream);
+    // Sent: the sessions go back to the heap before the answer arrives.
+    std::vector<PlayJournalSession>().swap(*sessions);
 }
+
+// One row the batch stored, named and timed by the server: what the toasts
+// and the installer's list of recent sessions say about it.
+static void takeStoredRow(json_object* row, u64 nowSec, IngestBatchResult* result) {
+    json_object* seconds = NULL;
+    const int rowSeconds = json_object_object_get_ex(row, "seconds", &seconds) ? json_object_get_int(seconds) : 0;
+    result->totalSeconds += rowSeconds;
+    std::string endedAt;
+    readBoundedString(row, "endedAt", &endedAt);
+    const u64 ended = parseIso8601(endedAt.c_str());
+    const bool recent = ended != 0 && ended + IngestBatchResult::RECENT_SEC >= nowSec;
+    if (recent) result->recent++;
+    // Only the first few are kept — see MAX_KEPT.
+    const bool keep = result->kept.size() < IngestBatchResult::MAX_KEPT;
+    std::vector<IngestStoredSession>& latest = result->latest;
+    const bool late =
+        ended != 0 && (latest.size() < IngestBatchResult::MAX_KEPT || ended > latest.back().ended);
+    if (!keep && !late) return;
+    IngestStoredSession entry;
+    entry.seconds = rowSeconds;
+    entry.recent = recent;
+    entry.ended = ended;
+    json_object* total = NULL;
+    if (json_object_object_get_ex(row, "totalSeconds", &total) && json_object_is_type(total, json_type_int)) {
+        entry.totalSeconds = json_object_get_int(total);
+    }
+    readBoundedString(row, "titleName", &entry.titleName);
+    if (entry.titleName.empty()) readBoundedString(row, "titleId", &entry.titleName);
+    if (late) {
+        size_t at = 0;
+        while (at < latest.size() && latest[at].ended >= ended) at++;
+        latest.insert(latest.begin() + at, entry);
+        if (latest.size() > IngestBatchResult::MAX_KEPT) latest.pop_back();
+    }
+    if (keep) result->kept.push_back(entry);
+}
+
+// The play-sessions answer, read as it arrives. Its `sessions` lists every
+// row the batch stored, and a json-c tree costs about 1.4 KB a row: the forty
+// rows one slice of a long game can store are more than the heap has left
+// after a scan, and one batch can store over a hundred. So each row is parsed
+// on its own and let go, and the rest of the answer once, with that array
+// empty.
+class PlaySessionsAnswer : public HttpBodyReader, private JsonRowSplitter::Output {
+public:
+    explicit PlaySessionsAnswer(IngestBatchResult* result)
+        : splitter_("sessions", this),
+          result_(result),
+          nowSec_(getCorrectedNowSec()),
+          restTokener_(json_tokener_new()),
+          rowTokener_(json_tokener_new()) {}
+
+    ~PlaySessionsAnswer() {
+        if (answer_ != NULL) json_object_put(answer_);
+        if (row_ != NULL) json_object_put(row_);
+        if (restTokener_ != NULL) json_tokener_free(restTokener_);
+        if (rowTokener_ != NULL) json_tokener_free(rowTokener_);
+    }
+
+    bool take(const char* data, size_t length) override {
+        if (restTokener_ == NULL || rowTokener_ == NULL) return false;
+        splitter_.feed(data, length);
+        return !unreadable_;
+    }
+
+    /// The answer less its rows; NULL when it could not be read.
+    json_object* answer() const { return answer_; }
+    int unreadRows() const { return unreadRows_; }
+
+private:
+    void rest(const char* data, size_t length) override {
+        if (answer_ != NULL || unreadable_) return;
+        answer_ = json_tokener_parse_ex(restTokener_, data, (int)length);
+        if (answer_ == NULL && json_tokener_get_error(restTokener_) != json_tokener_continue) unreadable_ = true;
+    }
+
+    void row(const char* data, size_t length) override {
+        if (row_ != NULL || rowFailed_) return;
+        row_ = json_tokener_parse_ex(rowTokener_, data, (int)length);
+        if (row_ == NULL && json_tokener_get_error(rowTokener_) != json_tokener_continue) rowFailed_ = true;
+    }
+
+    void rowEnd() override {
+        if (row_ != NULL) {
+            takeStoredRow(row_, nowSec_, result_);
+            json_object_put(row_);
+            row_ = NULL;
+        } else {
+            unreadRows_++;
+        }
+        rowFailed_ = false;
+        json_tokener_reset(rowTokener_);
+    }
+
+    JsonRowSplitter splitter_;
+    IngestBatchResult* result_;
+    u64 nowSec_;
+    json_tokener* restTokener_;
+    json_tokener* rowTokener_;
+    json_object* answer_ = NULL;
+    json_object* row_ = NULL;
+    bool unreadable_ = false;
+    bool rowFailed_ = false;
+    int unreadRows_ = 0;
+};
 
 bool ingestPlaySessions(const IngestConfig& cfg, std::vector<PlayJournalSession>* sessions,
                         std::string* watermarkOut, IngestBatchResult* resultOut) {
     if (resultOut != NULL) *resultOut = IngestBatchResult();
     if (sessions->empty()) return true;
 
-    std::string body;
-    if (!buildPlaySessionsBody(*sessions, &body)) return false;
-    // The body is all the request needs; the sessions go back to the heap
-    // before curl asks it for anything.
+    LengthCounter counter;
+    writePlaySessionsBody(*sessions, &counter);
+
+    IngestBatchResult result;
+    PlaySessionsAnswer answer(&result);
+    const bool ok = httpPost(cfg.baseUrl, "/ingest/v1/switch/play-sessions", cfg.token, counter.length,
+                             producePlaySessionsBody, sessions, &answer);
     std::vector<PlayJournalSession>().swap(*sessions);
-
-    std::string response;
-    const bool ok = postJson(cfg, "/ingest/v1/switch/play-sessions", body.c_str(), &response);
-
     if (!ok) return false;
-    readWatermark(response, watermarkOut);
 
-    json_object* parsed = json_tokener_parse(response.c_str());
-    if (parsed) {
-        json_object* accepted = NULL;
-        json_object* duplicates = NULL;
-        json_object* rejected = NULL;
-        const int acceptedCount = json_object_object_get_ex(parsed, "accepted", &accepted)
-                                      ? json_object_get_int(accepted)
-                                      : 0;
-        if (resultOut != NULL) {
-            resultOut->accepted = acceptedCount;
-            resultOut->recent = 0;
-            resultOut->totalSeconds = 0;
-            resultOut->kept.clear();
-            resultOut->latest.clear();
-            const u64 nowSec = getCorrectedNowSec();
-            // `sessions` lists what was newly stored, already named and timed
-            // by the server. Only the first few are kept — see MAX_KEPT.
-            json_object* stored = NULL;
-            if (json_object_object_get_ex(parsed, "sessions", &stored) && json_object_is_type(stored, json_type_array)) {
-                const size_t count = json_object_array_length(stored);
-                for (size_t i = 0; i < count; i++) {
-                    json_object* row = json_object_array_get_idx(stored, i);
-                    if (row == NULL) continue;
-                    json_object* seconds = NULL;
-                    const int rowSeconds = json_object_object_get_ex(row, "seconds", &seconds)
-                                               ? json_object_get_int(seconds)
-                                               : 0;
-                    resultOut->totalSeconds += rowSeconds;
-                    std::string endedAt;
-                    readBoundedString(row, "endedAt", &endedAt);
-                    const u64 ended = parseIso8601(endedAt.c_str());
-                    const bool recent = ended != 0 && ended + IngestBatchResult::RECENT_SEC >= nowSec;
-                    if (recent) resultOut->recent++;
-                    const bool keep = resultOut->kept.size() < IngestBatchResult::MAX_KEPT;
-                    std::vector<IngestStoredSession>& latest = resultOut->latest;
-                    const bool late = ended != 0 && (latest.size() < IngestBatchResult::MAX_KEPT ||
-                                                     ended > latest.back().ended);
-                    if (!keep && !late) continue;
-                    IngestStoredSession entry;
-                    entry.seconds = rowSeconds;
-                    entry.recent = recent;
-                    entry.ended = ended;
-                    json_object* total = NULL;
-                    if (json_object_object_get_ex(row, "totalSeconds", &total) && json_object_is_type(total, json_type_int)) {
-                        entry.totalSeconds = json_object_get_int(total);
-                    }
-                    readBoundedString(row, "titleName", &entry.titleName);
-                    if (entry.titleName.empty()) readBoundedString(row, "titleId", &entry.titleName);
-                    if (late) {
-                        size_t at = 0;
-                        while (at < latest.size() && latest[at].ended >= ended) at++;
-                        latest.insert(latest.begin() + at, entry);
-                        if (latest.size() > IngestBatchResult::MAX_KEPT) latest.pop_back();
-                    }
-                    if (keep) resultOut->kept.push_back(entry);
-                }
-            }
-        }
-        const int duplicateCount = json_object_object_get_ex(parsed, "duplicates", &duplicates)
-                                       ? json_object_get_int(duplicates)
-                                       : 0;
-        const int rejectedCount = json_object_object_get_ex(parsed, "rejected", &rejected) &&
-                                          json_object_is_type(rejected, json_type_array)
-                                      ? (int)json_object_array_length(rejected)
-                                      : 0;
-        writeToLog("[Journal] Server accepted=%d duplicate=%d rejected=%d.", acceptedCount, duplicateCount,
-                   rejectedCount);
+    json_object* parsed = answer.answer();
+    if (parsed == NULL) {
+        // Stored, perhaps, but unread: the batch goes again, the server counts
+        // it as duplicates, and the watermark stays where it was.
+        writeToLog("[Journal] The server's answer could not be read; the batch goes again.");
+        return false;
+    }
+    if (answer.unreadRows() > 0) {
+        writeToLog("[Journal] %d stored row(s) of the answer could not be read.", answer.unreadRows());
+    }
+    readWatermark(parsed, watermarkOut);
 
-        // The rejected array says why, and throwing it away left the module
-        // resending the same two sessions every cycle with no way to know what
-        // was wrong with them. One entry is enough to act on; the rest of a
-        // batch fails for the same reason in practice.
-        if (rejectedCount > 0) {
-            json_object* first = json_object_array_get_idx(rejected, 0);
-            if (first != NULL) {
-                const char* text = json_object_to_json_string_ext(first, JSON_C_TO_STRING_PLAIN);
-                if (text != NULL) writeToLog("[Journal] First rejection: %.200s", text);
-            }
+    json_object* accepted = NULL;
+    json_object* duplicates = NULL;
+    json_object* rejected = NULL;
+    const int acceptedCount =
+        json_object_object_get_ex(parsed, "accepted", &accepted) ? json_object_get_int(accepted) : 0;
+    const int duplicateCount =
+        json_object_object_get_ex(parsed, "duplicates", &duplicates) ? json_object_get_int(duplicates) : 0;
+    const int rejectedCount =
+        json_object_object_get_ex(parsed, "rejected", &rejected) && json_object_is_type(rejected, json_type_array)
+            ? (int)json_object_array_length(rejected)
+            : 0;
+    writeToLog("[Journal] Server accepted=%d duplicate=%d rejected=%d.", acceptedCount, duplicateCount,
+               rejectedCount);
+
+    // The rejected array says why, and throwing it away left the module
+    // resending the same two sessions every cycle with no way to know what
+    // was wrong with them. One entry is enough to act on; the rest of a
+    // batch fails for the same reason in practice.
+    if (rejectedCount > 0) {
+        json_object* first = json_object_array_get_idx(rejected, 0);
+        if (first != NULL) {
+            const char* text = json_object_to_json_string_ext(first, JSON_C_TO_STRING_PLAIN);
+            if (text != NULL) writeToLog("[Journal] First rejection: %.200s", text);
         }
-        json_object_put(parsed);
     }
 
+    result.accepted = acceptedCount;
+    if (resultOut != NULL) *resultOut = result;
     return true;
 }

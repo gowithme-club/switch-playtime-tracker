@@ -16,7 +16,6 @@
 #include <switch.h>
 #include <sys/stat.h>
 #include <time.h>
-#include <curl/curl.h>
 #include <json-c/json.h>
 
 #include <algorithm>
@@ -260,8 +259,9 @@ static void announceUpdate(const IngestConfig& cfg) {
 // its TLS stack out of this module altogether.
 //
 // What has to fit: the socket driver's transfer memory (see the formula at
-// socketInitialize — 128 KB), curl, json-c, the psc thread's stack, and a
-// response that never reaches a kilobyte. 0x20000 was
+// socketInitialize — 128 KB), json-c, the psc thread's stack, and a journal
+// scan's sessions; requests and answers pass through buffers of a kilobyte
+// (http.cpp). 0x20000 was
 // one step too far — the psc thread could not get its stack, and the module
 // died quietly at startup. Measured here: 201 KB in use at boot, peaking at
 // 223 KB during a journal backfill.
@@ -404,9 +404,8 @@ void __appInit(void) {
     // "the BSD sockets service would only send ZeroWindow packets (for TCP),
     // resulting in a transfer rate not exceeding 1 byte/s". Here that does not
     // mean a slow send: a 300-byte POST into an established connection stays in
-    // one send() call for over a minute without returning. curl hangs the same
-    // way, because its CURLOPT_TIMEOUT is checked between waits, and a send that
-    // never comes back never lets it be checked.
+    // one send() call for over a minute without returning, and no timeout can
+    // end a call that never comes back.
     //
     // So these are SwitchRPC's values, which carry heavier traffic than this
     // module will ever produce, on this same hardware: 0x8000 × 4 = 128 KB of
@@ -436,7 +435,6 @@ void __appInit(void) {
         writeToLog("[Init] Socket driver up on bsd:s, %u session, sb_efficiency %u.",
                    (unsigned)sockConf.num_bsd_sessions, (unsigned)sockConf.sb_efficiency);
     }
-    curl_global_init(CURL_GLOBAL_DEFAULT);
 
     pmdmntInitialize();
     // acc, pdm:qry and ncm are deliberately *not* opened here — see
@@ -458,7 +456,6 @@ void __appExit(void) {
 
     writeToLog("[Exit] Sysmodule stopping.");
 
-    curl_global_cleanup();
     socketExit();
     closeUserServices();
     pmdmntExit();
@@ -785,12 +782,11 @@ int main(int argc, char* argv[]) {
                         IngestBatchResult drained;  // summed over the batches below
                         // As many sessions per POST as last went through, up
                         // to eight, within the events two of the longest would
-                        // bring (MAX_BATCH_EVENTS in play_journal.cpp). What
-                        // fails is curl finding room for its buffers after a
-                        // scan has cut the heap into pieces: sixteen short
-                        // sessions did that on a real journal, two long ones
-                        // never did. A batch that does not go is halved. The
-                        // size grows back by one every four batches that went:
+                        // bring (MAX_BATCH_EVENTS in play_journal.cpp). A
+                        // batch that does not go is halved: a scan that has
+                        // cut the heap into pieces can leave a big batch too
+                        // little room, where a small one fits. The size grows
+                        // back by one every four batches that went:
                         // a server restarting mid-upload fails batches too, and
                         // a size halved to one for that alone made the rest of
                         // a three-year upload run seven times slower.
@@ -817,14 +813,14 @@ int main(int argc, char* argv[]) {
 
                             const std::string previousWatermark = watermark;
                             // The scan that just ran is the heaviest thing this
-                            // module does to its heap, and the POST after it is
-                            // where curl first failed to allocate. Measure here.
+                            // module does to its heap, and the POST after it has
+                            // to find room in what it leaves. Measure here.
                             logHeapUsage("after the journal scan");
                             writeTrace("journal: POST /ingest/v1/switch/play-sessions");
                             IngestBatchResult batchResult;
                             const size_t sent = pending.size();
                             // Only the titles: a copy of the batch would double
-                            // what the heap holds right where curl needs room.
+                            // what the heap holds right where the POST needs room.
                             std::vector<u64> sentTitles;
                             sentTitles.reserve(sent);
                             for (const PlayJournalSession& session : pending) sentTitles.push_back(session.titleId);

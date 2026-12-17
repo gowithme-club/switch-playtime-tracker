@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.1
+
+- Fixed a long play history stopping halfway on its way to the site.
+- Changed the tracker to take less of the console's memory.
+
 ## 1.6.0
 
 - Added the latest sessions sent from the console to the app's screen.

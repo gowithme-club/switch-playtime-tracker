@@ -8,7 +8,7 @@ void writeToLog(const char* format, ...);
 
 // How much of the module's heap is in use and how much is left, at a named
 // point. The heap is too small to size by argument: a starved socket driver
-// never sends a byte, and curl fails to allocate the play-sessions POST.
+// never sends a byte, and a journal scan can leave the next request no room.
 void logHeapUsage(const char* where);
 
 // A breadcrumb dropped immediately before a call that could block, so that a
