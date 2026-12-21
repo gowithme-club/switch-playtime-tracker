@@ -10,6 +10,7 @@
 // Closed sessions come from the console's own play records (pdm) and are added
 // on top of the watermark this loop already reads back from the server.
 
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -173,14 +174,14 @@ static InstallerState installerState() {
     static u64 s_changedMs = 0;
     InstallerState state;
     struct stat info;
-    if (stat(INSTALLER_OPEN_FILE, &info) != 0) return state;
+    if (stat(INSTALLER_OPEN_FILE, &info) != 0 && errno == ENOENT) return state;
     char line[32] = "";
     FILE* file = fopen(INSTALLER_OPEN_FILE, "r");
     const bool read = file != NULL && fgets(line, sizeof(line), file) != NULL;
     if (file != NULL) fclose(file);
     const u64 nowMs = armTicksToNs(armGetSystemTick()) / 1000000ULL;
-    // Caught while the installer was writing it, the file does not open or is
-    // empty: what it said last still stands.
+    // Caught while the installer was writing it, the file is there but does
+    // not open (nor answer stat), or is empty: what it said last still stands.
     if (read && strcmp(line, s_lastSeen) != 0) {
         snprintf(s_lastSeen, sizeof(s_lastSeen), "%s", line);
         s_changedMs = nowMs;
@@ -766,6 +767,7 @@ int main(int argc, char* argv[]) {
                         backfillPausedUntilRaw = 0;
                         ingestSetJournal(1, watermark);
                         handHistoryOver();
+                        installerHadHistory = true;  // it may have asked since this pass began
                     } else if (backfillPausedUntilRaw != 0 && nowRaw < backfillPausedUntilRaw) {
                         writeTrace("journal: backfill paused");
                     } else {
