@@ -143,9 +143,16 @@ void updateClockAnchors(int64_t serverUtc);
 /// when it has not been adjusted since (checked against the steady clock), else
 /// the steady clock, else the user clock with today's offset. For an older one
 /// the steady timestamp counts from another zero, so: its network time, else
-/// its user time, as written. `steadyNow` is the steady clock now, in the
-/// journal's own scale. Returns 0 when nothing places the entry.
+/// its user time, as written. `steadyNow` is the steady clock now; the journal's
+/// steady time is brought onto its scale by measureJournalSteadyClock. Returns 0
+/// when nothing places the entry.
 s64 journalRealTime(u64 user, u64 network, u64 steady, u64 steadyNow, bool currentSteady);
+
+/// Measures how far the journal's steady time sits from the steady clock's, from
+/// the newest entry of the current steady run (journal_clock.hpp). Call before
+/// placing entries. False when the entry's network and user times disagree (a
+/// clock moved since), which leaves the last measure.
+bool measureJournalSteadyClock(u64 user, u64 network, u64 steady);
 
 /// The steady clock now, in seconds, or 0 when it cannot be read.
 u64 getSteadyNowSec();

@@ -224,6 +224,22 @@ static bool inCurrentSteadyRun(s32 entryIndex) {
     return g_steadyRunStart >= 0 && entryIndex >= g_steadyRunStart;
 }
 
+// The newest entries of the current steady run measure the journal's steady
+// time against the steady clock (measureJournalSteadyClock) before any entry is
+// placed: the first, from the newest, whose clocks agree.
+static void measureNewestEntry(s32 total, PdmPlayEvent* buffer) {
+    const s32 from = total > PDM_READ_WINDOW ? total - PDM_READ_WINDOW : 0;
+    s32 count = 0;
+    memset(buffer, 0, sizeof(PdmPlayEvent) * PDM_READ_WINDOW);
+    if (R_FAILED(pdmqryQueryPlayEvent(from, buffer, total - from, &count)) || count <= 0) return;
+
+    for (s32 i = count - 1; i >= 0 && inCurrentSteadyRun(from + i); i--) {
+        const PdmPlayEvent& entry = buffer[i];
+        if (entry.timestamp_user == 0 || entry.timestamp_network == 0 || entry.timestamp_steady == 0) continue;
+        if (measureJournalSteadyClock(entry.timestamp_user, entry.timestamp_network, entry.timestamp_steady)) return;
+    }
+}
+
 static s32 findScanStart(s32 total, s64 watermarkEpoch, u64 steadyNow) {
     // Nothing on the server yet: the oldest sessions are the ones owed, and the
     // scan stops on its own after maxSessions of them. Starting at zero is both
@@ -574,6 +590,8 @@ bool collectPendingPlaySessions(const IngestConfig& cfg, const std::string& wate
             return false;
         }
     }
+
+    measureNewestEntry(total, events);
 
     writeTrace("      pdm: findScanStart (bisection)");
     s32 offset = findScanStart(total, watermarkEpoch, steadyNow);

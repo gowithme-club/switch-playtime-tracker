@@ -32,8 +32,9 @@ dist: check-version installer
 # Checked on this machine, with no devkitPro and no console: what a player
 # reads, in every language; the installer's cleanup of its other copies; the
 # CHANGELOG as installed copies read it; the profile a launch goes to when
-# the journal names none; and the module's reading of an HTTP answer and of
-# the play-sessions answer a row at a time.
+# the journal names none; where a journal entry is placed in time; and the
+# module's reading of an HTTP answer and of the play-sessions answer a row at
+# a time.
 test:
 	@mkdir -p build/test
 	@c++ -std=c++17 -Wall -Wextra -Werror -Wformat=2 -Wno-format-nonliteral -Icommon -Isysmodule/source \
@@ -54,6 +55,8 @@ test:
 	@c++ -std=c++17 -Wall -Wextra -Werror -Isysmodule/source tests/json_rows_test.cpp \
 		sysmodule/source/json_rows.cpp -o build/test/json_rows_test
 	@build/test/json_rows_test
+	@c++ -std=c++17 -Wall -Wextra -Werror -Isysmodule/source tests/journal_clock_test.cpp -o build/test/journal_clock_test
+	@build/test/journal_clock_test
 
 clean:
 	@$(MAKE) --no-print-directory -C $(MODULE) clean

@@ -6,6 +6,7 @@
 #include <switch.h>
 #include <time.h>
 
+#include "journal_clock.hpp"
 #include "logging.hpp"
 #include "takeover.hpp"
 #include "title_names.hpp"
@@ -509,11 +510,6 @@ static int64_t g_networkOffset = 0;      // server minus network clock
 static int64_t g_steadyOffset = 0;       // server minus steady clock
 static int64_t g_networkMinusSteady = 0; // network minus steady clock, now
 
-// How far the gap between an entry's network and steady timestamps may sit
-// from today's before the network clock counts as adjusted since: the two
-// scales' different zeros (12 s measured) and a quantized second either side.
-static const int64_t CLOCK_CONSISTENCY_SEC = 120;
-
 u64 getSteadyNowSec() {
     TimeSteadyClockTimePoint point = {};
     if (R_FAILED(timeGetStandardSteadyClockTimePoint(&point)) || point.time_point <= 0) return 0;
@@ -539,6 +535,22 @@ void updateClockAnchors(int64_t serverUtc) {
 // reading earlier than this one is a reset clock, not a time.
 static const s64 SWITCH_RELEASE_EPOCH = 1488499200;  // 2017-03-03T00:00:00Z
 
+// The journal's steady time minus the steady clock's, negated
+// (measureJournalSteadySkew); the same for every entry until the console
+// restarts, and so for the module's life.
+static bool g_journalSteadySkewKnown = false;
+static int64_t g_journalSteadySkew = 0;
+
+static ClockAnchors currentAnchors() {
+    ClockAnchors anchors;
+    anchors.known = g_anchorsKnown;
+    anchors.userOffset = g_timeOffset;
+    anchors.networkOffset = g_networkOffset;
+    anchors.steadyOffset = g_steadyOffset;
+    anchors.networkMinusSteady = g_networkMinusSteady;
+    return anchors;
+}
+
 s64 journalRealTime(u64 user, u64 network, u64 steady, u64 steadyNow, bool currentSteady) {
     // Written before the steady clock last restarted — a flat battery resets it
     // and the date with it — so its steady timestamp counts from another zero
@@ -554,16 +566,19 @@ s64 journalRealTime(u64 user, u64 network, u64 steady, u64 steadyNow, bool curre
         return 0;
     }
 
-    if (g_anchorsKnown && steady != 0) {
-        if (network != 0 &&
-            llabs((int64_t)network - (int64_t)steady - g_networkMinusSteady) <= CLOCK_CONSISTENCY_SEC) {
-            return (int64_t)network + g_networkOffset;
-        }
-        // A steady timestamp past today's belongs to a steady clock that has
-        // since been reset (a flat clock battery); it measures nothing now.
-        if (steadyNow != 0 && steady <= steadyNow + CLOCK_CONSISTENCY_SEC) return (int64_t)steady + g_steadyOffset;
-    }
-    return user != 0 ? (int64_t)user + g_timeOffset : 0;
+    return placeCurrentRunEntry(currentAnchors(), g_journalSteadySkew, user, network, steady, steadyNow);
+}
+
+bool measureJournalSteadyClock(u64 user, u64 network, u64 steady) {
+    int64_t skew = 0;
+    if (!measureJournalSteadySkew(currentAnchors(), user, network, steady, &skew)) return false;
+    if (g_journalSteadySkewKnown && llabs(skew - g_journalSteadySkew) <= CLOCK_CONSISTENCY_SEC) return true;
+    g_journalSteadySkewKnown = true;
+    if (skew == g_journalSteadySkew) return true;
+    g_journalSteadySkew = skew;
+    writeToLog("[Journal] The journal's steady clock is %llds off the system's; entries are placed with it.",
+               (long long)-skew);
+    return true;
 }
 
 u64 parseIso8601(const char* text) {
