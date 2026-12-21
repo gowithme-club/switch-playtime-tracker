@@ -200,6 +200,8 @@ public:
     }
 
     void exit() {
+        // The homebrew menu goes on in this process, and may sleep.
+        appletSetMediaPlaybackState(false);
         upload_.stop();
         remove(INSTALLER_OPEN_FILE);
         framebufferClose(&framebuffer_);
@@ -280,6 +282,8 @@ private:
     u64 nextUploadAt_ = 0;
     int historyMissing_ = 0;    ///< looks in a row that found no HISTORY_FILE
     bool uploadShown_ = false;  ///< the progress on show is upload_'s
+    u64 finishedAt_ = 0;        ///< when upload_ was first seen finished
+    bool keptAwake_ = false;
     std::string updateFolder_;
     Release release_;
     bool offerFromLinked_ = false;  ///< the offer on show was opened from the linked screen
@@ -400,6 +404,12 @@ private:
         if (now < nextHeartbeatAt_) return false;
         nextHeartbeatAt_ = now + 1;
         writeMarker(upload_.running());
+        // Left alone while the history goes up, the console would fall asleep
+        // and cut it off.
+        if (upload_.running() != keptAwake_) {
+            keptAwake_ = upload_.running();
+            appletSetMediaPlaybackState(keptAwake_);
+        }
         bool changed = false;
         const Network network = readNetwork();
         if (network != state_.network) {
@@ -435,6 +445,7 @@ private:
         std::string through;
         float fraction = 0;
         int sessions = 0, games = 0, seconds = 0;
+        bool uploading = false;
         json_object* root = upload_.running() ? NULL : json_object_from_file(HISTORY_FILE);
         if (root != NULL) uploadShown_ = false;
         if (root != NULL) {
@@ -464,7 +475,15 @@ private:
         // the journal's end and said so.
         if (upload_.running() || uploadShown_) {
             const HistoryUpload::Progress own = upload_.progress();
-            uploadShown_ = known = behind = true;
+            uploadShown_ = known = true;
+            if (upload_.running() || !upload_.finished()) {
+                finishedAt_ = 0;
+            } else if (finishedAt_ == 0) {
+                finishedAt_ = now;
+            }
+            // All of it is up even if the module does not get to say so.
+            behind = finishedAt_ == 0 || now < finishedAt_ + 30;
+            uploading = behind && (upload_.running() || upload_.finished());
             through = own.through;
             fraction = own.fraction;
             sessions = own.sessions;
@@ -473,13 +492,14 @@ private:
         }
         if (known == state_.historyKnown && behind == state_.historyBehind && through == state_.historyThrough &&
             (int)(fraction * 200) == (int)(state_.historyFraction * 200) && sessions == state_.historySessions &&
-            games == state_.historyGames && seconds == state_.historySeconds) {
+            games == state_.historyGames && seconds == state_.historySeconds && uploading == state_.historyUploading) {
             return changed;
         }
         state_.historyKnown = known;
         state_.historyBehind = behind;
         state_.historyThrough = through;
         state_.historyFraction = fraction;
+        state_.historyUploading = uploading;
         state_.historySessions = sessions;
         state_.historyGames = games;
         state_.historySeconds = seconds;
@@ -524,6 +544,7 @@ private:
         state_.historyBehind = false;
         state_.historyThrough.clear();
         state_.historyFraction = 0;
+        state_.historyUploading = false;
         state_.historySessions = 0;
         state_.historyGames = 0;
         state_.historySeconds = 0;
@@ -856,6 +877,10 @@ private:
                 break;
             }
             case Screen::Linked:
+                if (waitsForHistory(state_)) {
+                    if (down & HidNpadButton_B) return false;
+                    break;
+                }
                 if (down & HidNpadButton_A) return false;
                 // Nothing to open while the settings hold no row: no overlay
                 // to notify through, and the history still uploading.
@@ -941,6 +966,10 @@ private:
         // The light along the progress bar moves every frame.
         if (state_.screen == Screen::Linked && state_.historyBehind) {
             state_.clockMs = (uint32_t)(armTicksToNs(armGetSystemTick()) / 1'000'000ULL);
+            // The progress comes once a second; the bar glides to it. Back to
+            // the start, for another try, it goes at once.
+            const float way = state_.historyFraction - state_.historyShown;
+            state_.historyShown = way < 0 ? state_.historyFraction : state_.historyShown + way * 0.05f;
             dirty = true;
         }
         if (dirty) render();

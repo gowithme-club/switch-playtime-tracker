@@ -38,6 +38,8 @@ enum Text {
     T_LINKED_TITLE,
     T_HISTORY_SOON,
     T_HISTORY_LOADING,
+    T_HISTORY_WAIT,
+    T_PERCENT,
     T_HISTORY_REACHED,
     T_GAMES_0,
     T_GAMES_1,
@@ -527,6 +529,36 @@ static const char* const kTexts[][LANG_COUNT] = {
         "플레이 기록 전송 중",  // ko
         "正在上传游玩记录",  // zh-Hans
         "正在上傳遊玩紀錄",  // zh-Hant
+    },
+    {  // T_HISTORY_WAIT
+        "Keep this app open. This takes a minute or two.",  // en
+        "Не закрывайте приложение. Это займёт минуту или две.",  // ru
+        "アプリを\u200b終了せずに\u200bお待ちください。\u200b1～2分で\u200b完了します。",  // ja
+        "Laissez l’application ouverte. Cela prend une minute ou deux.",  // fr
+        "No cierres la aplicación. Tardará uno o dos minutos.",  // es
+        "Lass die App geöffnet. Das dauert ein bis zwei Minuten.",  // de
+        "Non chiudere questa app. Ci vorranno uno o due minuti.",  // it
+        "Houd deze app open. Dit duurt een à twee minuten.",  // nl
+        "Mantém a aplicação aberta. Demora um ou dois minutos.",  // pt
+        "Mantenha o app aberto. Leva um ou dois minutos.",  // pt-BR
+        "앱을 닫지 말고 기다려 주세요. 1~2분 정도 걸립니다.",  // ko
+        "请不要关闭\u200b此应用，\u200b大约需要\u200b一两分钟。",  // zh-Hans
+        "請不要關閉\u200b此應用程式，\u200b大約需要\u200b一兩分鐘。",  // zh-Hant
+    },
+    {  // T_PERCENT
+        "{}%",  // en
+        "{}%",  // ru
+        "{}%",  // ja
+        "{}\u00a0%",  // fr
+        "{}\u00a0%",  // es
+        "{}\u00a0%",  // de
+        "{}%",  // it
+        "{}%",  // nl
+        "{}%",  // pt
+        "{}%",  // pt-BR
+        "{}%",  // ko
+        "{}%",  // zh-Hans
+        "{}%",  // zh-Hant
     },
     {  // T_HISTORY_REACHED
         "reached {}",  // en

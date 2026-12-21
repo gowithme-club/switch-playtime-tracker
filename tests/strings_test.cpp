@@ -146,7 +146,7 @@ static void checkInstallerStrings() {
             const char* tag = languageTag((Lang)lang);
             CHECK(value[0] != '\0' && validUtf8(value), "string %d in %s: empty or not UTF-8", text, tag);
             CHECK(placeholders(value) == want, "string %d in %s: placeholders differ from English (%s)", text, tag, en);
-            CHECK(strchr(value, '%') == NULL && strchr(value, '\n') == NULL, "string %d in %s: no %% or line break",
+            CHECK((text == T_PERCENT || strchr(value, '%') == NULL) && strchr(value, '\n') == NULL, "string %d in %s: no %% or line break",
                   text, tag);
         }
     }

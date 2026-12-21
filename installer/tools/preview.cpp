@@ -239,6 +239,20 @@ int main(int argc, char** argv) {
              s.historySeconds = 990000;
              s.clockMs = 700;
          }},
+        {"linked-uploading-start", Screen::Linked,
+         [](ScreenState& s) {
+             s.justPaired = s.historyKnown = s.historyBehind = s.historyUploading = true;
+             s.clockMs = 700;
+         }},
+        {"linked-uploading", Screen::Linked,
+         [](ScreenState& s) {
+             s.justPaired = s.historyKnown = s.historyBehind = s.historyUploading = true;
+             s.historyShown = 0.86f;
+             s.historySessions = 512;
+             s.historyGames = 121;
+             s.historySeconds = 990000;
+             s.clockMs = 900;
+         }},
         {"linked-offline-loading", Screen::Linked,
          [](ScreenState& s) {
              s.offline = true;

@@ -373,7 +373,7 @@ std::string historyCounts(const ScreenState& state) {
 // A soft light that runs along the filled part of the bar, once every
 // 1.6 seconds: the upload is alive even while the date stands still. It stays
 // inside the bar's straight run, clear of the rounded ends.
-void drawShimmer(Canvas& canvas, int x, int y, int width, int height, uint32_t clockMs) {
+void drawShimmer(Canvas& canvas, int x, int y, int width, int height, uint32_t clockMs, int strength = 150) {
     const int from = x + height / 2, to = x + width - height / 2;
     const int band = 180;
     if (to - from < band / 3) return;
@@ -383,7 +383,7 @@ void drawShimmer(Canvas& canvas, int x, int y, int width, int height, uint32_t c
         if (column < from || column >= to) continue;
         const float distance = (float)(column - centre) / (band / 2.0f);
         const float light = 1.0f - distance * distance;
-        if (light > 0) blendRect(canvas, column, y, 1, height, rgb(0xffffff), (int)(light * light * 150));
+        if (light > 0) blendRect(canvas, column, y, 1, height, rgb(0xffffff), (int)(light * light * strength));
     }
 }
 
@@ -418,6 +418,38 @@ float drawHistory(Canvas& canvas, const Assets& assets, const ScreenState& state
     top += 8 + kS1;
     if (state.historySessions > 0) top = drawLines(canvas, assets, historyCounts(state), kLeft, top, width, kCaption, kMuted);
     return top;
+}
+
+// The history on its way from here: what goes on, that the app has to stay
+// open, and how far it is. The text beside it is the linked screen's again once
+// it is done, and says the app can be closed.
+void drawUploading(Canvas& canvas, const Assets& assets, const ScreenState& state) {
+    const int width = kRight - kLeft;
+    const auto layOut = [&](Canvas& on, float origin) {
+        float top = drawTitle(on, assets, say(state, T_HISTORY_LOADING), width, origin) + kS2;
+        top = drawLines(on, assets, say(state, T_HISTORY_WAIT), kLeft, top, width, kBody, kText) + kS4;
+        const int barY = (int)lroundf(top);
+        const int filled = drawBar(on, barY, width, state.historyShown);
+        // Until there is a bar for the light to run along, it runs along the track.
+        if (filled >= kS5) {
+            drawShimmer(on, kLeft, barY, filled, 8, state.clockMs);
+        } else {
+            drawShimmer(on, kLeft + filled, barY, width - filled, 8, state.clockMs, 70);
+        }
+        top += 8 + kS1;
+        const std::string percent =
+            format(say(state, T_PERCENT), std::to_string((int)lroundf(state.historyShown * 100)));
+        const int percentWidth = textWidth(assets.fonts, percent, kCaption.size);
+        drawLine(on, assets, percent, kRight - percentWidth, top, kCaption, kMuted);
+        if (state.historySessions > 0) {
+            drawLine(on, assets, historyCounts(state), kLeft, top, kCaption, kMuted, width - percentWidth - kS3);
+        }
+        return top + kCaption.lineHeight;
+    };
+    Canvas none{nullptr, 0, 0, 0};
+    layOut(canvas, kMiddleTop + (kMiddleBottom - kMiddleTop - layOut(none, 0)) / 2);
+    // No primary action: the one a person presses without reading would stop it.
+    drawFooter(canvas, assets, {{kButtonMinus, say(state, T_HELP)}, {kButtonB, say(state, T_EXIT)}});
 }
 
 // A number and its word, with the space the language puts between them:
@@ -591,6 +623,10 @@ void drawLinked(Canvas& canvas, const Assets& assets, const ScreenState& state) 
     const std::string nick = profileNick(state.profileUrl);
     if (!state.moduleRunning) {
         drawDown(canvas, assets, state, nick);
+        return;
+    }
+    if (waitsForHistory(state)) {
+        drawUploading(canvas, assets, state);
         return;
     }
     const std::string name = say(state, T_YOUR_PROFILE);

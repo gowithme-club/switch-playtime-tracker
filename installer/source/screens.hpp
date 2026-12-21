@@ -116,6 +116,10 @@ struct ScreenState {
     int historySessions = 0;      ///< sent in this upload so far
     int historyGames = 0;         ///< told apart in this upload so far
     int historySeconds = 0;       ///< the play time this upload has brought
+    /// The installer itself sends the history: faster than the module by far,
+    /// so the screen asks to wait for it (waitsForHistory).
+    bool historyUploading = false;
+    float historyShown = 0;       ///< historyFraction as the bar draws it, on its way there
     /// A steady clock in milliseconds, for the light that runs along the
     /// progress bar while the upload goes on.
     uint32_t clockMs = 0;
@@ -135,6 +139,13 @@ struct ScreenState {
 /// "L+R+DUP" as the controller's own button glyphs, "" when a key is not one
 /// the overlay's config knows.
 std::string overlayComboGlyphs(const std::string& combo);
+
+/// Whether the linked screen is the one that asks to keep the app open while
+/// the history goes up. A tracker that is down or a lost connection comes first.
+inline bool waitsForHistory(const ScreenState& state) {
+    return state.historyUploading && state.moduleRunning && !state.offline && state.network != Network::WifiOff &&
+           state.network != Network::NoInternet;
+}
 
 /// Whether the settings screen also offers to link again and to remove the
 /// module: not while the history uploads, which either would cut off.
