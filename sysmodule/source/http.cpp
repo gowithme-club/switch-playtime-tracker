@@ -14,6 +14,7 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
+#include <atomic>
 #include <string>
 
 #include "logging.hpp"
@@ -97,16 +98,21 @@ static bool resolve(const Endpoint& endpoint, struct sockaddr_in* address) {
     return true;
 }
 
-// Waits until `fd` is ready for `events`: false once the deadline passes.
+static std::atomic<bool> g_cancelled{false};
+
+void httpCancel(bool cancelled) { g_cancelled = cancelled; }
+
+// Waits until `fd` is ready for `events`: false once the deadline passes or
+// the requests are cancelled, looked at a few times a second.
 static bool waitFor(int fd, short events, u64 deadlineMs) {
     for (;;) {
         const u64 now = nowMs();
-        if (now >= deadlineMs) return false;
+        if (now >= deadlineMs || g_cancelled) return false;
         struct pollfd entry;
         entry.fd = fd;
         entry.events = events;
         entry.revents = 0;
-        const int ready = poll(&entry, 1, (int)(deadlineMs - now));
+        const int ready = poll(&entry, 1, (int)(deadlineMs - now < 250 ? deadlineMs - now : 250));
         // An error or a hangup counts as ready: the next call reports it.
         if (ready > 0) return true;
         if (ready < 0 && errno != EINTR) return false;
@@ -118,7 +124,7 @@ static bool waitFor(int fd, short events, u64 deadlineMs) {
 static int connectTo(const struct sockaddr_in& address, u64 deadlineMs, const char* path) {
     const int fd = socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0) {
-        writeToLog("[Http] POST %s: socket() failed: %s", path, strerror(errno));
+        writeToLog("[Http] %s: socket() failed: %s", path, strerror(errno));
         return -1;
     }
     fcntl(fd, F_SETFL, fcntl(fd, F_GETFL, 0) | O_NONBLOCK);
@@ -134,7 +140,7 @@ static int connectTo(const struct sockaddr_in& address, u64 deadlineMs, const ch
             }
         }
         if (error != 0) {
-            writeToLog("[Http] POST %s: could not connect: %s", path, strerror(error));
+            writeToLog("[Http] %s: could not connect: %s", path, strerror(error));
             close(fd);
             return -1;
         }
@@ -219,28 +225,31 @@ static bool receive(int fd, HttpAnswerParser* parser, u64 deadlineMs, const char
         const ssize_t got = recv(fd, buffer, sizeof(buffer), 0);
         if (got > 0) {
             if (!parser->feed(buffer, (size_t)got)) {
-                writeToLog("[Http] POST %s: the answer could not be read.", path);
+                writeToLog("[Http] %s: the answer could not be read.", path);
                 return false;
             }
             if (parser->complete()) return true;
         } else if (got == 0) {
             if (parser->finish()) return true;
-            writeToLog("[Http] POST %s: the connection closed before the answer was whole.", path);
+            writeToLog("[Http] %s: the connection closed before the answer was whole.", path);
             return false;
         } else if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR) {
             if (!waitFor(fd, POLLIN, deadlineMs)) {
-                writeToLog("[Http] POST %s: no answer within %d seconds.", path, REQUEST_TIMEOUT_MS / 1000);
+                writeToLog("[Http] %s: no answer within %d seconds.", path, REQUEST_TIMEOUT_MS / 1000);
                 return false;
             }
         } else {
-            writeToLog("[Http] POST %s: receiving failed: %s", path, strerror(errno));
+            writeToLog("[Http] %s: receiving failed: %s", path, strerror(errno));
             return false;
         }
     }
 }
 
-bool httpPost(const std::string& url, const char* path, const std::string& authToken, size_t length,
-              HttpBodyProducer produce, void* context, HttpBodyReader* answer) {
+static bool request(const char* method, const std::string& url, const char* route, const std::string& authToken,
+                    size_t length, HttpBodyProducer produce, void* context, HttpBodyReader* answer) {
+    if (g_cancelled) return false;
+    char path[64];  // the request as the log names it
+    snprintf(path, sizeof(path), "%s %s", method, route);
     Endpoint endpoint;
     if (!parseUrl(url, &endpoint)) {
         writeToLog("[Http] Only plain http:// addresses are supported.");
@@ -257,7 +266,7 @@ bool httpPost(const std::string& url, const char* path, const std::string& authT
     // connection costs less than a half-open one.
     char head[768];
     const int headLength = snprintf(head, sizeof(head),
-                                    "POST %s%s HTTP/1.1\r\n"
+                                    "%s %s%s HTTP/1.1\r\n"
                                     "Host: %s%s\r\n"
                                     "User-Agent: %s\r\n"
                                     "X-Client-Version: %s\r\n"
@@ -267,10 +276,10 @@ bool httpPost(const std::string& url, const char* path, const std::string& authT
                                     "Connection: close\r\n"
                                     "Content-Length: %u\r\n"
                                     "\r\n",
-                                    endpoint.prefix.c_str(), path, endpoint.host.c_str(), port, MODULE_CLIENT,
+                                    method, endpoint.prefix.c_str(), route, endpoint.host.c_str(), port, MODULE_CLIENT,
                                     MODULE_VERSION, authToken.c_str(), (unsigned)length);
     if (headLength <= 0 || (size_t)headLength >= sizeof(head)) {
-        writeToLog("[Http] POST %s: the request's head runs past %u bytes.", path, (unsigned)sizeof(head));
+        writeToLog("[Http] %s: the request's head runs past %u bytes.", path, (unsigned)sizeof(head));
         return false;
     }
 
@@ -291,13 +300,13 @@ bool httpPost(const std::string& url, const char* path, const std::string& authT
     if (produce != NULL) produce(context, &writer);
     const int sendError = writer.flush();
     if (sendError != 0) {
-        writeToLog("[Http] POST %s: sending failed: %s", path, strerror(sendError));
+        writeToLog("[Http] %s: sending failed: %s", path, strerror(sendError));
         close(fd);
         return false;
     }
     if (writer.written() != (size_t)headLength + length) {
         // The server would wait for the rest, or take the excess for a request.
-        writeToLog("[Http] POST %s: the body came to %u bytes, not the %u announced.", path,
+        writeToLog("[Http] %s: the body came to %u bytes, not the %u announced.", path,
                    (unsigned)(writer.written() - (size_t)headLength), (unsigned)length);
         close(fd);
         return false;
@@ -320,7 +329,7 @@ bool httpPost(const std::string& url, const char* path, const std::string& authT
 
     if (!received) return false;
     if (parser.status() < 200 || parser.status() >= 300) {
-        writeToLog("[Http] POST %s returned HTTP %d.", path, parser.status());
+        writeToLog("[Http] %s returned HTTP %d.", path, parser.status());
         return false;
     }
 
@@ -330,6 +339,11 @@ bool httpPost(const std::string& url, const char* path, const std::string& authT
         writeToLog("[Http] Transport works (%s).", MODULE_CLIENT);
     }
     return true;
+}
+
+bool httpPost(const std::string& url, const char* path, const std::string& authToken, size_t length,
+              HttpBodyProducer produce, void* context, HttpBodyReader* answer) {
+    return request("POST", url, path, authToken, length, produce, context, answer);
 }
 
 static void produceText(void* context, HttpBodyWriter* out) {
@@ -379,4 +393,10 @@ bool httpPost(const std::string& url, const char* path, const std::string& authT
     if (response != NULL) response->clear();
     HeldAnswer answer(response);
     return httpPost(url, path, authToken, strlen(body), produceText, const_cast<char*>(body), &answer);
+}
+
+bool httpGet(const std::string& url, const char* path, const std::string& authToken, std::string* response) {
+    if (response != NULL) response->clear();
+    HeldAnswer answer(response);
+    return request("GET", url, path, authToken, 0, NULL, NULL, &answer);
 }

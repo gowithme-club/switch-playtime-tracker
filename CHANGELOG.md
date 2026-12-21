@@ -1,7 +1,9 @@
 # Changelog
 
-## 1.6.1
+## 1.7.0
 
+- Changed the upload of your play history: years of play now take about a minute
+  while the app is open.
 - Fixed play sessions landing days, months or years before they were played.
 - Fixed a long play history stopping halfway on its way to the site.
 - Changed the tracker to take less of the console's memory.

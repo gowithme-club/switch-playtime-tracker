@@ -327,6 +327,16 @@ static void appendJsonString(Sink* out, const std::string& text) {
     out->push_back('"');
 }
 
+bool ingestSync(const IngestConfig& cfg, std::string* watermarkOut) {
+    std::string response;
+    if (!httpGet(cfg.baseUrl, "/ingest/v1/sync", cfg.token, &response)) return false;
+    json_object* parsed = parseAnswer(&response);
+    if (parsed == NULL) return false;
+    readWatermark(parsed, watermarkOut);
+    json_object_put(parsed);
+    return true;
+}
+
 // The body is written as it goes out, a kilobyte at a time, and is never held
 // whole. Held whole, a slice of a long game is ten kilobytes, and a request
 // built around it twice that, each in one piece; after a scan of a big journal

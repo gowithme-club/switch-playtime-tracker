@@ -22,6 +22,10 @@
 bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 startedAtSec, const std::string& account,
                      const std::string& profileId, std::string* watermarkOut);
 
+/// GETs /ingest/v1/sync: the server's `sessionsWatermark`, and the real time
+/// from the answer's `Date`, without saying anything about the console.
+bool ingestSync(const IngestConfig& cfg, std::string* watermarkOut);
+
 /// Every profile the console has, sent with every heartbeat from then on: the
 /// uids as `profiles`, so the site can tell a removed profile from one whose
 /// name could not be read, and the names it could read as `profileNames`, so

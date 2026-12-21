@@ -42,3 +42,14 @@
 /// reports an application running (the homebrew menu, or a game it was
 /// started over). A counter that stops changing is an installer that is gone.
 #define INSTALLER_OPEN_FILE "sdmc:/config/gowithme.club/installer-open"
+/// While the installer sends the history itself, the counter is followed by
+/// this word, and the module leaves the journal alone.
+#define INSTALLER_UPLOADING "upload"
+
+/// Written by the module once it has stepped aside for the installer's upload
+/// and the server has had its heartbeat, which comes before any session from a
+/// console it does not know. The installer removes it before it asks.
+#define HISTORY_HANDOFF_FILE "sdmc:/config/gowithme.club/history-handoff"
+
+/// What the installer's own upload of the history did, for a report.
+#define INSTALLER_LOG_FILE "sdmc:/config/gowithme.club/installer-log.txt"

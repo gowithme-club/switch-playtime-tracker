@@ -28,6 +28,7 @@
 #include "logging.hpp"
 #include "notify.hpp"
 #include "play_journal.hpp"
+#include "recent_sessions.hpp"
 #include "journal_dump.hpp"
 #include "launch_owner.hpp"
 #include "overlay.hpp"
@@ -75,61 +76,6 @@ static void writeHistoryProgress(bool behind, const std::string& through) {
         g_historyGames.clear();
         g_historyGames.shrink_to_fit();
     }
-}
-
-// The sessions the server stored last (RECENT_FILE), merged with what the file
-// already holds, so a module restarted or a batch of old history keeps the
-// newest three. Read and written only when a batch stored something.
-static void writeRecentSessions(const std::vector<IngestStoredSession>& latest) {
-    if (latest.empty()) return;
-    struct Row {
-        std::string name;
-        int seconds;
-        u64 ended;
-    };
-    std::vector<Row> rows;
-    json_object* old = json_object_from_file(RECENT_FILE);
-    json_object* list = NULL;
-    if (old != NULL && json_object_object_get_ex(old, "sessions", &list) && json_object_is_type(list, json_type_array)) {
-        for (size_t i = 0; i < json_object_array_length(list) && i < IngestBatchResult::MAX_KEPT; i++) {
-            json_object* row = json_object_array_get_idx(list, i);
-            json_object *name = NULL, *seconds = NULL, *ended = NULL;
-            if (!json_object_object_get_ex(row, "name", &name) || !json_object_object_get_ex(row, "seconds", &seconds) ||
-                !json_object_object_get_ex(row, "ended", &ended))
-                continue;
-            rows.push_back({json_object_get_string(name), json_object_get_int(seconds),
-                            (u64)json_object_get_int64(ended)});
-        }
-    }
-    if (old != NULL) json_object_put(old);
-    bool changed = false;
-    for (const IngestStoredSession& session : latest) {
-        bool known = false;
-        for (const Row& row : rows) known = known || (row.ended == session.ended && row.name == session.titleName);
-        if (known) continue;
-        size_t at = 0;
-        while (at < rows.size() && rows[at].ended >= session.ended) at++;
-        if (at >= IngestBatchResult::MAX_KEPT) continue;
-        rows.insert(rows.begin() + at, {session.titleName, session.seconds, session.ended});
-        if (rows.size() > IngestBatchResult::MAX_KEPT) rows.pop_back();
-        changed = true;
-    }
-    if (!changed) return;
-    json_object* root = json_object_new_object();
-    json_object* out = json_object_new_array();
-    for (const Row& row : rows) {
-        json_object* item = json_object_new_object();
-        json_object_object_add(item, "name", json_object_new_string(row.name.c_str()));
-        json_object_object_add(item, "seconds", json_object_new_int(row.seconds));
-        json_object_object_add(item, "ended", json_object_new_int64((int64_t)row.ended));
-        json_object_array_add(out, item);
-    }
-    json_object_object_add(root, "sessions", out);
-    if (json_object_to_file(RECENT_FILE ".tmp", root) == 0) {
-        remove(RECENT_FILE);
-        rename(RECENT_FILE ".tmp", RECENT_FILE);
-    }
-    json_object_put(root);
 }
 
 // Whether the server answered lately, for the installer to show (LINK_FILE).
@@ -212,17 +158,46 @@ static void readPack(char* out, size_t size) {
     }
 }
 
-// Whether the installer is open now: its counter moved since the last look.
-static bool installerWatching() {
-    static char lastSeen[32] = "";
-    char counter[32] = "";
+// What the installer says of itself (INSTALLER_OPEN_FILE). Its counter moves
+// every second, so one that has stood still for this long is an installer that
+// was closed or put aside, whatever the file still says.
+static const u64 INSTALLER_SILENT_MS = 10 * 1000;
+
+struct InstallerState {
+    bool open = false;
+    bool uploading = false;  ///< sending the history itself
+};
+
+static InstallerState installerState() {
+    static char s_lastSeen[32] = "";
+    static u64 s_changedMs = 0;
+    InstallerState state;
+    struct stat info;
+    if (stat(INSTALLER_OPEN_FILE, &info) != 0) return state;
+    char line[32] = "";
     FILE* file = fopen(INSTALLER_OPEN_FILE, "r");
-    if (file == NULL) return false;
-    const bool read = fgets(counter, sizeof(counter), file) != NULL;
+    const bool read = file != NULL && fgets(line, sizeof(line), file) != NULL;
+    if (file != NULL) fclose(file);
+    const u64 nowMs = armTicksToNs(armGetSystemTick()) / 1000000ULL;
+    // Caught while the installer was writing it, the file does not open or is
+    // empty: what it said last still stands.
+    if (read && strcmp(line, s_lastSeen) != 0) {
+        snprintf(s_lastSeen, sizeof(s_lastSeen), "%s", line);
+        s_changedMs = nowMs;
+    }
+    if (s_lastSeen[0] == '\0') return state;
+    state.open = nowMs - s_changedMs < INSTALLER_SILENT_MS;
+    state.uploading = state.open && strstr(s_lastSeen, INSTALLER_UPLOADING) != NULL;
+    return state;
+}
+
+// Tells the installer the history is its to send (HISTORY_HANDOFF_FILE): the
+// server has had this module's heartbeat, and no batch is on its way.
+static void handHistoryOver() {
+    FILE* file = fopen(HISTORY_HANDOFF_FILE, "w");
+    if (file == NULL) return;
+    fputs("1\n", file);
     fclose(file);
-    if (!read || strcmp(counter, lastSeen) == 0) return false;
-    snprintf(lastSeen, sizeof(lastSeen), "%s", counter);
-    return true;
 }
 
 static bool versionNewer(const char* candidate, const char* current) {
@@ -525,6 +500,7 @@ int main(int argc, char* argv[]) {
     u64 launchSeenRaw = 0;     // raw clock when the running game was first found
     u64 lastHeartbeatRaw = 0;
     u64 backfillPausedUntilRaw = 0;  // set when a backfill round changes nothing
+    bool installerHadHistory = false;  // whether the installer was sending the history at the last pass
     std::string watermark;
     std::string sessionUser;      // profile of the running session, empty = use the config's account
     std::string sessionUid;       // that profile's uid, sent beside its name
@@ -583,6 +559,16 @@ int main(int argc, char* argv[]) {
         writeTrace("loop: loadConfigIfChanged");
         if (loadConfigIfChanged(&cfg)) {
             forceHeartbeat = cfg.valid;
+        }
+
+        // The installer took the history over, or is done with it: either way
+        // the next step is this module's heartbeat, and a person is watching.
+        const bool uploading = installerState().uploading;
+        if (uploading != installerHadHistory) {
+            installerHadHistory = uploading;
+            forceHeartbeat = true;
+            writeToLog(uploading ? "[Journal] The installer is sending the history; this module waits."
+                                 : "[Journal] The installer no longer sends the history.");
         }
 
         if (!g_asleep && cfg.valid) {
@@ -775,7 +761,12 @@ int main(int argc, char* argv[]) {
                     // allocate out of. When the server rejects a batch the
                     // watermark stays put, and without this the module resent
                     // the same two sessions every thirteen seconds forever.
-                    if (backfillPausedUntilRaw != 0 && nowRaw < backfillPausedUntilRaw) {
+                    if (installerState().uploading) {
+                        writeTrace("journal: left to the installer");
+                        backfillPausedUntilRaw = 0;
+                        ingestSetJournal(1, watermark);
+                        handHistoryOver();
+                    } else if (backfillPausedUntilRaw != 0 && nowRaw < backfillPausedUntilRaw) {
                         writeTrace("journal: backfill paused");
                     } else {
                         bool madeProgress = false;
@@ -793,13 +784,18 @@ int main(int argc, char* argv[]) {
                         static size_t s_batchSize = 8;
                         static unsigned s_batchesSinceFailure = 0;
                         size_t& batchSize = s_batchSize;
-                        const bool brief = report && !installerWatching();
+                        const bool brief = report && !installerState().open;
                         const u64 drainUntilRaw =
                             getRawNowSec() + (brief ? JOURNAL_DRAIN_PLAYING_SEC : JOURNAL_DRAIN_SEC);
                         bool caughtUp = false;
                         const bool appAtStart = brief || applicationRunning();
                         while (getRawNowSec() < drainUntilRaw) {
-                            if (!appAtStart && !installerWatching() && applicationRunning()) {
+                            const InstallerState installer = installerState();
+                            if (installer.uploading) {
+                                madeProgress = true;  // not stuck: the installer goes on from here
+                                break;
+                            }
+                            if (!appAtStart && !installer.open && applicationRunning()) {
                                 writeToLog("[Journal] A game started; the upload goes on after the next heartbeat.");
                                 break;
                             }
@@ -912,9 +908,10 @@ int main(int argc, char* argv[]) {
             }
         }
 
-        // Sleep ~10s, or wake early when psc pokes us.
+        // Sleep ~10s, or wake early when psc pokes us. Less while the installer
+        // sends the history: its screen waits for this module when it is done.
         writeTrace("loop: idle");
-        waitSingle(waiterForUEvent(&g_pscWakeMain), 10ULL * 1000 * 1000 * 1000);
+        waitSingle(waiterForUEvent(&g_pscWakeMain), (installerHadHistory ? 2ULL : 10ULL) * 1000 * 1000 * 1000);
 
         // About to sleep with wifi still up: this is the only moment we can tell
         // the server the console is going away. Otherwise live status would sit

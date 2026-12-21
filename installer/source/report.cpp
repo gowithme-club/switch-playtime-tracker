@@ -22,6 +22,7 @@ struct ReportFile {
 const ReportFile kFiles[] = {
     {"log.txt", LOG_FILE},
     {"log.prev.txt", LOG_PREVIOUS_FILE},
+    {"installer-log.txt", INSTALLER_LOG_FILE},
     {"history.json", HISTORY_FILE},
     {"profile.json", PROFILE_FILE},
     {"recent.json", RECENT_FILE},

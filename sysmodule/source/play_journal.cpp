@@ -310,7 +310,7 @@ struct PendingSession {
 
 // Set while the whole journal is read in one pass (collectWholeJournal): the
 // slices are all kept, and whoever sends them cuts the batches.
-static bool g_wholeJournal = false;
+static JournalReader* g_wholeJournal = NULL;
 
 static bool hasFocus(const PlayJournalSession& session) {
     for (const PlayJournalEvent& event : session.events) {
@@ -401,7 +401,7 @@ static void finishSession(const IngestConfig& cfg, PendingSession* session, s64 
 
     // One offset goes with a batch, so a slice written under another clock
     // waits for the next one.
-    if (!g_wholeJournal && !out->empty() &&
+    if (g_wholeJournal == NULL && !out->empty() &&
         out->front().clockOffsetSeconds != session->value.clockOffsetSeconds) {
         *batchFull = true;
         *session = PendingSession{};
@@ -409,7 +409,7 @@ static void finishSession(const IngestConfig& cfg, PendingSession* session, s64 
     }
 
     // A slice that would take the batch past its events waits for the next one.
-    if (!g_wholeJournal && !out->empty()) {
+    if (g_wholeJournal == NULL && !out->empty()) {
         size_t events = session->value.events.size();
         for (const PlayJournalSession& queued : *out) events += queued.events.size();
         if (events > MAX_BATCH_EVENTS) {
@@ -639,7 +639,12 @@ bool collectPendingPlaySessions(const IngestConfig& cfg, const std::string& wate
         writeToLog("[Journal] The play journal holds %d entries; this scan starts at %d.", total, offset);
     }
 
+    bool stopped = false;
     while (out->size() < maxSessions && !batchFull && offset < total) {
+        if (g_wholeJournal != NULL && !g_wholeJournal->reached(offset - g_scanPosition, total - g_scanPosition)) {
+            stopped = true;
+            break;
+        }
         s32 count = 0;
         memset(events, 0, sizeof(events));
         rc = pdmqryQueryPlayEvent(offset, events, PDM_READ_WINDOW, &count);
@@ -700,6 +705,10 @@ bool collectPendingPlaySessions(const IngestConfig& cfg, const std::string& wate
 
     closeUserServices();
 
+    if (stopped) {
+        out->clear();
+        return false;
+    }
     if (R_FAILED(rc)) {
         writeToLog("[Journal] pdmqryQueryPlayEvent failed at %d (0x%08X).", offset, rc);
         out->clear();
@@ -709,6 +718,10 @@ bool collectPendingPlaySessions(const IngestConfig& cfg, const std::string& wate
     // Named only now, with acc and pdm:qry closed, and only the sessions that
     // go: the scan itself meets every launch since the watermark.
     for (PlayJournalSession& session : *out) {
+        if (g_wholeJournal != NULL && !g_wholeJournal->reached(total - g_scanPosition, total - g_scanPosition)) {
+            out->clear();
+            return false;
+        }
         char name[513] = {};
         if (getTitleName(session.titleId, name, sizeof(name))) session.consoleTitle = name;
     }
@@ -720,9 +733,10 @@ bool collectPendingPlaySessions(const IngestConfig& cfg, const std::string& wate
     return true;
 }
 
-bool collectWholeJournal(const IngestConfig& cfg, const std::string& watermark, std::vector<PlayJournalSession>* out) {
-    g_wholeJournal = true;
+bool collectWholeJournal(const IngestConfig& cfg, const std::string& watermark, JournalReader* reader,
+                         std::vector<PlayJournalSession>* out) {
+    g_wholeJournal = reader;
     const bool read = collectPendingPlaySessions(cfg, watermark, SIZE_MAX, out);
-    g_wholeJournal = false;
+    g_wholeJournal = NULL;
     return read;
 }

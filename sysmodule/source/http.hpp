@@ -35,3 +35,11 @@ bool httpPost(const std::string& url, const char* path, const std::string& authT
 /// `response`.
 bool httpPost(const std::string& url, const char* path, const std::string& authToken, const char* body,
               std::string* response);
+
+/// A GET with a short answer, kept whole in `response`.
+bool httpGet(const std::string& url, const char* path, const std::string& authToken, std::string* response);
+
+/// Makes the request under way, and every later one, fail within a quarter of
+/// a second, until called with false. For the installer, which a person closes
+/// while it sends.
+void httpCancel(bool cancelled);

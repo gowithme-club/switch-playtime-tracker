@@ -41,7 +41,13 @@ TARGET		:=	gowithme.club
 BUILD		:=	build
 SOURCES		:=	source ../common third_party
 DATA		:=	data
-INCLUDES	:=	source ../common third_party
+# The journal and its upload, as the module does them: the same slices, so a
+# history begun by one is carried on by the other.
+MODULE_SOURCES	:=	card_lines.cpp config.cpp http.cpp http_answer.cpp ingest.cpp json_rows.cpp launch_owner.cpp \
+			play_journal.cpp recent_sessions.cpp takeover.cpp title_names.cpp utilities.cpp
+INCLUDES	:=	source ../common third_party ../sysmodule/source
+# A batch here is many times the module's: the server is given longer.
+DEFINES		:=	-DREQUEST_TIMEOUT_MS=60000
 ROMFS		:=	romfs
 VERSION_FILE	:=	$(TOPDIR)/../VERSION
 VERSION		:=	$(strip $(shell cat $(VERSION_FILE)))
@@ -87,12 +93,12 @@ export OUTPUT	:=	$(CURDIR)/$(TARGET)
 export TOPDIR	:=	$(CURDIR)
 
 export VPATH	:=	$(foreach dir,$(SOURCES),$(CURDIR)/$(dir)) \
-			$(foreach dir,$(DATA),$(CURDIR)/$(dir))
+			$(foreach dir,$(DATA),$(CURDIR)/$(dir)) $(MODULE_DIR)/source
 
 export DEPSDIR	:=	$(CURDIR)/$(BUILD)
 
 CFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
-CPPFILES	:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
+CPPFILES	:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp))) $(MODULE_SOURCES)
 SFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.s)))
 BINFILES	:=	$(foreach dir,$(DATA),$(notdir $(wildcard $(dir)/*.*)))
 
@@ -272,7 +278,7 @@ $(OUTPUT).elf	:	$(OFILES)
 $(OFILES_SRC)	: $(HFILES_BIN) $(DEPSDIR)/version.hpp
 
 $(DEPSDIR)/version.hpp: $(VERSION_FILE)
-	@printf '#pragma once\n#define INSTALLER_VERSION "%s"\n' "$(VERSION)" > $@.tmp
+	@printf '#pragma once\n#define INSTALLER_VERSION "%s"\n#define MODULE_VERSION "%s"\n#define MODULE_CLIENT "switch-installer/%s"\n' "$(VERSION)" "$(VERSION)" "$(VERSION)" > $@.tmp
 	@cmp -s $@.tmp $@ 2>/dev/null || cp $@.tmp $@
 	@rm -f $@.tmp
 

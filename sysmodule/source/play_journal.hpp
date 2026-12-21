@@ -46,10 +46,22 @@ struct PlayJournalSession {
 bool collectPendingPlaySessions(const IngestConfig& cfg, const std::string& watermark, size_t maxSessions,
                                 std::vector<PlayJournalSession>* out);
 
+/// Follows a reading of the whole journal, which takes half a minute.
+class JournalReader {
+public:
+    /// `done` of the `total` entries owed are read; false stops the reading.
+    virtual bool reached(s32 done, s32 total) = 0;
+
+protected:
+    ~JournalReader() {}
+};
+
 /// The same in one pass, every slice owed at once: for a caller with the memory
 /// for years of play, which the module has not. Slices written under different
 /// user clocks come together, so the caller sends one clockOffsetSeconds a batch.
-bool collectWholeJournal(const IngestConfig& cfg, const std::string& watermark, std::vector<PlayJournalSession>* out);
+/// False when the journal could not be read, or `reader` stopped it.
+bool collectWholeJournal(const IngestConfig& cfg, const std::string& watermark, JournalReader* reader,
+                         std::vector<PlayJournalSession>* out);
 
 /// How far the journal is settled: the entry the last scan started at, of how
 /// many. Both 0 before the first scan.

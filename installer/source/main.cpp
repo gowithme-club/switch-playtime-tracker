@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "console_id.hpp"
+#include "history_upload.hpp"
 #include "module_files.hpp"
 #include "old_copies.hpp"
 #include "overlay.hpp"
@@ -28,6 +29,7 @@
 #include "settings_file.hpp"
 #include "shared_files.hpp"
 #include "version.hpp"
+#include "versions.hpp"
 
 using namespace app;
 
@@ -198,6 +200,7 @@ public:
     }
 
     void exit() {
+        upload_.stop();
         remove(INSTALLER_OPEN_FILE);
         framebufferClose(&framebuffer_);
         curl_global_cleanup();
@@ -272,6 +275,11 @@ private:
     u64 nextModuleCheckAt_ = 0;
     u64 nextHeartbeatAt_ = 0;
     unsigned heartbeat_ = 0;
+    HistoryUpload upload_;
+    int uploadsLeft_ = 3;     ///< tries at sending the history, before it is left to the module
+    u64 nextUploadAt_ = 0;
+    int historyMissing_ = 0;    ///< looks in a row that found no HISTORY_FILE
+    bool uploadShown_ = false;  ///< the progress on show is upload_'s
     std::string updateFolder_;
     Release release_;
     bool offerFromLinked_ = false;  ///< the offer on show was opened from the linked screen
@@ -391,11 +399,7 @@ private:
     bool watchHistory(u64 now) {
         if (now < nextHeartbeatAt_) return false;
         nextHeartbeatAt_ = now + 1;
-        FILE* marker = fopen(INSTALLER_OPEN_FILE, "w");
-        if (marker != NULL) {
-            fprintf(marker, "%u\n", ++heartbeat_);
-            fclose(marker);
-        }
+        writeMarker(upload_.running());
         bool changed = false;
         const Network network = readNetwork();
         if (network != state_.network) {
@@ -431,7 +435,8 @@ private:
         std::string through;
         float fraction = 0;
         int sessions = 0, games = 0, seconds = 0;
-        json_object* root = json_object_from_file(HISTORY_FILE);
+        json_object* root = upload_.running() ? NULL : json_object_from_file(HISTORY_FILE);
+        if (root != NULL) uploadShown_ = false;
         if (root != NULL) {
             json_object* field = NULL;
             if (json_object_object_get_ex(root, "behind", &field) && json_object_is_type(field, json_type_boolean)) {
@@ -452,6 +457,20 @@ private:
             if (json_object_object_get_ex(root, "seconds", &field)) seconds = json_object_get_int(field);
             json_object_put(root);
         }
+        // One look without the file may be the moment the module replaces it.
+        historyMissing_ = known ? 0 : historyMissing_ + 1;
+        if ((behind || historyMissing_ > 1) && !upload_.running()) startUpload(now);
+        // The installer's own upload, and after it until the module has read
+        // the journal's end and said so.
+        if (upload_.running() || uploadShown_) {
+            const HistoryUpload::Progress own = upload_.progress();
+            uploadShown_ = known = behind = true;
+            through = own.through;
+            fraction = own.fraction;
+            sessions = own.sessions;
+            games = own.games;
+            seconds = own.seconds;
+        }
         if (known == state_.historyKnown && behind == state_.historyBehind && through == state_.historyThrough &&
             (int)(fraction * 200) == (int)(state_.historyFraction * 200) && sessions == state_.historySessions &&
             games == state_.historyGames && seconds == state_.historySeconds) {
@@ -467,9 +486,32 @@ private:
         return true;
     }
 
+    void writeMarker(bool uploading) {
+        FILE* marker = fopen(INSTALLER_OPEN_FILE, "w");
+        if (marker == NULL) return;
+        fprintf(marker, "%u%s\n", ++heartbeat_, uploading ? " " INSTALLER_UPLOADING : "");
+        fclose(marker);
+    }
+
+    // Sends the history from here, where a module that steps aside for it
+    // runs. The marker says so at once: the module starts on the journal
+    // within the pass that finds the token.
+    void startUpload(u64 now) {
+        if (uploadsLeft_ == 0 || now < nextUploadAt_ || upload_.finished() || settings_.token.empty() ||
+            !state_.moduleRunning || compareVersions(state_.moduleVersion, INSTALLER_VERSION) < 0)
+            return;
+        uploadsLeft_--;
+        nextUploadAt_ = now + 120;
+        if (upload_.start(settings_.ingestUrl, settings_.token)) writeMarker(true);
+    }
+
     // A new link starts its upload from nothing, and may be someone else's:
     // the old progress and the old owner are not it.
     void forgetHistory() {
+        upload_.stop();
+        uploadsLeft_ = 3;
+        nextUploadAt_ = 0;
+        uploadShown_ = false;
         remove(HISTORY_FILE);
         remove(PROFILE_FILE);
         remove(RECENT_FILE);
@@ -793,12 +835,15 @@ private:
                     PollResult result = pollPairing(settings_.ingestUrl, secret_);
                     nextPollAt_ = nowSeconds() + intervalSeconds_;
                     if (result == PollResult::Paired) {
+                        forgetHistory();
+                        settings_.token = secret_;
+                        startUpload(now);
                         if (writeToken(secret_)) {
-                            forgetHistory();
-                            settings_.token = secret_;
                             state_.justPaired = true;
                             state_.screen = Screen::Linked;
                         } else {
+                            upload_.stop();
+                            settings_.token.clear();
                             fail(Failure::Install, "config.json");
                         }
                     } else if (result == PollResult::Expired) {
@@ -849,6 +894,7 @@ private:
                 break;
             case Screen::ConfirmRemove:
                 if (down & HidNpadButton_A) {
+                    upload_.stop();
                     apply(removeModule());
                     state_.screen = Screen::Removed;
                     dirty = true;
