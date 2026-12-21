@@ -226,18 +226,26 @@ static bool inCurrentSteadyRun(s32 entryIndex) {
 
 // The newest entries of the current steady run measure the journal's steady
 // time against the steady clock (measureJournalSteadyClock) before any entry is
-// placed: the first, from the newest, whose clocks agree.
-static void measureNewestEntry(s32 total, PdmPlayEvent* buffer) {
+// placed: the first, from the newest, that can. False when none can and one of
+// them sits far from the steady clock: the user clock was moved after the last
+// entry, and placing by a gap nobody has measured would put sessions months
+// away. The next game writes an entry that measures it.
+static bool measureNewestEntry(s32 total, PdmPlayEvent* buffer) {
     const s32 from = total > PDM_READ_WINDOW ? total - PDM_READ_WINDOW : 0;
     s32 count = 0;
     memset(buffer, 0, sizeof(PdmPlayEvent) * PDM_READ_WINDOW);
-    if (R_FAILED(pdmqryQueryPlayEvent(from, buffer, total - from, &count)) || count <= 0) return;
+    if (R_FAILED(pdmqryQueryPlayEvent(from, buffer, total - from, &count)) || count <= 0) return false;
 
+    bool unclear = false;
     for (s32 i = count - 1; i >= 0 && inCurrentSteadyRun(from + i); i--) {
         const PdmPlayEvent& entry = buffer[i];
-        if (entry.timestamp_user == 0 || entry.timestamp_network == 0 || entry.timestamp_steady == 0) continue;
-        if (measureJournalSteadyClock(entry.timestamp_user, entry.timestamp_network, entry.timestamp_steady)) return;
+        const SkewReading reading =
+            measureJournalSteadyClock(entry.timestamp_user, entry.timestamp_network, entry.timestamp_steady);
+        if (reading == SkewReading::Known) return true;
+        unclear = unclear || reading == SkewReading::Unclear;
     }
+    int64_t skew = 0;
+    return !unclear || journalSteadySkew(&skew);
 }
 
 static s32 findScanStart(s32 total, s64 watermarkEpoch, u64 steadyNow) {
@@ -579,6 +587,17 @@ bool collectPendingPlaySessions(const IngestConfig& cfg, const std::string& wate
     PdmPlayEvent events[PDM_READ_WINDOW] = {};
     // QueryPlayEvent uses a zero-based offset into the available event stream.
     // The range's start/end values are not valid offsets on all firmwares.
+    bool placeable = g_steadyRunStart >= 0;
+    int64_t skewBefore = 0;
+    if (placeable) {
+        const bool measuredBefore = journalSteadySkew(&skewBefore);
+        placeable = measureNewestEntry(total, events);
+        // Another gap: the steady clock may have restarted before the module
+        // started, with no entry to show it until now.
+        int64_t skew = 0;
+        journalSteadySkew(&skew);
+        if (measuredBefore && skew != skewBefore) g_steadyRunStart = -1;
+    }
     if (g_steadyRunStart < 0) {
         g_steadyRunStart = findSteadyRunStart(total, events);
         if (g_steadyRunStart > 0) {
@@ -589,9 +608,17 @@ bool collectPendingPlaySessions(const IngestConfig& cfg, const std::string& wate
             closeUserServices();
             return false;
         }
+        placeable = measureNewestEntry(total, events);
     }
-
-    measureNewestEntry(total, events);
+    if (!placeable) {
+        static bool waitAnnounced = false;
+        if (!waitAnnounced) {
+            waitAnnounced = true;
+            writeToLog("[Journal] The newest entries do not show how the clocks relate; the scan waits for a new one.");
+        }
+        closeUserServices();
+        return false;
+    }
 
     writeTrace("      pdm: findScanStart (bisection)");
     s32 offset = findScanStart(total, watermarkEpoch, steadyNow);

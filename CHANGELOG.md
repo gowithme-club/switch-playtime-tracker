@@ -2,6 +2,7 @@
 
 ## 1.6.1
 
+- Fixed play sessions landing days, months or years before they were played.
 - Fixed a long play history stopping halfway on its way to the site.
 - Changed the tracker to take less of the console's memory.
 

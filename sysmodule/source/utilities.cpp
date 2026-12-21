@@ -535,9 +535,8 @@ void updateClockAnchors(int64_t serverUtc) {
 // reading earlier than this one is a reset clock, not a time.
 static const s64 SWITCH_RELEASE_EPOCH = 1488499200;  // 2017-03-03T00:00:00Z
 
-// The journal's steady time minus the steady clock's, negated
-// (measureJournalSteadySkew); the same for every entry until the console
-// restarts, and so for the module's life.
+// What brings the journal's steady time onto the steady clock's scale
+// (measureJournalSteadySkew), as the newest entry shows it.
 static bool g_journalSteadySkewKnown = false;
 static int64_t g_journalSteadySkew = 0;
 
@@ -569,16 +568,21 @@ s64 journalRealTime(u64 user, u64 network, u64 steady, u64 steadyNow, bool curre
     return placeCurrentRunEntry(currentAnchors(), g_journalSteadySkew, user, network, steady, steadyNow);
 }
 
-bool measureJournalSteadyClock(u64 user, u64 network, u64 steady) {
+SkewReading measureJournalSteadyClock(u64 user, u64 network, u64 steady) {
     int64_t skew = 0;
-    if (!measureJournalSteadySkew(currentAnchors(), user, network, steady, &skew)) return false;
-    if (g_journalSteadySkewKnown && llabs(skew - g_journalSteadySkew) <= CLOCK_CONSISTENCY_SEC) return true;
+    const SkewReading reading = measureJournalSteadySkew(currentAnchors(), user, network, steady, &skew);
+    if (reading != SkewReading::Known) return reading;
     g_journalSteadySkewKnown = true;
-    if (skew == g_journalSteadySkew) return true;
+    if (llabs(skew - g_journalSteadySkew) <= CLOCK_CONSISTENCY_SEC) return reading;
     g_journalSteadySkew = skew;
     writeToLog("[Journal] The journal's steady clock is %llds off the system's; entries are placed with it.",
                (long long)-skew);
-    return true;
+    return reading;
+}
+
+bool journalSteadySkew(int64_t* skew) {
+    *skew = g_journalSteadySkew;
+    return g_journalSteadySkewKnown;
 }
 
 u64 parseIso8601(const char* text) {

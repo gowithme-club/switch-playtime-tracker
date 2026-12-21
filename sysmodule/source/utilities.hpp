@@ -5,6 +5,8 @@
 #include <string>
 #include <vector>
 
+#include "journal_clock.hpp"
+
 /// Blocks until nifm reports an established internet connection.
 void waitForNetworkReady();
 
@@ -149,10 +151,13 @@ void updateClockAnchors(int64_t serverUtc);
 s64 journalRealTime(u64 user, u64 network, u64 steady, u64 steadyNow, bool currentSteady);
 
 /// Measures how far the journal's steady time sits from the steady clock's, from
-/// the newest entry of the current steady run (journal_clock.hpp). Call before
-/// placing entries. False when the entry's network and user times disagree (a
-/// clock moved since), which leaves the last measure.
-bool measureJournalSteadyClock(u64 user, u64 network, u64 steady);
+/// a new entry of the current steady run (journal_clock.hpp). Call before
+/// placing entries. Anything but Known leaves the last measure.
+SkewReading measureJournalSteadyClock(u64 user, u64 network, u64 steady);
+
+/// The last measure; false while there has been none, and entries are placed as
+/// if the two clocks agreed.
+bool journalSteadySkew(int64_t* skew);
 
 /// The steady clock now, in seconds, or 0 when it cannot be read.
 u64 getSteadyNowSec();
