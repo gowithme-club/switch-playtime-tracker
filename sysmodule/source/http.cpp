@@ -22,7 +22,9 @@
 
 // Connecting gets five seconds, and the whole request twelve.
 #define CONNECT_TIMEOUT_MS 5000
+#ifndef REQUEST_TIMEOUT_MS
 #define REQUEST_TIMEOUT_MS 12000
+#endif
 // The longest answer kept whole. The heartbeat's is a few hundred bytes; the
 // play-sessions answer, which grows with the batch, is never held whole
 // (ingest.cpp).

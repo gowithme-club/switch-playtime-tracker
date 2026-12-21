@@ -308,6 +308,10 @@ struct PendingSession {
     PlayJournalSession value;
 };
 
+// Set while the whole journal is read in one pass (collectWholeJournal): the
+// slices are all kept, and whoever sends them cuts the batches.
+static bool g_wholeJournal = false;
+
 static bool hasFocus(const PlayJournalSession& session) {
     for (const PlayJournalEvent& event : session.events) {
         if (event.type == PlayJournalEventType::InFocus) return true;
@@ -397,14 +401,15 @@ static void finishSession(const IngestConfig& cfg, PendingSession* session, s64 
 
     // One offset goes with a batch, so a slice written under another clock
     // waits for the next one.
-    if (!out->empty() && out->front().clockOffsetSeconds != session->value.clockOffsetSeconds) {
+    if (!g_wholeJournal && !out->empty() &&
+        out->front().clockOffsetSeconds != session->value.clockOffsetSeconds) {
         *batchFull = true;
         *session = PendingSession{};
         return;
     }
 
     // A slice that would take the batch past its events waits for the next one.
-    if (!out->empty()) {
+    if (!g_wholeJournal && !out->empty()) {
         size_t events = session->value.events.size();
         for (const PlayJournalSession& queued : *out) events += queued.events.size();
         if (events > MAX_BATCH_EVENTS) {
@@ -713,4 +718,11 @@ bool collectPendingPlaySessions(const IngestConfig& cfg, const std::string& wate
                    watermark.empty() ? "the beginning" : watermark.c_str());
     }
     return true;
+}
+
+bool collectWholeJournal(const IngestConfig& cfg, const std::string& watermark, std::vector<PlayJournalSession>* out) {
+    g_wholeJournal = true;
+    const bool read = collectPendingPlaySessions(cfg, watermark, SIZE_MAX, out);
+    g_wholeJournal = false;
+    return read;
 }
