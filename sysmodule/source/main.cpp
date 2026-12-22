@@ -40,30 +40,36 @@ static Lang g_lang = LANG_EN;
 
 // Whether the server answered lately, for the installer to show (LINK_FILE).
 // One failed heartbeat is a blink of the wifi and is retried in thirty
-// seconds; the second in a row is a connection that is gone. Written only when
+// seconds; the second in a row is a connection that is gone, or a key the
+// server does not know: the console was removed on the site. Written only when
 // that changes, not every minute.
+enum class Link { Up, Down, Refused };
 static unsigned g_failedHeartbeats = 0;
-static bool g_offlineShown = false;
+static Link g_linkShown = Link::Up;
 
-static void noteHeartbeat(bool reached) {
-    if (reached) {
+static void noteHeartbeat(const HttpResult& sent) {
+    if (sent) {
         g_failedHeartbeats = 0;
-        if (g_offlineShown) {
+        if (g_linkShown != Link::Up) {
             remove(LINK_FILE);
-            g_offlineShown = false;
+            g_linkShown = Link::Up;
             writeToLog("[Network] The server answers again.");
         }
         return;
     }
-    if (++g_failedHeartbeats < 2 || g_offlineShown) return;
+    const Link link = sent.status == 401 ? Link::Refused : Link::Down;
+    if (++g_failedHeartbeats < 2 || link == g_linkShown) return;
     FILE* file = fopen(LINK_FILE ".tmp", "w");
     if (file == NULL) return;
-    fprintf(file, "{\"since\":%llu}\n", (unsigned long long)getCorrectedNowSec());
+    fprintf(file, "{\"since\":%llu,\"refused\":%s}\n", (unsigned long long)getCorrectedNowSec(),
+            link == Link::Refused ? "true" : "false");
     fclose(file);
     remove(LINK_FILE);
     rename(LINK_FILE ".tmp", LINK_FILE);
-    g_offlineShown = true;
-    writeToLog("[Network] The server has not answered twice in a row; the installer shows the console offline.");
+    g_linkShown = link;
+    writeToLog(link == Link::Refused
+                   ? "[Network] The server does not know this console's key; the installer links it again."
+                   : "[Network] The server has not answered twice in a row; the installer shows the console offline.");
 }
 
 // The overlay menu on the card and the two switches a notification passes,
@@ -682,9 +688,11 @@ int main(int argc, char* argv[]) {
                 noteOverlay(cfg);
                 noteDiagnostics();
                 writeTrace("heartbeat: POST /ingest/v1/heartbeat");
-                if (ingestHeartbeat(cfg, report ? &lastInfo : NULL, startedAt, account, sessionUid, &watermark)) {
+                const HttpResult sent =
+                    ingestHeartbeat(cfg, report ? &lastInfo : NULL, startedAt, account, sessionUid, &watermark);
+                noteHeartbeat(sent);
+                if (sent) {
                     writeTrace("heartbeat: accepted");
-                    noteHeartbeat(true);
                     lastHeartbeatRaw = nowRaw;
                     announceUpdate(cfg);
 
@@ -697,7 +705,6 @@ int main(int argc, char* argv[]) {
                     writeTrace("journal: pass done");
                 } else {
                     writeTrace("heartbeat: failed");
-                    noteHeartbeat(false);
                     // Retry sooner than the full interval — a failed heartbeat
                     // usually means the NAS or the wifi blinked.
                     const u64 retryDelay = 30;

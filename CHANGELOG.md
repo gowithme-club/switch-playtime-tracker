@@ -7,6 +7,7 @@
 - Fixed play sessions landing days, months or years too early.
 - Fixed a long play history stopping halfway on its way to the site.
 - Fixed some play sessions never reaching the site.
+- Changed the app to offer linking again when the console was removed on the site.
 - Changed the tracker to take less of the console's memory.
 
 ## 1.6.0

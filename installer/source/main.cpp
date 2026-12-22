@@ -42,6 +42,9 @@ constexpr int kCodeLifetimeSeconds = 600;
 // this many seconds between two of them.
 constexpr int kUploads = 3;
 constexpr u64 kBetweenUploads = 120;
+// The server reads the journal again, once, from a console whose module was
+// older than this.
+constexpr const char* kReadAgainBelow = "1.7.0";
 constexpr int kWidth = 1280;
 constexpr int kHeight = 720;
 
@@ -230,6 +233,7 @@ public:
         }
         state_.screen = Screen::Installing;
         render();
+        const bool readAgain = compareVersions(inspectModule().version, kReadAgainBelow) < 0;
         ModuleState module = installModule(INSTALLER_VERSION);
         apply(module);
         if (!module.error.empty()) {
@@ -240,6 +244,12 @@ public:
             beginPairing();
         } else {
             state_.justPaired = false;
+            // What an older module last said of its upload no longer holds.
+            if (readAgain) remove(HISTORY_FILE);
+            if (!historyTold()) {
+                state_.network = readNetwork();
+                startUpload(nowSeconds());
+            }
             showLinked();
         }
     }
@@ -287,6 +297,7 @@ private:
     bool uploadShown_ = false;  ///< the progress on show is upload_'s
     u64 finishedAt_ = 0;        ///< when upload_ was first seen finished
     bool keptAwake_ = false;
+    bool keyRefused_ = false;  ///< the console was removed on the site (LINK_FILE)
     std::string updateFolder_;
     Release release_;
     bool offerFromLinked_ = false;  ///< the offer on show was opened from the linked screen
@@ -398,11 +409,44 @@ private:
         return true;
     }
 
+    // Whether the module has left word of its upload (HISTORY_FILE). Missing
+    // once, the file may be the one it is replacing.
+    static bool historyTold() {
+        struct stat info;
+        if (stat(HISTORY_FILE, &info) == 0) return true;
+        svcSleepThread(100'000'000ULL);
+        return stat(HISTORY_FILE, &info) == 0;
+    }
+
     // The linked screen, with all it shows read before it is first drawn.
     void showLinked() {
         state_.screen = Screen::Linked;
         nextHeartbeatAt_ = 0;
         watchHistory(nowSeconds());
+        if (keyRefused_) linkAgain();
+    }
+
+    // A code for a console that has, or had, a key: nothing on show is of the
+    // new link.
+    void linkAgain() {
+        forgetHistory();
+        settings_.token.clear();
+        state_.justPaired = false;
+        profileChosen_ = false;
+        beginPairing();
+    }
+
+    // Whether the module does not reach the server (LINK_FILE), and whether
+    // that is because the server does not know the console's key.
+    bool readLink() {
+        struct stat info;
+        const bool down = stat(LINK_FILE, &info) == 0;
+        json_object* root = down ? json_object_from_file(LINK_FILE) : NULL;
+        json_object* refused = NULL;
+        keyRefused_ = root != NULL && json_object_object_get_ex(root, "refused", &refused) &&
+                      json_object_get_boolean(refused);
+        if (root != NULL) json_object_put(root);
+        return down;
     }
 
     // Tells the module someone is watching (INSTALLER_OPEN_FILE), and reads
@@ -446,8 +490,7 @@ private:
             state_.recent = recent;
             changed = true;
         }
-        struct stat link;
-        const bool offline = stat(LINK_FILE, &link) == 0;
+        const bool offline = readLink();
         if (offline != state_.offline) {
             state_.offline = offline;
             changed = true;
@@ -879,6 +922,9 @@ private:
                     nextPollAt_ = nowSeconds() + intervalSeconds_;
                     if (result == PollResult::Paired) {
                         forgetHistory();
+                        // Said of the key before this one.
+                        remove(LINK_FILE);
+                        keyRefused_ = state_.offline = false;
                         settings_.token = secret_;
                         startUpload(now);
                         if (writeToken(secret_)) {
@@ -899,6 +945,11 @@ private:
                 break;
             }
             case Screen::Linked:
+                if (keyRefused_) {
+                    linkAgain();
+                    dirty = true;
+                    break;
+                }
                 if (waitsForHistory(state_)) {
                     if (down & HidNpadButton_B) return false;
                     break;
@@ -928,11 +979,7 @@ private:
                 if (down & HidNpadButton_A) {
                     // The module stops reporting until the new code is entered.
                     writeToken("");
-                    forgetHistory();
-                    settings_.token.clear();
-                    state_.justPaired = false;
-                    profileChosen_ = false;
-                    beginPairing();
+                    linkAgain();
                     dirty = true;
                 } else if (down & HidNpadButton_B) {
                     state_.screen = Screen::Settings;

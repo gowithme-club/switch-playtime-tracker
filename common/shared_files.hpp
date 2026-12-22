@@ -28,8 +28,10 @@
 
 /// Present while the module cannot reach the server: written after two
 /// heartbeats in a row failed, removed by the first that goes through and at
-/// the module's start. {"since": <unix seconds>}. The installer shows the
-/// console as offline while it is there and the module runs.
+/// the module's start. {"since": <unix seconds>, "refused": whether the server
+/// answers but does not know the console's key}. While it is there and the
+/// module runs, the installer shows the console as offline; a refused one it
+/// links again, and then removes the file.
 #define LINK_FILE "sdmc:/config/gowithme.club/link.json"
 
 /// Written by the module when the server stores sessions, read by the
