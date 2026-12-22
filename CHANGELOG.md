@@ -2,12 +2,11 @@
 
 ## 1.7.0
 
-- Changed the upload of your play history: years of play now take about a minute
-  while the app is open.
+- Changed the history upload: years of play now load in about a minute.
 - Fixed play sessions landing days, months or years too early.
 - Fixed a long play history stopping halfway on its way to the site.
 - Fixed some play sessions never reaching the site.
-- Changed the app to offer linking again when the console was removed on the site.
+- Added relinking for a console that was removed on the site.
 - Changed the tracker to take less of the console's memory.
 
 ## 1.6.0
