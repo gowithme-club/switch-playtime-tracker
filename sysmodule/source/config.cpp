@@ -18,6 +18,7 @@ static const char* const CONFIG_PATHS[] = {
 };
 
 static time_t g_lastMtime = 0;
+static off_t g_lastSize = 0;
 static bool g_everLoaded = false;
 static const char* g_lastPath = NULL;
 
@@ -101,20 +102,25 @@ bool loadConfigIfChanged(IngestConfig* cfg) {
         return false;
     }
 
-    if (g_everLoaded && configPath == g_lastPath && st.st_mtime == g_lastMtime) {
+    // The size too: a card keeps times to two seconds, and some keep none.
+    if (g_everLoaded && configPath == g_lastPath && st.st_mtime == g_lastMtime && st.st_size == g_lastSize) {
         return false;
     }
 
+    std::ifstream file(configPath);
+    static bool s_unopened = false;
+    if (!file.is_open()) {
+        // Someone is writing it. What was loaded stands, and the next look tries again.
+        if (!s_unopened) writeToLog("[Config] Could not open %s", configPath);
+        s_unopened = true;
+        g_lastPath = NULL;
+        return false;
+    }
+    s_unopened = false;
     g_lastMtime = st.st_mtime;
+    g_lastSize = st.st_size;
     g_lastPath = configPath;
     g_everLoaded = true;
-
-    std::ifstream file(configPath);
-    if (!file.is_open()) {
-        writeToLog("[Config] Could not open %s", configPath);
-        *cfg = IngestConfig();
-        return true;
-    }
 
     std::stringstream buffer;
     buffer << file.rdbuf();
