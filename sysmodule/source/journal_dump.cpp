@@ -64,8 +64,7 @@ void dumpJournalIfAsked() {
         return;
     }
 
-    fprintf(file, "# total %d start %d end %d steadyNow %llu\n", total, start, end,
-            (unsigned long long)getSteadyNowSec());
+    fprintf(file, "# total %d start %d end %d steadyNow %lld\n", total, start, end, (long long)getSteadyNowSec());
     fprintf(file, "index\ttype\tkind\tid\tapplet_or_uid_app\tpolicy_or_type\tevent\tuser\tnetwork\tsteady\n");
 
     PdmPlayEvent events[DUMP_READ_WINDOW];

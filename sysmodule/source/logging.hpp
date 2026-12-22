@@ -11,6 +11,9 @@ void writeToLog(const char* format, ...);
 // never sends a byte, and a journal scan can leave the next request no room.
 void logHeapUsage(const char* where);
 
+// The most of the heap in use at any of those points so far, in bytes.
+unsigned heapUsedPeak();
+
 // A breadcrumb dropped immediately before a call that could block, so that a
 // module which stops responding still says which call it stopped in — the last
 // line in the file is the one that never returned.

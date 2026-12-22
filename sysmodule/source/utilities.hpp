@@ -140,27 +140,29 @@ void updateTimeOffset(int64_t newOffset);
 /// the same `Date` header as `g_timeOffset`.
 void updateClockAnchors(int64_t serverUtc);
 
-/// Real time of a journal entry from its three timestamps. For an entry written
-/// since the steady clock last restarted (`currentSteady`): the network clock
-/// when it has not been adjusted since (checked against the steady clock), else
-/// the steady clock, else the user clock with today's offset. For an older one
-/// the steady timestamp counts from another zero, so: its network time, else
-/// its user time, as written. `steadyNow` is the steady clock now; the journal's
-/// steady time is brought onto its scale by measureJournalSteadyClock. Returns 0
-/// when nothing places the entry.
-s64 journalRealTime(u64 user, u64 network, u64 steady, u64 steadyNow, bool currentSteady);
+/// Real time of a journal entry from its three timestamps (placeJournalEntry).
+/// For an entry written since the steady clock last restarted
+/// (`currentSteady`): the network clock when it has not been adjusted since
+/// (checked against the steady clock), else the steady clock, else the user
+/// clock with today's offset. For an older one the steady timestamp counts from
+/// another zero, so: its network time, else its user time, as written.
+/// `steadyNow` is the steady clock now; the journal's steady time is brought
+/// onto its scale by measureJournalSteadyClock. Returns 0 when nothing places
+/// the entry between the Switch's release and an hour from now.
+s64 journalRealTime(u64 user, u64 network, s64 steady, s64 steadyNow, bool currentSteady);
 
 /// Measures how far the journal's steady time sits from the steady clock's, from
 /// a new entry of the current steady run (journal_clock.hpp). Call before
 /// placing entries. Anything but Known leaves the last measure.
-SkewReading measureJournalSteadyClock(u64 user, u64 network, u64 steady);
+SkewReading measureJournalSteadyClock(u64 user, u64 network, s64 steady);
 
 /// The last measure; false while there has been none, and entries are placed as
 /// if the two clocks agreed.
 bool journalSteadySkew(int64_t* skew);
 
-/// The steady clock now, in seconds, or 0 when it cannot be read.
-u64 getSteadyNowSec();
+/// The steady clock now, in seconds, or 0 when it cannot be read. It can be
+/// below zero.
+s64 getSteadyNowSec();
 
 /// Formats a corrected epoch second as ISO 8601 UTC ("2026-08-07T18:30:05Z").
 /// `out` must hold at least 21 bytes.

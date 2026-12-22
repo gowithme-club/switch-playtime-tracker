@@ -14,9 +14,11 @@
 #include "logging.hpp"
 #include "shared_files.hpp"
 
-// One POST. Returns true only on a 2xx, with the body in `response`.
-static bool postJson(const IngestConfig& cfg, const char* path, const char* body, std::string* response) {
-    return httpPost(cfg.baseUrl, path, cfg.token, body, response);
+// The server took the request, and what it said back could not be read.
+static HttpResult unreadAnswer(HttpResult result) {
+    result.ok = false;
+    snprintf(result.code, sizeof(result.code), "answer");
+    return result;
 }
 
 // The watermark an answer carries: a string, or null for a console with
@@ -107,6 +109,27 @@ void ingestSetJournal(int behind, const std::string& through) {
     snprintf(g_journalThrough, sizeof(g_journalThrough), "%s", behind == 1 ? through.c_str() : "");
 }
 
+static IngestDiagnostics g_diagnostics;
+static bool g_diagnosticsKnown = false;
+
+void ingestSetDiagnostics(const IngestDiagnostics& diagnostics) {
+    g_diagnostics = diagnostics;
+    g_diagnosticsKnown = true;
+}
+
+static json_object* diagnosticsJson() {
+    json_object* out = json_object_new_object();
+    json_object_object_add(out, "uptime", json_object_new_int64(g_diagnostics.uptimeSec));
+    json_object_object_add(out, "heapLow", json_object_new_int64(g_diagnostics.heapLow));
+    if (g_diagnostics.entries > 0) json_object_object_add(out, "entries", json_object_new_int(g_diagnostics.entries));
+    json_object_object_add(out, "failures", json_object_new_int64(g_diagnostics.failures));
+    if (g_diagnostics.error[0] != '\0') {
+        json_object_object_add(out, "error", json_object_new_string(g_diagnostics.error));
+    }
+    json_object_object_add(out, "skipped", json_object_new_int64(g_diagnostics.skipped));
+    return out;
+}
+
 const char* ingestLatestVersion() { return g_latestVersion; }
 
 static char g_profileUrl[160];
@@ -193,8 +216,8 @@ void ingestSetProfiles(const std::vector<RegisteredUser>& profiles) {
     g_profilesKnown = true;
 }
 
-bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 startedAtSec, const std::string& account,
-                     const std::string& profileId, std::string* watermarkOut) {
+HttpResult ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 startedAtSec,
+                           const std::string& account, const std::string& profileId, std::string* watermarkOut) {
     char sentAt[32];
     formatIso8601(getCorrectedNowSec(), sentAt, sizeof(sentAt));
 
@@ -214,6 +237,7 @@ bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 starte
         }
         json_object_object_add(root, "journal", journal);
     }
+    if (g_diagnosticsKnown) json_object_object_add(root, "diagnostics", diagnosticsJson());
     if (g_firmware[0] != '\0' || g_cfw[0] != '\0' || g_emummc >= 0 || g_pack[0] != '\0' || g_model[0] != '\0' ||
         g_language[0] != '\0' || g_overlay[0] != '\0') {
         json_object* system = json_object_new_object();
@@ -284,10 +308,10 @@ bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 starte
 
     const char* body = json_object_to_json_string(root);
     std::string response;
-    const bool ok = postJson(cfg, "/ingest/v1/heartbeat", body, &response);
+    const HttpResult sent = httpPost(cfg.baseUrl, "/ingest/v1/heartbeat", cfg.token, body, &response);
     json_object_put(root);
 
-    if (!ok) return false;
+    if (!sent) return sent;
 
     // The response is the only back-channel the server has: it carries the
     // sessions watermark that will drive the play-record upload, the newest
@@ -297,13 +321,13 @@ bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 starte
     json_object* parsed = parseAnswer(&response);
     if (parsed == NULL) {
         writeToLog("[Http] The heartbeat's answer could not be read.");
-        return false;
+        return unreadAnswer(sent);
     }
     readWatermark(parsed, watermarkOut);
     readAnswer(parsed);
     json_object_put(parsed);
 
-    return true;
+    return sent;
 }
 
 // Appends `text` as a JSON string literal. Names are UTF-8 and pass through;
@@ -327,14 +351,15 @@ static void appendJsonString(Sink* out, const std::string& text) {
     out->push_back('"');
 }
 
-bool ingestSync(const IngestConfig& cfg, std::string* watermarkOut) {
+HttpResult ingestSync(const IngestConfig& cfg, std::string* watermarkOut) {
     std::string response;
-    if (!httpGet(cfg.baseUrl, "/ingest/v1/sync", cfg.token, &response)) return false;
+    const HttpResult got = httpGet(cfg.baseUrl, "/ingest/v1/sync", cfg.token, &response);
+    if (!got) return got;
     json_object* parsed = parseAnswer(&response);
-    if (parsed == NULL) return false;
+    if (parsed == NULL) return unreadAnswer(got);
     readWatermark(parsed, watermarkOut);
     json_object_put(parsed);
-    return true;
+    return got;
 }
 
 // The body is written as it goes out, a kilobyte at a time, and is never held
@@ -528,27 +553,26 @@ private:
     int unreadRows_ = 0;
 };
 
-bool ingestPlaySessions(const IngestConfig& cfg, std::vector<PlayJournalSession>* sessions,
-                        std::string* watermarkOut, IngestBatchResult* resultOut) {
+HttpResult ingestPlaySessions(const IngestConfig& cfg, std::vector<PlayJournalSession>* sessions,
+                              std::string* watermarkOut, IngestBatchResult* resultOut) {
     if (resultOut != NULL) *resultOut = IngestBatchResult();
-    if (sessions->empty()) return true;
 
     LengthCounter counter;
     writePlaySessionsBody(*sessions, &counter);
 
     IngestBatchResult result;
     PlaySessionsAnswer answer(&result);
-    const bool ok = httpPost(cfg.baseUrl, "/ingest/v1/switch/play-sessions", cfg.token, counter.length,
-                             producePlaySessionsBody, sessions, &answer);
+    const HttpResult sent = httpPost(cfg.baseUrl, "/ingest/v1/switch/play-sessions", cfg.token, counter.length,
+                                     producePlaySessionsBody, sessions, &answer);
     std::vector<PlayJournalSession>().swap(*sessions);
-    if (!ok) return false;
+    if (!sent) return sent;
 
     json_object* parsed = answer.answer();
     if (parsed == NULL) {
         // Stored, perhaps, but unread: the batch goes again, the server counts
         // it as duplicates, and the watermark stays where it was.
         writeToLog("[Journal] The server's answer could not be read; the batch goes again.");
-        return false;
+        return unreadAnswer(sent);
     }
     if (answer.unreadRows() > 0) {
         writeToLog("[Journal] %d stored row(s) of the answer could not be read.", answer.unreadRows());
@@ -582,6 +606,7 @@ bool ingestPlaySessions(const IngestConfig& cfg, std::vector<PlayJournalSession>
     }
 
     result.accepted = acceptedCount;
+    result.duplicates = duplicateCount;
     if (resultOut != NULL) *resultOut = result;
-    return true;
+    return sent;
 }

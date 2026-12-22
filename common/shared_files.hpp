@@ -10,10 +10,12 @@
 #define LOG_PREVIOUS_FILE "sdmc:/config/gowithme.club/log.prev.txt"
 
 /// Written by the module after every journal pass, read by the installer to
-/// show the upload's progress: {"behind": bool, "through": "<ISO>",
-/// "position": entry, "total": entries, "sessions", "games", "seconds": this
-/// upload's counts}. The installer removes it when it links
-/// the console again, so a new account never sees the old one's progress.
+/// show the upload's progress: {"behind": bool, "through": "<ISO>", "error":
+/// code of what holds the upload up, "" while it goes on, "position": entry,
+/// "total": entries, "sessions", "games", "seconds": this upload's counts}.
+/// "seconds" is of play, and 0 once some of it turns out to be stored already.
+/// The installer removes it when it links the console again, so a new account
+/// never sees the old one's progress.
 #define HISTORY_FILE "sdmc:/config/gowithme.club/history.json"
 
 /// Written by the module from its heartbeat's answer, read by the installer to

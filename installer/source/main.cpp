@@ -38,6 +38,10 @@ namespace {
 // How long a code lives on the server (PAIRING_TTL_MS in src/device-pairing.js);
 // a new one is asked for when it runs out.
 constexpr int kCodeLifetimeSeconds = 600;
+// Tries at sending the history before it is left to the module, which also has
+// this many seconds between two of them.
+constexpr int kUploads = 3;
+constexpr u64 kBetweenUploads = 120;
 constexpr int kWidth = 1280;
 constexpr int kHeight = 720;
 
@@ -238,7 +242,7 @@ public:
             beginPairing();
         } else {
             state_.justPaired = false;
-            state_.screen = Screen::Linked;
+            showLinked();
         }
     }
 
@@ -278,8 +282,9 @@ private:
     u64 nextHeartbeatAt_ = 0;
     unsigned heartbeat_ = 0;
     HistoryUpload upload_;
-    int uploadsLeft_ = 3;     ///< tries at sending the history, before it is left to the module
+    int uploadsLeft_ = kUploads;
     u64 nextUploadAt_ = 0;
+    std::string historyError_;  ///< what keeps the module from sending the history (HISTORY_FILE)
     int historyMissing_ = 0;    ///< looks in a row that found no HISTORY_FILE
     bool uploadShown_ = false;  ///< the progress on show is upload_'s
     u64 finishedAt_ = 0;        ///< when upload_ was first seen finished
@@ -395,6 +400,13 @@ private:
         return true;
     }
 
+    // The linked screen, with all it shows read before it is first drawn.
+    void showLinked() {
+        state_.screen = Screen::Linked;
+        nextHeartbeatAt_ = 0;
+        watchHistory(nowSeconds());
+    }
+
     // Tells the module someone is watching (INSTALLER_OPEN_FILE), and reads
     // back the console's network, how far its journal upload has come
     // (HISTORY_FILE), whose profile it reports to (PROFILE_FILE), what the
@@ -409,6 +421,7 @@ private:
         if (upload_.running() != keptAwake_) {
             keptAwake_ = upload_.running();
             appletSetMediaPlaybackState(keptAwake_);
+            if (!keptAwake_) nextUploadAt_ = now + kBetweenUploads;
         }
         bool changed = false;
         const Network network = readNetwork();
@@ -447,8 +460,8 @@ private:
         int sessions = 0, games = 0, seconds = 0;
         bool uploading = false;
         json_object* root = upload_.running() ? NULL : json_object_from_file(HISTORY_FILE);
-        if (root != NULL) uploadShown_ = false;
         if (root != NULL) {
+            uploadShown_ = false;
             json_object* field = NULL;
             if (json_object_object_get_ex(root, "behind", &field) && json_object_is_type(field, json_type_boolean)) {
                 known = true;
@@ -457,6 +470,9 @@ private:
             if (json_object_object_get_ex(root, "through", &field) && json_object_is_type(field, json_type_string)) {
                 through = json_object_get_string(field);
             }
+            const bool failing =
+                json_object_object_get_ex(root, "error", &field) && json_object_is_type(field, json_type_string);
+            historyError_ = failing ? json_object_get_string(field) : "";
             json_object* position = NULL;
             json_object* total = NULL;
             if (json_object_object_get_ex(root, "position", &position) &&
@@ -471,6 +487,9 @@ private:
         // One look without the file may be the moment the module replaces it.
         historyMissing_ = known ? 0 : historyMissing_ + 1;
         if ((behind || historyMissing_ > 1) && !upload_.running()) startUpload(now);
+        // With the module held up there is no progress to show, and no reason to
+        // keep the settings from the person.
+        if (!historyError_.empty()) behind = false;
         // The installer's own upload, and after it until the module has read
         // the journal's end and said so.
         if (upload_.running() || uploadShown_) {
@@ -517,21 +536,25 @@ private:
     // runs. The marker says so at once: the module starts on the journal
     // within the pass that finds the token.
     void startUpload(u64 now) {
-        if (uploadsLeft_ == 0 || now < nextUploadAt_ || upload_.finished() || settings_.token.empty() ||
+        const bool cut =
+            state_.offline || state_.network == Network::WifiOff || state_.network == Network::NoInternet;
+        if (uploadsLeft_ == 0 || now < nextUploadAt_ || cut || upload_.finished() || settings_.token.empty() ||
             !state_.moduleRunning || compareVersions(state_.moduleVersion, INSTALLER_VERSION) < 0)
             return;
         uploadsLeft_--;
-        nextUploadAt_ = now + 120;
-        if (upload_.start(settings_.ingestUrl, settings_.token)) writeMarker(true);
+        if (upload_.start(settings_.ingestUrl, settings_.token, kUploads - uploadsLeft_, uploadsLeft_ == 0)) {
+            writeMarker(true);
+        }
     }
 
     // A new link starts its upload from nothing, and may be someone else's:
     // the old progress and the old owner are not it.
     void forgetHistory() {
         upload_.stop();
-        uploadsLeft_ = 3;
+        uploadsLeft_ = kUploads;
         nextUploadAt_ = 0;
         uploadShown_ = false;
+        historyError_.clear();
         remove(HISTORY_FILE);
         remove(PROFILE_FILE);
         remove(RECENT_FILE);
@@ -629,6 +652,7 @@ private:
         json_object_object_add(facts, "moduleRunning", json_object_new_boolean(state_.moduleRunning));
         json_object_object_add(facts, "toasts", json_object_new_boolean(settings_.toasts));
         json_object_object_add(facts, "historyBehind", json_object_new_boolean(state_.historyBehind));
+        if (!historyError_.empty()) fact("historyError", historyError_);
         json_object_object_add(facts, "applet", json_object_new_boolean(appletGetAppletType() != AppletType_Application));
         const std::string factsJson = json_object_to_json_string_ext(facts, JSON_C_TO_STRING_PLAIN);
         json_object_put(facts);
@@ -861,7 +885,7 @@ private:
                         startUpload(now);
                         if (writeToken(secret_)) {
                             state_.justPaired = true;
-                            state_.screen = Screen::Linked;
+                            showLinked();
                         } else {
                             upload_.stop();
                             settings_.token.clear();

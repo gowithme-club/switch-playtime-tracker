@@ -10,16 +10,13 @@
 // Closed sessions come from the console's own play records (pdm) and are added
 // on top of the watermark this loop already reads back from the server.
 
-#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <switch.h>
 #include <sys/stat.h>
 #include <time.h>
-#include <json-c/json.h>
 
-#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -29,8 +26,8 @@
 #include "logging.hpp"
 #include "notify.hpp"
 #include "play_journal.hpp"
-#include "recent_sessions.hpp"
 #include "journal_dump.hpp"
+#include "journal_upload.hpp"
 #include "launch_owner.hpp"
 #include "overlay.hpp"
 #include "shared_files.hpp"
@@ -40,44 +37,6 @@
 
 // The console's language, for the toasts.
 static Lang g_lang = LANG_EN;
-
-// How far the journal upload has come, for the installer's screen
-// (shared_files.hpp), through a temporary file so it never reads half of one.
-// The games and sessions it counts are this upload's: from the first batch
-// after the module last caught up.
-static unsigned g_historySessions = 0;
-static unsigned g_historySeconds = 0;
-static std::vector<u64> g_historyGames;
-
-// `seconds`: the time the server stored from the batch (its rows summed).
-static void countHistory(const std::vector<u64>& sentTitles, int seconds) {
-    if (seconds > 0) g_historySeconds += (unsigned)seconds;
-    for (u64 titleId : sentTitles) {
-        g_historySessions++;
-        if (std::find(g_historyGames.begin(), g_historyGames.end(), titleId) == g_historyGames.end())
-            g_historyGames.push_back(titleId);
-    }
-}
-
-static void writeHistoryProgress(bool behind, const std::string& through) {
-    s32 position = 0, total = 0;
-    playJournalProgress(&position, &total);
-    if (!behind) position = total;
-    FILE* file = fopen(HISTORY_FILE ".tmp", "w");
-    if (file == NULL) return;
-    fprintf(file, "{\"behind\":%s,\"through\":\"%.31s\",\"position\":%d,\"total\":%d,\"sessions\":%u,\"games\":%u,\"seconds\":%u}\n",
-            behind ? "true" : "false", through.c_str(), (int)position, (int)total, g_historySessions,
-            (unsigned)g_historyGames.size(), g_historySeconds);
-    fclose(file);
-    remove(HISTORY_FILE);
-    rename(HISTORY_FILE ".tmp", HISTORY_FILE);
-    if (!behind) {
-        g_historySessions = 0;
-        g_historySeconds = 0;
-        g_historyGames.clear();
-        g_historyGames.shrink_to_fit();
-    }
-}
 
 // Whether the server answered lately, for the installer to show (LINK_FILE).
 // One failed heartbeat is a blink of the wifi and is retried in thirty
@@ -130,12 +89,6 @@ static void noteOverlay(const IngestConfig& cfg) {
     writeToLog("[Overlay] %s.", now);
 }
 
-// Whether an application runs now: the drain stops for a game that starts.
-static bool applicationRunning() {
-    u64 pid = 0;
-    return R_SUCCEEDED(pmdmntGetApplicationProcessId(&pid)) && pid != 0;
-}
-
 // Which ready-made pack set this card up, by what only that pack puts on it
 // (read from each pack's own archive, 2026-12-03): Kefir keeps its build
 // number in its updater's folder, 4IFIR and UltraNX each write a config
@@ -159,48 +112,6 @@ static void readPack(char* out, size_t size) {
     }
 }
 
-// What the installer says of itself (INSTALLER_OPEN_FILE). Its counter moves
-// every second, so one that has stood still for this long is an installer that
-// was closed or put aside, whatever the file still says.
-static const u64 INSTALLER_SILENT_MS = 10 * 1000;
-
-struct InstallerState {
-    bool open = false;
-    bool uploading = false;  ///< sending the history itself
-};
-
-static InstallerState installerState() {
-    static char s_lastSeen[32] = "";
-    static u64 s_changedMs = 0;
-    InstallerState state;
-    struct stat info;
-    if (stat(INSTALLER_OPEN_FILE, &info) != 0 && errno == ENOENT) return state;
-    char line[32] = "";
-    FILE* file = fopen(INSTALLER_OPEN_FILE, "r");
-    const bool read = file != NULL && fgets(line, sizeof(line), file) != NULL;
-    if (file != NULL) fclose(file);
-    const u64 nowMs = armTicksToNs(armGetSystemTick()) / 1000000ULL;
-    // Caught while the installer was writing it, the file is there but does
-    // not open (nor answer stat), or is empty: what it said last still stands.
-    if (read && strcmp(line, s_lastSeen) != 0) {
-        snprintf(s_lastSeen, sizeof(s_lastSeen), "%s", line);
-        s_changedMs = nowMs;
-    }
-    if (s_lastSeen[0] == '\0') return state;
-    state.open = nowMs - s_changedMs < INSTALLER_SILENT_MS;
-    state.uploading = state.open && strstr(s_lastSeen, INSTALLER_UPLOADING) != NULL;
-    return state;
-}
-
-// Tells the installer the history is its to send (HISTORY_HANDOFF_FILE): the
-// server has had this module's heartbeat, and no batch is on its way.
-static void handHistoryOver() {
-    FILE* file = fopen(HISTORY_HANDOFF_FILE, "w");
-    if (file == NULL) return;
-    fputs("1\n", file);
-    fclose(file);
-}
-
 static bool versionNewer(const char* candidate, const char* current) {
     unsigned a[3] = {0, 0, 0}, b[3] = {0, 0, 0};
     if (sscanf(candidate, "%u.%u.%u", &a[0], &a[1], &a[2]) != 3) return false;
@@ -222,6 +133,31 @@ static void announceUpdate(const IngestConfig& cfg) {
     char text[kToastBytes];
     formatVersionOut(g_lang, latest, text, sizeof(text));
     notifyUltrahand(cfg, text);
+}
+
+// What a pass of the journal upload put on the site, as toasts. A few sessions
+// get one each, named and timed by the server. A long backfill gets one line
+// with the total: Ultrahand shows three toasts at once and queues the rest, and
+// a week offline is not worth a queue of forty. History older than RECENT_SEC
+// gets nothing at all — that is the journal draining, which the person did not
+// just do.
+static void announceSessions(const IngestConfig& cfg, const IngestBatchResult& stored) {
+    if (stored.recent <= 0) return;
+    char text[kToastBytes];
+    if (stored.accepted > (int)IngestBatchResult::MAX_KEPT || stored.kept.size() != (size_t)stored.accepted) {
+        formatSessionsSent(g_lang, stored.accepted, stored.totalSeconds, text, sizeof(text));
+        notifyUltrahand(cfg, text);
+        return;
+    }
+    // Same shape as the Telegram session card: the game on its own line, "7 min
+    // · 41 min total" under it — Ultrahand breaks the text at '\n'. The total is
+    // the server's, across every platform the person plays on, and is left out
+    // when the server could not count it.
+    for (const IngestStoredSession& row : stored.kept) {
+        if (!row.recent) continue;
+        formatSession(g_lang, row.titleName.c_str(), row.seconds, row.totalSeconds, text, sizeof(text));
+        notifyUltrahand(cfg, text);
+    }
 }
 
 // Every byte here is reserved for the life of the console — it is a static
@@ -255,6 +191,20 @@ static void announceUpdate(const IngestConfig& cfg) {
 // than the 144 KB read. A title's name is read from its control.nacp instead,
 // which needs no heap (getTitleName).
 #define INNER_HEAP_SIZE 0x50000
+
+// How the module does, for the heartbeat (`diagnostics`).
+static void noteDiagnostics() {
+    static const u64 s_startTick = armGetSystemTick();
+    IngestDiagnostics diagnostics;
+    diagnostics.uptimeSec = (unsigned)(armTicksToNs(armGetSystemTick() - s_startTick) / 1000000000ULL);
+    diagnostics.heapLow = INNER_HEAP_SIZE - heapUsedPeak();
+    s32 position = 0;
+    playJournalProgress(&position, &diagnostics.entries);
+    diagnostics.failures = httpFailures();
+    diagnostics.error = journalUploadError();
+    diagnostics.skipped = journalUploadLeftOut();
+    ingestSetDiagnostics(diagnostics);
+}
 
 #ifdef __cplusplus
 extern "C" {
@@ -460,23 +410,6 @@ void __appExit(void) {
 // two, so this separates them without being tight.
 #define PDM_LAUNCH_SLACK_SEC 120
 
-// How long to leave the journal backfill alone after a round that changed
-// nothing. Long enough that a batch the server refuses stops costing a full
-// journal scan every cycle, short enough that a server-side fix takes effect
-// the same evening without touching the console.
-#define BACKFILL_PAUSE_SEC 600
-// How long one pass may spend draining the journal while it is behind. Each
-// batch is a full pdm scan plus a POST, two or three seconds on a journal of
-// 36 000 entries, so a console linked for the first time with years of history
-// used to take hours at three batches a minute. With no game running the pass
-// takes the minute up to the next heartbeat, less the batch that may begin in
-// its last second and the ten seconds the loop then waits, so that heartbeat
-// is not late; it ends early when a game starts: the loop is also what notices
-// the game. While a game runs the pass stays short, as a scan competes with it
-// for the system core. A console that is caught up spends one scan and stops.
-#define JOURNAL_DRAIN_SEC (HEARTBEAT_SECONDS - 15)
-#define JOURNAL_DRAIN_PLAYING_SEC 3
-
 int main(int argc, char* argv[]) {
     (void)argc;
     (void)argv;
@@ -492,15 +425,17 @@ int main(int argc, char* argv[]) {
     // A file left from before a restart says nothing about now (LINK_FILE).
     remove(LINK_FILE);
 
+    noteDiagnostics();  // counts the time from here
+
     IngestConfig cfg;
     loadConfigIfChanged(&cfg);
+    journalUploadLinkedAs(cfg);
 
     AppInfo lastInfo = {};
     u64 accumulatedAwake = 0;  // awake seconds already banked for the current game
     u64 chunkStartRaw = 0;     // raw clock when the current awake chunk started
     u64 launchSeenRaw = 0;     // raw clock when the running game was first found
     u64 lastHeartbeatRaw = 0;
-    u64 backfillPausedUntilRaw = 0;  // set when a backfill round changes nothing
     bool installerHadHistory = false;  // whether the installer was sending the history at the last pass
     std::string watermark;
     std::string sessionUser;      // profile of the running session, empty = use the config's account
@@ -560,11 +495,12 @@ int main(int argc, char* argv[]) {
         writeTrace("loop: loadConfigIfChanged");
         if (loadConfigIfChanged(&cfg)) {
             forceHeartbeat = cfg.valid;
+            journalUploadLinkedAs(cfg);
         }
 
         // The installer took the history over, or is done with it: either way
         // the next step is this module's heartbeat, and a person is watching.
-        const bool uploading = installerState().uploading;
+        const bool uploading = installerSendsHistory();
         if (uploading != installerHadHistory) {
             installerHadHistory = uploading;
             forceHeartbeat = true;
@@ -744,6 +680,7 @@ int main(int argc, char* argv[]) {
                 }
 
                 noteOverlay(cfg);
+                noteDiagnostics();
                 writeTrace("heartbeat: POST /ingest/v1/heartbeat");
                 if (ingestHeartbeat(cfg, report ? &lastInfo : NULL, startedAt, account, sessionUid, &watermark)) {
                     writeTrace("heartbeat: accepted");
@@ -751,152 +688,13 @@ int main(int argc, char* argv[]) {
                     lastHeartbeatRaw = nowRaw;
                     announceUpdate(cfg);
 
-                    // PDM is the durable offline buffer. Upload a few oldest
-                    // closed slices after each successful heartbeat; every
-                    // response advances the server-owned watermark, so a long
-                    // offline backlog drains incrementally and retries are
-                    // naturally idempotent.
-                    // A backfill round that moves nothing is not free: each one
-                    // rescans the whole pdm journal, posts the same sessions
-                    // again and fragments the heap that the next request has to
-                    // allocate out of. When the server rejects a batch the
-                    // watermark stays put, and without this the module resent
-                    // the same two sessions every thirteen seconds forever.
-                    if (installerState().uploading) {
-                        writeTrace("journal: left to the installer");
-                        backfillPausedUntilRaw = 0;
-                        ingestSetJournal(1, watermark);
-                        handHistoryOver();
-                        installerHadHistory = true;  // it may have asked since this pass began
-                    } else if (backfillPausedUntilRaw != 0 && nowRaw < backfillPausedUntilRaw) {
-                        writeTrace("journal: backfill paused");
-                    } else {
-                        bool madeProgress = false;
-                        IngestBatchResult drained;  // summed over the batches below
-                        // As many sessions per POST as last went through, up
-                        // to eight, within the events two of the longest would
-                        // bring (MAX_BATCH_EVENTS in play_journal.cpp). A
-                        // batch that does not go is halved: a scan that has
-                        // cut the heap into pieces can leave a big batch too
-                        // little room, where a small one fits. The size grows
-                        // back by one every four batches that went:
-                        // a server restarting mid-upload fails batches too, and
-                        // a size halved to one for that alone made the rest of
-                        // a three-year upload run seven times slower.
-                        static size_t s_batchSize = 8;
-                        static unsigned s_batchesSinceFailure = 0;
-                        size_t& batchSize = s_batchSize;
-                        const bool brief = report && !installerState().open;
-                        const u64 drainUntilRaw =
-                            getRawNowSec() + (brief ? JOURNAL_DRAIN_PLAYING_SEC : JOURNAL_DRAIN_SEC);
-                        bool caughtUp = false;
-                        const bool appAtStart = brief || applicationRunning();
-                        while (getRawNowSec() < drainUntilRaw) {
-                            const InstallerState installer = installerState();
-                            if (installer.uploading) {
-                                madeProgress = true;  // not stuck: the installer goes on from here
-                                break;
-                            }
-                            if (!appAtStart && !installer.open && applicationRunning()) {
-                                writeToLog("[Journal] A game started; the upload goes on after the next heartbeat.");
-                                break;
-                            }
-                            std::vector<PlayJournalSession> pending;
-                            writeTrace("journal: collectPendingPlaySessions (full pdm scan)");
-                            if (!collectPendingPlaySessions(cfg, watermark, batchSize, &pending) || pending.empty()) {
-                                madeProgress = true;  // nothing owed, not stuck
-                                caughtUp = true;
-                                break;
-                            }
-
-                            const std::string previousWatermark = watermark;
-                            // The scan that just ran is the heaviest thing this
-                            // module does to its heap, and the POST after it has
-                            // to find room in what it leaves. Measure here.
-                            logHeapUsage("after the journal scan");
-                            writeTrace("journal: POST /ingest/v1/switch/play-sessions");
-                            IngestBatchResult batchResult;
-                            const size_t sent = pending.size();
-                            // Only the titles: a copy of the batch would double
-                            // what the heap holds right where the POST needs room.
-                            std::vector<u64> sentTitles;
-                            sentTitles.reserve(sent);
-                            for (const PlayJournalSession& session : pending) sentTitles.push_back(session.titleId);
-                            if (!ingestPlaySessions(cfg, &pending, &watermark, &batchResult)) {
-                                s_batchesSinceFailure = 0;
-                                if (sent <= 1) break;
-                                batchSize = sent / 2;
-                                writeToLog("[Journal] A batch of %u session(s) did not go; retrying %u at a time.",
-                                           (unsigned)sent, (unsigned)batchSize);
-                                continue;
-                            }
-                            drained.accepted += batchResult.accepted;
-                            drained.recent += batchResult.recent;
-                            drained.totalSeconds += batchResult.totalSeconds;
-                            for (const IngestStoredSession& row : batchResult.kept) {
-                                if (drained.kept.size() >= IngestBatchResult::MAX_KEPT) break;
-                                drained.kept.push_back(row);
-                            }
-                            if (watermark == previousWatermark) break;
-                            madeProgress = true;
-                            if (++s_batchesSinceFailure >= 4 && batchSize < 8) {
-                                batchSize++;
-                                s_batchesSinceFailure = 0;
-                            }
-                            countHistory(sentTitles, batchResult.totalSeconds);
-                            writeRecentSessions(batchResult.latest);
-                            writeHistoryProgress(true, watermark);
-                        }
-                        // What the next heartbeat tells the server, so the site
-                        // can say the history is still arriving.
-                        if (caughtUp) {
-                            ingestSetJournal(0, watermark);
-                            writeHistoryProgress(false, watermark);
-                        } else if (madeProgress) {
-                            ingestSetJournal(1, watermark);
-                        }
-
-                        // A few sessions get a toast each, named and timed by
-                        // the server. A long backfill gets one line with the
-                        // total: Ultrahand shows three toasts at once and
-                        // queues the rest, and a week offline is not worth a
-                        // queue of forty. History older than RECENT_SEC gets
-                        // nothing at all — that is the journal draining, which
-                        // the person did not just do.
-                        if (drained.recent > 0) {
-                            char text[kToastBytes];
-                            if (drained.accepted <= (int)IngestBatchResult::MAX_KEPT &&
-                                drained.kept.size() == (size_t)drained.accepted) {
-                                // Same shape as the Telegram session card: the
-                                // game on its own line, "7 min · 41 min total"
-                                // under it — Ultrahand breaks the text at '\n'.
-                                // The total is the server's, across every
-                                // platform the person plays on, and is left out
-                                // when the server could not count it.
-                                for (const IngestStoredSession& row : drained.kept) {
-                                    if (!row.recent) continue;
-                                    formatSession(g_lang, row.titleName.c_str(), row.seconds, row.totalSeconds,
-                                                  text, sizeof(text));
-                                    notifyUltrahand(cfg, text);
-                                }
-                            } else {
-                                formatSessionsSent(g_lang, drained.accepted, drained.totalSeconds, text,
-                                                   sizeof(text));
-                                notifyUltrahand(cfg, text);
-                            }
-                        }
-
-                        if (madeProgress) {
-                            backfillPausedUntilRaw = 0;
-                        } else {
-                            backfillPausedUntilRaw = nowRaw + BACKFILL_PAUSE_SEC;
-                            writeToLog(
-                                "[Journal] Backfill made no progress; pausing it for %d minutes. "
-                                "Heartbeats continue.",
-                                BACKFILL_PAUSE_SEC / 60);
-                        }
-                    }
-                    writeTrace("journal: backfill done");
+                    // PDM is the durable offline buffer: the closed sessions
+                    // are read from it after every heartbeat, from the
+                    // watermark the server answers with.
+                    const JournalPass pass = passJournalUpload(cfg, &watermark, report);
+                    if (pass.handedOver) installerHadHistory = true;  // it may have asked since this pass began
+                    announceSessions(cfg, pass.stored);
+                    writeTrace("journal: pass done");
                 } else {
                     writeTrace("heartbeat: failed");
                     noteHeartbeat(false);

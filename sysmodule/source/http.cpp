@@ -99,8 +99,19 @@ static bool resolve(const Endpoint& endpoint, struct sockaddr_in* address) {
 }
 
 static std::atomic<bool> g_cancelled{false};
+static std::atomic<unsigned> g_failures{0};
 
 void httpCancel(bool cancelled) { g_cancelled = cancelled; }
+
+unsigned httpFailures() { return g_failures; }
+
+static HttpResult failed(const char* code, bool connected, int status = 0) {
+    HttpResult result;
+    result.connected = connected;
+    result.status = status;
+    snprintf(result.code, sizeof(result.code), "%s", code);
+    return result;
+}
 
 // Waits until `fd` is ready for `events`: false once the deadline passes or
 // the requests are cancelled, looked at a few times a second.
@@ -219,41 +230,45 @@ private:
     const HttpAnswerParser* parser_ = NULL;
 };
 
-static bool receive(int fd, HttpAnswerParser* parser, u64 deadlineMs, const char* path) {
+// NULL once the answer is whole, otherwise the code of what went wrong.
+static const char* receive(int fd, HttpAnswerParser* parser, u64 deadlineMs, const char* path) {
     char buffer[1024];
     for (;;) {
         const ssize_t got = recv(fd, buffer, sizeof(buffer), 0);
         if (got > 0) {
             if (!parser->feed(buffer, (size_t)got)) {
                 writeToLog("[Http] %s: the answer could not be read.", path);
-                return false;
+                return "unreadable";
             }
-            if (parser->complete()) return true;
+            if (parser->complete()) return NULL;
         } else if (got == 0) {
-            if (parser->finish()) return true;
+            if (parser->finish()) return NULL;
             writeToLog("[Http] %s: the connection closed before the answer was whole.", path);
-            return false;
+            return "closed";
         } else if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR) {
             if (!waitFor(fd, POLLIN, deadlineMs)) {
-                writeToLog("[Http] %s: no answer within %d seconds.", path, REQUEST_TIMEOUT_MS / 1000);
-                return false;
+                if (!g_cancelled) {
+                    writeToLog("[Http] %s: no answer within %d seconds.", path, REQUEST_TIMEOUT_MS / 1000);
+                }
+                return "timeout";
             }
         } else {
             writeToLog("[Http] %s: receiving failed: %s", path, strerror(errno));
-            return false;
+            return "closed";
         }
     }
 }
 
-static bool request(const char* method, const std::string& url, const char* route, const std::string& authToken,
-                    size_t length, HttpBodyProducer produce, void* context, HttpBodyReader* answer) {
-    if (g_cancelled) return false;
+static HttpResult exchange(const char* method, const std::string& url, const char* route,
+                           const std::string& authToken, size_t length, HttpBodyProducer produce, void* context,
+                           HttpBodyReader* answer) {
+    if (g_cancelled) return failed("cancelled", false);
     char path[64];  // the request as the log names it
     snprintf(path, sizeof(path), "%s %s", method, route);
     Endpoint endpoint;
     if (!parseUrl(url, &endpoint)) {
         writeToLog("[Http] Only plain http:// addresses are supported.");
-        return false;
+        return failed("url", false);
     }
 
     char port[8] = "";
@@ -280,7 +295,7 @@ static bool request(const char* method, const std::string& url, const char* rout
                                     MODULE_VERSION, authToken.c_str(), (unsigned)length);
     if (headLength <= 0 || (size_t)headLength >= sizeof(head)) {
         writeToLog("[Http] %s: the request's head runs past %u bytes.", path, (unsigned)sizeof(head));
-        return false;
+        return failed("url", false);
     }
 
     const u64 startMs = nowMs();
@@ -288,11 +303,11 @@ static bool request(const char* method, const std::string& url, const char* rout
 
     writeTrace("    http: resolve");
     struct sockaddr_in address;
-    if (!resolve(endpoint, &address)) return false;
+    if (!resolve(endpoint, &address)) return failed("dns", false);
 
     writeTrace("    http: connect");
     const int fd = connectTo(address, startMs + CONNECT_TIMEOUT_MS, path);
-    if (fd < 0) return false;
+    if (fd < 0) return failed("connect", false);
 
     writeTrace("    http: send");
     SocketWriter writer(fd, deadlineMs);
@@ -302,21 +317,21 @@ static bool request(const char* method, const std::string& url, const char* rout
     if (sendError != 0) {
         writeToLog("[Http] %s: sending failed: %s", path, strerror(sendError));
         close(fd);
-        return false;
+        return failed("send", true);
     }
     if (writer.written() != (size_t)headLength + length) {
         // The server would wait for the rest, or take the excess for a request.
         writeToLog("[Http] %s: the body came to %u bytes, not the %u announced.", path,
                    (unsigned)(writer.written() - (size_t)headLength), (unsigned)length);
         close(fd);
-        return false;
+        return failed("send", true);
     }
 
     writeTrace("    http: receive");
     SuccessOnly body(answer);
     HttpAnswerParser parser(&body);
     body.watch(&parser);
-    const bool received = receive(fd, &parser, deadlineMs, path);
+    const char* const unreceived = receive(fd, &parser, deadlineMs, path);
     close(fd);
 
     // The console's clock drifts on CFW and the server refuses timestamps
@@ -327,10 +342,13 @@ static bool request(const char* method, const std::string& url, const char* rout
         updateClockAnchors(parser.date());
     }
 
-    if (!received) return false;
-    if (parser.status() < 200 || parser.status() >= 300) {
-        writeToLog("[Http] %s returned HTTP %d.", path, parser.status());
-        return false;
+    const int status = parser.status();
+    if (unreceived != NULL) return failed(unreceived, true, status);
+    if (status < 200 || status >= 300) {
+        writeToLog("[Http] %s returned HTTP %d.", path, status);
+        char code[sizeof(HttpResult::code)];
+        snprintf(code, sizeof(code), "http-%u", (unsigned)status % 1000);
+        return failed(code, true, status);
     }
 
     static bool announced = false;
@@ -338,11 +356,24 @@ static bool request(const char* method, const std::string& url, const char* rout
         announced = true;
         writeToLog("[Http] Transport works (%s).", MODULE_CLIENT);
     }
-    return true;
+    HttpResult result;
+    result.ok = result.connected = true;
+    result.status = status;
+    return result;
 }
 
-bool httpPost(const std::string& url, const char* path, const std::string& authToken, size_t length,
-              HttpBodyProducer produce, void* context, HttpBodyReader* answer) {
+static HttpResult request(const char* method, const std::string& url, const char* route, const std::string& authToken,
+                          size_t length, HttpBodyProducer produce, void* context, HttpBodyReader* answer) {
+    const HttpResult result = exchange(method, url, route, authToken, length, produce, context, answer);
+    if (result) return result;
+    // Cut short on purpose, whatever it ran into first.
+    if (g_cancelled) return failed("cancelled", false);
+    g_failures++;
+    return result;
+}
+
+HttpResult httpPost(const std::string& url, const char* path, const std::string& authToken, size_t length,
+                    HttpBodyProducer produce, void* context, HttpBodyReader* answer) {
     return request("POST", url, path, authToken, length, produce, context, answer);
 }
 
@@ -388,14 +419,14 @@ private:
     std::string* text_;
 };
 
-bool httpPost(const std::string& url, const char* path, const std::string& authToken, const char* body,
-              std::string* response) {
+HttpResult httpPost(const std::string& url, const char* path, const std::string& authToken, const char* body,
+                    std::string* response) {
     if (response != NULL) response->clear();
     HeldAnswer answer(response);
     return httpPost(url, path, authToken, strlen(body), produceText, const_cast<char*>(body), &answer);
 }
 
-bool httpGet(const std::string& url, const char* path, const std::string& authToken, std::string* response) {
+HttpResult httpGet(const std::string& url, const char* path, const std::string& authToken, std::string* response) {
     if (response != NULL) response->clear();
     HeldAnswer answer(response);
     return request("GET", url, path, authToken, 0, NULL, NULL, &answer);

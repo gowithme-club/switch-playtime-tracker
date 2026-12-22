@@ -130,6 +130,12 @@ bool getUserForPlayEventIndex(s32 entryIndex, UserInfo* out) {
     return false;
 }
 
+// How near a launch that opened no profile the same title must have been under
+// one to be that person's: closed before the profile was asked for, and started
+// again.
+#define LAUNCH_NEAR_ENTRIES 24
+#define LAUNCH_NEAR_SEC 90
+
 bool getUserForPlayLaunch(u64 titleId, s32 launchIndex, u64 launchTimestamp, UserInfo* out) {
     if (out == NULL || titleId == 0 || launchIndex < 0) return false;
 
@@ -140,7 +146,7 @@ bool getUserForPlayLaunch(u64 titleId, s32 launchIndex, u64 launchTimestamp, Use
     if (R_FAILED(pdmqryGetAvailablePlayEventRange(&total, &start, &end))) return false;
 
     PdmAccountEvent accountEvents[64] = {};
-    s32 queryStart = launchIndex - 24;
+    s32 queryStart = launchIndex - LAUNCH_NEAR_ENTRIES;
     if (queryStart < start) queryStart = start;
     s32 accountCount = 0;
 
@@ -155,12 +161,13 @@ bool getUserForPlayLaunch(u64 titleId, s32 launchIndex, u64 launchTimestamp, Use
 
             const s32 eventIndex = (s32)event.entry_index;
             const s32 indexDistance = eventIndex >= launchIndex ? eventIndex - launchIndex : launchIndex - eventIndex;
-            if (indexDistance > 24) continue;
+            if (indexDistance > LAUNCH_NEAR_ENTRIES) continue;
 
-            const u64 eventTimestamp = event.timestamp_network != 0 ? event.timestamp_network : event.timestamp_user;
+            // Both by the user clock: the network's may be any distance from it.
+            const u64 eventTimestamp = event.timestamp_user;
             const u64 timeDistance = eventTimestamp >= launchTimestamp ? eventTimestamp - launchTimestamp
                                                                         : launchTimestamp - eventTimestamp;
-            if (launchTimestamp != 0 && eventTimestamp != 0 && timeDistance > 30) continue;
+            if (launchTimestamp != 0 && eventTimestamp != 0 && timeDistance > LAUNCH_NEAR_SEC) continue;
 
             if (best < 0 || timeDistance < bestTimeDistance ||
                 (timeDistance == bestTimeDistance && indexDistance < bestIndexDistance)) {
@@ -189,13 +196,12 @@ bool getUserForPlayLaunch(u64 titleId, s32 launchIndex, u64 launchTimestamp, Use
 
         const s32 statsIndex = (s32)stats.last_entry_index;
         const s32 indexDistance = statsIndex >= launchIndex ? statsIndex - launchIndex : launchIndex - statsIndex;
-        if (indexDistance > 24) continue;
+        if (indexDistance > LAUNCH_NEAR_ENTRIES) continue;
 
-        const u64 statsTimestamp = stats.last_timestamp_network != 0 ? stats.last_timestamp_network
-                                                                      : stats.last_timestamp_user;
+        const u64 statsTimestamp = stats.last_timestamp_user;
         const u64 timeDistance = statsTimestamp >= launchTimestamp ? statsTimestamp - launchTimestamp
                                                                     : launchTimestamp - statsTimestamp;
-        if (launchTimestamp != 0 && statsTimestamp != 0 && timeDistance > 30) continue;
+        if (launchTimestamp != 0 && statsTimestamp != 0 && timeDistance > LAUNCH_NEAR_SEC) continue;
 
         if (bestUser < 0 || timeDistance < bestTimeDistance ||
             (timeDistance == bestTimeDistance && indexDistance < bestIndexDistance)) {
@@ -505,84 +511,69 @@ void updateTimeOffset(int64_t newOffset) {
 // through sleep (an 11-day sleep moved it exactly as far as the network
 // clock), and the journal's `timestamp_steady` sits a constant 12 s from what
 // timeGetStandardSteadyClockTimePoint reports — a different zero, not drift.
-static bool g_anchorsKnown = false;
-static int64_t g_networkOffset = 0;      // server minus network clock
-static int64_t g_steadyOffset = 0;       // server minus steady clock
-static int64_t g_networkMinusSteady = 0; // network minus steady clock, now
+static ClockAnchors g_anchors;
 
-u64 getSteadyNowSec() {
+s64 getSteadyNowSec() {
     TimeSteadyClockTimePoint point = {};
-    if (R_FAILED(timeGetStandardSteadyClockTimePoint(&point)) || point.time_point <= 0) return 0;
-    return (u64)point.time_point;
+    if (R_FAILED(timeGetStandardSteadyClockTimePoint(&point))) return 0;
+    return point.time_point;
 }
 
-static void adopt(int64_t* current, int64_t measured) {
-    if (!g_anchorsKnown || llabs(measured - *current) > CLOCK_OFFSET_HYSTERESIS_SEC) *current = measured;
+static void adopt(int64_t* current, int64_t measured, bool known) {
+    if (!known || llabs(measured - *current) > CLOCK_OFFSET_HYSTERESIS_SEC) *current = measured;
 }
 
 void updateClockAnchors(int64_t serverUtc) {
+    const s64 steady = getSteadyNowSec();
+    if (steady == 0) return;
+    adopt(&g_anchors.steadyOffset, serverUtc - steady, g_anchors.known);
+    g_anchors.known = true;
+
+    // A console that never synced its clock has no network time to give.
     u64 network = 0;
-    const u64 steady = getSteadyNowSec();
-    if (R_FAILED(timeGetCurrentTime(TimeType_NetworkSystemClock, &network)) || network == 0 || steady == 0) return;
-
-    adopt(&g_networkOffset, serverUtc - (int64_t)network);
-    adopt(&g_steadyOffset, serverUtc - (int64_t)steady);
-    adopt(&g_networkMinusSteady, (int64_t)network - (int64_t)steady);
-    g_anchorsKnown = true;
+    if (R_FAILED(timeGetCurrentTime(TimeType_NetworkSystemClock, &network)) || network == 0) return;
+    adopt(&g_anchors.networkOffset, serverUtc - (int64_t)network, g_anchors.networkKnown);
+    adopt(&g_anchors.networkMinusSteady, (int64_t)network - steady, g_anchors.networkKnown);
+    g_anchors.networkKnown = true;
 }
-
-// The day the Switch went on sale: nothing a journal holds is older, so a clock
-// reading earlier than this one is a reset clock, not a time.
-static const s64 SWITCH_RELEASE_EPOCH = 1488499200;  // 2017-03-03T00:00:00Z
 
 // What brings the journal's steady time onto the steady clock's scale
 // (measureJournalSteadySkew), as the newest entry shows it.
-static bool g_journalSteadySkewKnown = false;
-static int64_t g_journalSteadySkew = 0;
+static JournalSkew g_journalSkew;
 
 static ClockAnchors currentAnchors() {
-    ClockAnchors anchors;
-    anchors.known = g_anchorsKnown;
+    ClockAnchors anchors = g_anchors;
     anchors.userOffset = g_timeOffset;
-    anchors.networkOffset = g_networkOffset;
-    anchors.steadyOffset = g_steadyOffset;
-    anchors.networkMinusSteady = g_networkMinusSteady;
     return anchors;
 }
 
-s64 journalRealTime(u64 user, u64 network, u64 steady, u64 steadyNow, bool currentSteady) {
-    // Written before the steady clock last restarted — a flat battery resets it
-    // and the date with it — so its steady timestamp counts from another zero
-    // and today's anchors say nothing about it. Placed by today's, it put a
-    // 2023 launch in the last weeks (2026-12-01). The network clock is synced
-    // time; on a console whose journal spanned eight such restarts it never
-    // sat more than a day from the user clock, and where it is missing the
-    // user clock is what is left.
-    if (!currentSteady) {
-        const s64 latest = (s64)getCorrectedNowSec() + 3600;
-        if ((s64)network >= SWITCH_RELEASE_EPOCH && (s64)network <= latest) return (s64)network;
-        if ((s64)user >= SWITCH_RELEASE_EPOCH && (s64)user <= latest) return (s64)user;
-        return 0;
-    }
+// The latest a session can have ended: what the server takes, for clocks that
+// differ a little.
+#define LATEST_END_SLACK_SEC 3600
 
-    return placeCurrentRunEntry(currentAnchors(), g_journalSteadySkew, user, network, steady, steadyNow);
+s64 journalRealTime(u64 user, u64 network, s64 steady, s64 steadyNow, bool currentSteady) {
+    const ClockAnchors anchors = currentAnchors();
+    // By the steady clock where it can be read: nobody can move that one.
+    const s64 now = anchors.known && steadyNow != 0 ? steadyNow + anchors.steadyOffset : (s64)getCorrectedNowSec();
+    return placeJournalEntry(anchors, g_journalSkew, user, network, steady, steadyNow, currentSteady,
+                             now + LATEST_END_SLACK_SEC);
 }
 
-SkewReading measureJournalSteadyClock(u64 user, u64 network, u64 steady) {
+SkewReading measureJournalSteadyClock(u64 user, u64 network, s64 steady) {
     int64_t skew = 0;
     const SkewReading reading = measureJournalSteadySkew(currentAnchors(), user, network, steady, &skew);
     if (reading != SkewReading::Known) return reading;
-    g_journalSteadySkewKnown = true;
-    if (llabs(skew - g_journalSteadySkew) <= CLOCK_CONSISTENCY_SEC) return reading;
-    g_journalSteadySkew = skew;
+    g_journalSkew.known = true;
+    if (llabs(skew - g_journalSkew.seconds) <= CLOCK_CONSISTENCY_SEC) return reading;
+    g_journalSkew.seconds = skew;
     writeToLog("[Journal] The journal's steady clock is %llds off the system's; entries are placed with it.",
                (long long)-skew);
     return reading;
 }
 
 bool journalSteadySkew(int64_t* skew) {
-    *skew = g_journalSteadySkew;
-    return g_journalSteadySkewKnown;
+    *skew = g_journalSkew.seconds;
+    return g_journalSkew.known;
 }
 
 u64 parseIso8601(const char* text) {

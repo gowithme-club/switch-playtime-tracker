@@ -59,12 +59,17 @@ void writeTrace(const char* stage) {
     fclose(f);
 }
 
+static unsigned g_heapPeak = 0;
+
+unsigned heapUsedPeak() { return g_heapPeak; }
+
 void logHeapUsage(const char* where) {
     // uordblks/fordblks are what newlib has actually handed out and what is
     // still on its free lists. The gap between fordblks and the largest single
     // allocation that succeeds is fragmentation, which is why both the total and
     // the block count are worth printing.
     const struct mallinfo info = mallinfo();
+    if ((unsigned)info.uordblks > g_heapPeak) g_heapPeak = (unsigned)info.uordblks;
     writeToLog("[Heap] %s: %u KB in use, %u KB free across %u blocks.", where,
                (unsigned)(info.uordblks / 1024), (unsigned)(info.fordblks / 1024),
                (unsigned)info.ordblks);

@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "config.hpp"
+#include "http.hpp"
 #include "play_journal.hpp"
 #include "utilities.hpp"
 
@@ -14,17 +15,18 @@
 /// `playing` is NULL.
 ///
 /// On success `watermarkOut` receives the server's `sessionsWatermark` (empty
-/// string when the server reports null). Returns false on any transport or
-/// non-2xx failure — the caller just retries on the next cycle.
+/// string when the server reports null). A 2xx whose answer could not be read
+/// is a failure too, with the code "answer"; the caller just retries on the next
+/// cycle.
 ///
 /// `profileId` is the uid of the profile `account` names, empty when no
 /// profile could be told.
-bool ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 startedAtSec, const std::string& account,
-                     const std::string& profileId, std::string* watermarkOut);
+HttpResult ingestHeartbeat(const IngestConfig& cfg, const AppInfo* playing, u64 startedAtSec,
+                           const std::string& account, const std::string& profileId, std::string* watermarkOut);
 
 /// GETs /ingest/v1/sync: the server's `sessionsWatermark`, and the real time
 /// from the answer's `Date`, without saying anything about the console.
-bool ingestSync(const IngestConfig& cfg, std::string* watermarkOut);
+HttpResult ingestSync(const IngestConfig& cfg, std::string* watermarkOut);
 
 /// Every profile the console has, sent with every heartbeat from then on: the
 /// uids as `profiles`, so the site can tell a removed profile from one whose
@@ -76,6 +78,19 @@ const char* ingestLatestVersion();
 /// can say the history is still arriving and how far it has come.
 void ingestSetJournal(int behind, const std::string& through);
 
+/// How the module does, sent as `diagnostics` with every heartbeat from the
+/// first call on: what support would otherwise ask the person for a report to
+/// learn.
+struct IngestDiagnostics {
+    unsigned uptimeSec = 0;   ///< since the module started
+    unsigned heapLow = 0;     ///< the least memory it has had free, in bytes
+    int entries = 0;          ///< the play journal's length; 0 before it was read
+    unsigned failures = 0;    ///< requests that failed
+    const char* error = "";   ///< code of what keeps the history from going up now
+    unsigned skipped = 0;     ///< sessions the server would not take, left out
+};
+void ingestSetDiagnostics(const IngestDiagnostics& diagnostics);
+
 /// One session the server newly stored, as it named and timed it.
 struct IngestStoredSession {
     std::string titleName;  ///< server's name, or the bare title id
@@ -87,7 +102,8 @@ struct IngestStoredSession {
 
 /// What one play-sessions POST achieved, for the toast after a backfill.
 struct IngestBatchResult {
-    int accepted = 0;      ///< rows the server newly took; duplicates count 0
+    int accepted = 0;      ///< rows the server newly took
+    int duplicates = 0;    ///< rows it had already
     int recent = 0;        ///< of those, how many ended within the last two days
     int totalSeconds = 0;  ///< summed over every accepted row
     /// How old a stored session may be and still get a toast. The first run
@@ -107,7 +123,8 @@ struct IngestBatchResult {
 /// focus-time calculation, filtering and deduplication. `sessions` is consumed:
 /// it is emptied and its memory freed once the body has gone out, before the
 /// answer arrives.
-/// Returns false when the batch did not go or its answer could not be read.
-/// `resultOut`, when non-NULL, is filled from the answer, and left empty then.
-bool ingestPlaySessions(const IngestConfig& cfg, std::vector<PlayJournalSession>* sessions,
-                        std::string* watermarkOut, IngestBatchResult* resultOut = NULL);
+/// Fails with the code "answer" when the server took the batch and its answer
+/// could not be read. `resultOut`, when non-NULL, is filled from the answer,
+/// and left empty when the batch failed.
+HttpResult ingestPlaySessions(const IngestConfig& cfg, std::vector<PlayJournalSession>* sessions,
+                              std::string* watermarkOut, IngestBatchResult* resultOut = NULL);

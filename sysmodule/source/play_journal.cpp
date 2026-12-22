@@ -43,56 +43,43 @@
 // kept suspended. Past it the scan starts where the bisection put it, and says so.
 #define BACKTRACK_MAX_READS 256
 
+// How often one read of the journal is tried, and how far apart: pdm has busy
+// moments.
+#define READ_ATTEMPTS 3
+#define READ_RETRY_NS 100000000ULL
+
+// How many reads back from the end the newest entries are looked for, when the
+// very newest cannot be read.
+#define NEWEST_MAX_READS 32
+
 // A steady timestamp lower than the one before it by more than this marks a
 // restart of the steady clock; within one run it never goes down at all.
 #define STEADY_RESTART_SLACK_SEC 60
 
-// Titles whose launches the journal cannot attribute, already written to the
-// log once, so the same line is not put on the SD card on every heartbeat for
-// the rest of the console's uptime.
-static std::vector<u64> g_unattributedTitlesReported;
-static const size_t UNATTRIBUTED_TITLES_REPORT_LIMIT = 32;
+// Titles whose launches the journal cannot attribute, or cannot date, already
+// written to the log once, so the same line is not put on the SD card on every
+// heartbeat for the rest of the console's uptime.
+static std::vector<u64> g_ownerlessReported;
+static std::vector<u64> g_undatedReported;
+static const size_t TITLES_REPORT_LIMIT = 32;
 
 // True the first time it is asked about a title. Past the limit it stops
 // remembering and starts saying true again — a full list means something is
 // very wrong, and the log is how it would be found.
-static bool firstReportForTitle(u64 titleId) {
-    for (u64 reported : g_unattributedTitlesReported) {
-        if (reported == titleId) return false;
+static bool firstReport(std::vector<u64>* reported, u64 titleId) {
+    for (u64 known : *reported) {
+        if (known == titleId) return false;
     }
-
-    if (g_unattributedTitlesReported.size() < UNATTRIBUTED_TITLES_REPORT_LIMIT) {
-        g_unattributedTitlesReported.push_back(titleId);
-    }
+    if (reported->size() < TITLES_REPORT_LIMIT) reported->push_back(titleId);
     return true;
 }
 
-static s64 daysFromCivil(s64 year, unsigned month, unsigned day) {
-    year -= month <= 2;
-    const s64 era = (year >= 0 ? year : year - 399) / 400;
-    const unsigned yoe = (unsigned)(year - era * 400);
-    const unsigned doy = (153 * (month + (month > 2 ? -3 : 9)) + 2) / 5 + day - 1;
-    const unsigned doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    return era * 146097 + (s64)doe - 719468;
-}
+// Set while the whole journal is read in one pass (collectWholeJournal): the
+// slices are all kept, and whoever sends them cuts the batches.
+static JournalReader* g_wholeJournal = NULL;
+static JournalLeftOut g_leftOut;
 
-static s64 parseServerWatermark(const std::string& value) {
-    if (value.empty()) return 0;
-
-    int year = 0;
-    int month = 0;
-    int day = 0;
-    int hour = 0;
-    int minute = 0;
-    int second = 0;
-    if (sscanf(value.c_str(), "%d-%d-%dT%d:%d:%d", &year, &month, &day, &hour, &minute, &second) != 6) return 0;
-    if (month < 1 || month > 12 || day < 1 || day > 31 || hour < 0 || hour > 23 || minute < 0 || minute > 59 ||
-        second < 0 || second > 60) {
-        return 0;
-    }
-
-    return daysFromCivil(year, (unsigned)month, (unsigned)day) * 86400 + hour * 3600 + minute * 60 + second;
-}
+const JournalLeftOut& playJournalLeftOut() { return g_leftOut; }
 
 const char* playJournalEventTypeName(PlayJournalEventType type) {
     switch (type) {
@@ -138,18 +125,26 @@ static bool appletEventType(u8 raw, PlayJournalEventType* out) {
     }
 }
 
-// Where to begin reading, given what the server already has.
-//
-// The journal holds every launch the console has ever seen and only grows, and
-// the sessions worth sending are always at its end. Walking to them from entry
-// zero is what made a scan take thirteen seconds on a console with a few
-// thousand entries: the cost is not the parsing but one IPC round trip to pdm —
-// and through it to the internal storage — per thirty-two entries.
-//
-// The journal is chronological and QueryPlayEvent takes an arbitrary offset, so
-// the tail can be found by bisection instead: about a dozen probes rather than
-// hundreds of sequential reads. Returning 0 is always safe — it is the old
-// behaviour — so every probe that cannot answer falls back to it.
+// Reads `wanted` entries from `from` on. Where the read beside this one failed
+// too (`besideUnread`), one try is enough: damage runs on for hundreds of entries.
+static bool readEntries(s32 from, PdmPlayEvent* buffer, s32 wanted, bool besideUnread, s32* count) {
+    Result rc = 0;
+    for (int attempt = 0; attempt < (besideUnread ? 1 : READ_ATTEMPTS); attempt++) {
+        if (attempt > 0) svcSleepThread(READ_RETRY_NS);
+        *count = 0;
+        memset(buffer, 0, sizeof(PdmPlayEvent) * wanted);
+        rc = pdmqryQueryPlayEvent(from, buffer, wanted, count);
+        if (R_SUCCEEDED(rc)) return true;
+    }
+    *count = 0;
+    static s32 said = -1;
+    if (!besideUnread && said != from) {
+        said = from;
+        writeToLog("[Journal] Could not read %d entries from %d on (0x%08X).", wanted, from, rc);
+    }
+    return false;
+}
+
 static bool applicationEventType(const PdmPlayEvent& raw, PlayJournalEventType* out) {
     if (raw.play_event_type != PdmPlayEventType_Applet) return false;
     if (raw.event_data.applet.applet_id != AppletId_application ||
@@ -197,27 +192,45 @@ static s32 backUpToOpenLaunch(s32 start, PdmPlayEvent* buffer) {
 // module, reading back from the end: the clock restarts only with the console.
 static s32 g_steadyRunStart = -1;
 
-static s32 findSteadyRunStart(s32 total, PdmPlayEvent* buffer) {
-    u64 later = 0;
+// Finds it. On a console whose clock never restarted this reads the whole
+// journal, so whoever reads the whole journal is told how far it is. `searched`
+// is how many entries it read. False when it was stopped.
+static bool findSteadyRunStart(s32 total, PdmPlayEvent* buffer, s32* searched) {
+    s64 later = 0;
     bool haveLater = false;
+    bool unread = false;
+    // The run holds everything from here on. What cannot be read before it may
+    // be of either run, and counts as older: placed by its network time.
+    s32 runStart = total;
+    g_steadyRunStart = -1;
 
     for (s32 position = total; position > 0;) {
+        *searched = total - position;
+        if (g_wholeJournal != NULL && !g_wholeJournal->reached(*searched, 2 * total)) return false;
         const s32 from = position > PDM_READ_WINDOW ? position - PDM_READ_WINDOW : 0;
         s32 count = 0;
-        memset(buffer, 0, sizeof(PdmPlayEvent) * PDM_READ_WINDOW);
-        if (R_FAILED(pdmqryQueryPlayEvent(from, buffer, position - from, &count)) || count <= 0) return -1;
+        unread = !readEntries(from, buffer, position - from, unread, &count);
 
         for (s32 i = count - 1; i >= 0; i--) {
-            const u64 steady = buffer[i].timestamp_steady;
-            if (haveLater && steady > later + STEADY_RESTART_SLACK_SEC) return from + i + 1;
+            const s64 steady = (s64)buffer[i].timestamp_steady;
+            if (steady == 0) continue;
+            if (haveLater && steady > later + STEADY_RESTART_SLACK_SEC) {
+                g_steadyRunStart = runStart;
+                writeToLog("[Journal] The steady clock last restarted at entry %d of %d; older entries are placed "
+                           "by their network time.", g_steadyRunStart, total);
+                return true;
+            }
             later = steady;
             haveLater = true;
+            runStart = from + i;
         }
 
         position = from;
     }
 
-    return 0;
+    *searched = total;
+    g_steadyRunStart = unread ? runStart : 0;
+    return true;
 }
 
 static bool inCurrentSteadyRun(s32 entryIndex) {
@@ -226,36 +239,83 @@ static bool inCurrentSteadyRun(s32 entryIndex) {
 
 // The newest entries of the current steady run measure the journal's steady
 // time against the steady clock (measureJournalSteadyClock) before any entry is
-// placed: the first, from the newest, that can. False when none can and one of
+// placed: the first, from the newest, that can. Unclear when none can and one of
 // them sits far from the steady clock: the user clock was moved after the last
 // entry, and placing by a gap nobody has measured would put sessions months
 // away. The next game writes an entry that measures it.
-static bool measureNewestEntry(s32 total, PdmPlayEvent* buffer) {
-    const s32 from = total > PDM_READ_WINDOW ? total - PDM_READ_WINDOW : 0;
+static JournalScan measureNewestEntry(s32 total, PdmPlayEvent* buffer) {
+    s32 from = total;
     s32 count = 0;
-    memset(buffer, 0, sizeof(PdmPlayEvent) * PDM_READ_WINDOW);
-    if (R_FAILED(pdmqryQueryPlayEvent(from, buffer, total - from, &count)) || count <= 0) return false;
+    bool unread = false;
+    for (int reads = 0; count == 0 && from > 0 && reads < NEWEST_MAX_READS; reads++) {
+        const s32 end = from;
+        from = end > PDM_READ_WINDOW ? end - PDM_READ_WINDOW : 0;
+        unread = !readEntries(from, buffer, end - from, unread, &count);
+    }
+    if (count == 0) return JournalScan::Unreadable;
 
     bool unclear = false;
     for (s32 i = count - 1; i >= 0 && inCurrentSteadyRun(from + i); i--) {
         const PdmPlayEvent& entry = buffer[i];
         const SkewReading reading =
-            measureJournalSteadyClock(entry.timestamp_user, entry.timestamp_network, entry.timestamp_steady);
-        if (reading == SkewReading::Known) return true;
+            measureJournalSteadyClock(entry.timestamp_user, entry.timestamp_network, (s64)entry.timestamp_steady);
+        if (reading == SkewReading::Known) return JournalScan::Read;
         unclear = unclear || reading == SkewReading::Unclear;
     }
     int64_t skew = 0;
-    return !unclear || journalSteadySkew(&skew);
+    return !unclear || journalSteadySkew(&skew) ? JournalScan::Read : JournalScan::Unclear;
 }
 
-static s32 findScanStart(s32 total, s64 watermarkEpoch, u64 steadyNow) {
+// What placing an entry needs: where the current steady run begins, looked for
+// once, and how the journal's steady time sits against the clock's, measured
+// every time. `searched` entries were read for it.
+static JournalScan prepareClocks(s32 total, PdmPlayEvent* buffer, s32* searched) {
+    *searched = 0;
+    int64_t skewBefore = 0, skew = 0;
+    const bool measuredBefore = journalSteadySkew(&skewBefore);
+    JournalScan measured = JournalScan::Read;
+    if (g_steadyRunStart >= 0) {
+        measured = measureNewestEntry(total, buffer);
+        journalSteadySkew(&skew);
+    }
+    // Another gap: the steady clock may have restarted before the module
+    // started, with no entry to show it until now.
+    if (g_steadyRunStart < 0 || (measuredBefore && skew != skewBefore)) {
+        if (!findSteadyRunStart(total, buffer, searched)) return JournalScan::Stopped;
+        measured = measureNewestEntry(total, buffer);
+        // pdm has stopped answering, so the search may have ended early.
+        if (measured == JournalScan::Unreadable) g_steadyRunStart = -1;
+    }
+    if (measured == JournalScan::Unclear) {
+        static bool waitAnnounced = false;
+        if (!waitAnnounced) {
+            waitAnnounced = true;
+            writeToLog("[Journal] The newest entries do not show how the clocks relate; the scan waits for a new one.");
+        }
+    }
+    return measured;
+}
+
+// Where to begin reading, given what the server already has.
+//
+// The journal holds every launch the console has ever seen and only grows, and
+// the sessions worth sending are always at its end. Walking to them from entry
+// zero is what made a scan take thirteen seconds on a console with a few
+// thousand entries: the cost is not the parsing but one IPC round trip to pdm —
+// and through it to the internal storage — per thirty-two entries.
+//
+// The journal is chronological and QueryPlayEvent takes an arbitrary offset, so
+// the tail can be found by bisection instead: about a dozen probes rather than
+// hundreds of sequential reads. Too early a start is always safe, only slower,
+// so a probe that cannot answer counts as newer than the watermark.
+static s32 findScanStart(s32 total, s64 after, s64 steadyNow) {
     // Nothing on the server yet: the oldest sessions are the ones owed, and the
     // scan stops on its own after maxSessions of them. Starting at zero is both
     // correct and cheap here.
-    if (watermarkEpoch == 0) return 0;
+    if (after == 0) return 0;
     if (total <= PDM_READ_WINDOW) return 0;
 
-    const s64 target = watermarkEpoch - SCAN_START_LOOKBACK_SEC;
+    const s64 target = after - SCAN_START_LOOKBACK_SEC;
     s32 low = 0;
     s32 high = total;  // Lowest index known to be newer than the target.
 
@@ -264,22 +324,23 @@ static s32 findScanStart(s32 total, s64 watermarkEpoch, u64 steadyNow) {
 
         PdmPlayEvent probe[PDM_PROBE_WINDOW] = {};
         s32 count = 0;
-        if (R_FAILED(pdmqryQueryPlayEvent(middle, probe, PDM_PROBE_WINDOW, &count)) || count <= 0) return 0;
+        if (R_FAILED(pdmqryQueryPlayEvent(middle, probe, PDM_PROBE_WINDOW, &count))) count = 0;
 
-        // Not every entry carries a user timestamp. Take the first that does:
+        // Not every entry can be placed in time. Take the first that can:
         // timestamps do not decrease, so an answer read slightly past `middle`
-        // can only move the result earlier, which is the safe direction.
+        // can only move the result earlier, which is the safe direction. So
+        // does taking a stretch of entries without one for newer.
+        //
+        // Real time, not the user clock: a clock moved since makes the user
+        // timestamps jump, and a bisection over them lands anywhere.
         s64 timestamp = 0;
         for (s32 i = 0; i < count && timestamp == 0; i++) {
             if (probe[i].timestamp_user == 0) continue;
             timestamp = journalRealTime(probe[i].timestamp_user, probe[i].timestamp_network,
-                                        probe[i].timestamp_steady, steadyNow, inCurrentSteadyRun(middle + i));
+                                        (s64)probe[i].timestamp_steady, steadyNow, inCurrentSteadyRun(middle + i));
         }
-        if (timestamp == 0) return 0;
 
-        // Real time, not the user clock: a clock moved since makes the user
-        // timestamps jump, and a bisection over them lands anywhere.
-        if (timestamp > target) {
+        if (timestamp == 0 || timestamp > target) {
             high = middle;
         } else {
             low = middle + 1;
@@ -304,13 +365,10 @@ struct PendingSession {
     /// by a launch and by the profiles the launch named (splitSession).
     bool needsLaunch = false;
     bool isContinuation = false;
-    std::vector<std::string> carriedAccounts;
+    /// The logins of the launch so far, their account and its profile alone.
+    std::vector<PlayJournalEvent> carriedAccounts;
     PlayJournalSession value;
 };
-
-// Set while the whole journal is read in one pass (collectWholeJournal): the
-// slices are all kept, and whoever sends them cuts the batches.
-static JournalReader* g_wholeJournal = NULL;
 
 static bool hasFocus(const PlayJournalSession& session) {
     for (const PlayJournalEvent& event : session.events) {
@@ -337,9 +395,10 @@ static void appendEvent(PendingSession* session, const PlayJournalEvent& event, 
         session->needsLaunch = false;
         session->value.events.push_back(
             {PlayJournalEventType::Launch, event.clockTimestamp, event.steadyTimestamp, std::string()});
-        for (const std::string& account : session->carriedAccounts) {
-            session->value.events.push_back(
-                {PlayJournalEventType::AccountLogin, event.clockTimestamp, event.steadyTimestamp, account});
+        for (PlayJournalEvent login : session->carriedAccounts) {
+            login.clockTimestamp = event.clockTimestamp;
+            login.steadyTimestamp = event.steadyTimestamp;
+            session->value.events.push_back(login);
         }
         session->carriedAccounts.clear();
     }
@@ -357,7 +416,7 @@ static void appendEvent(PendingSession* session, const PlayJournalEvent& event, 
     }
 }
 
-static void finishSession(const IngestConfig& cfg, PendingSession* session, s64 watermark, u64 steadyNow,
+static void finishSession(const IngestConfig& cfg, PendingSession* session, s64 after, s64 steadyNow,
                           std::vector<PlayJournalSession>* out, bool* batchFull) {
     if (!session->active || session->lastBoundaryTimestamp == 0) {
         *session = PendingSession{};
@@ -378,9 +437,21 @@ static void finishSession(const IngestConfig& cfg, PendingSession* session, s64 
     // slice decades away, where the server refused it and every later slice
     // queued behind it (2026-11-26).
     const s64 correctedEnd = journalRealTime(session->lastBoundaryTimestamp, session->lastBoundaryNetwork,
-                                             session->lastBoundarySteady, steadyNow,
+                                             (s64)session->lastBoundarySteady, steadyNow,
                                              inCurrentSteadyRun(session->lastBoundaryEntry));
-    if (correctedEnd <= watermark) {
+    // No clock of its own gives a date it could have been played on.
+    if (correctedEnd == 0) {
+        g_leftOut.undated++;
+        if (firstReport(&g_undatedReported, session->value.titleId)) {
+            writeToLog("[Journal] Dropping %016llX: its clocks give no possible date (user %llu, network %llu, "
+                       "steady %lld).", (unsigned long long)session->value.titleId,
+                       (unsigned long long)session->lastBoundaryTimestamp,
+                       (unsigned long long)session->lastBoundaryNetwork, (long long)session->lastBoundarySteady);
+        }
+        *session = PendingSession{};
+        return;
+    }
+    if (correctedEnd <= after) {
         *session = PendingSession{};
         return;
     }
@@ -392,9 +463,14 @@ static void finishSession(const IngestConfig& cfg, PendingSession* session, s64 
         *session = PendingSession{};
         return;
     }
+    session->value.endedAt = correctedEnd;
     session->value.clockOffsetSeconds = correctedEnd - (s64)session->lastBoundaryTimestamp;
-    if (llabs(session->value.clockOffsetSeconds - g_timeOffset) > 60) {
-        writeToLog("[Journal] %016llX was written under another user clock: its offset is %llds, today's %llds.",
+    // Said when it changes: years of play may have been written under the same.
+    static s64 offsetSaid = 0;
+    if (llabs(session->value.clockOffsetSeconds - g_timeOffset) > 60 &&
+        llabs(session->value.clockOffsetSeconds - offsetSaid) > 60) {
+        offsetSaid = session->value.clockOffsetSeconds;
+        writeToLog("[Journal] From %016llX on, written under another user clock: its offset is %llds, today's %llds.",
                    (unsigned long long)session->value.titleId, (long long)session->value.clockOffsetSeconds,
                    (long long)g_timeOffset);
     }
@@ -445,7 +521,7 @@ static void finishSession(const IngestConfig& cfg, PendingSession* session, s64 
             session->value.accountHint = resolveServerAccount(cfg, &user);
             session->value.accountHintProfileId = user.uid_string;
 
-            if (firstReportForTitle(session->value.titleId)) {
+            if (firstReport(&g_ownerlessReported, session->value.titleId)) {
                 writeToLog("[Journal] %016llX names no account — filing its sessions under %s, as live status did.",
                            (unsigned long long)session->value.titleId, session->value.accountHint.c_str());
             }
@@ -467,7 +543,7 @@ static void finishSession(const IngestConfig& cfg, PendingSession* session, s64 
             // Said once per title. Unlike a drop these sessions do reach the
             // server and do advance the watermark, so a repeat means the server
             // refused them and the line is worth seeing again.
-            if (firstReportForTitle(session->value.titleId)) {
+            if (firstReport(&g_ownerlessReported, session->value.titleId)) {
                 writeToLog("[Journal] %016llX names no account — filing its sessions under %s.",
                            (unsigned long long)session->value.titleId, session->value.accountHint.c_str());
             }
@@ -484,10 +560,11 @@ static void finishSession(const IngestConfig& cfg, PendingSession* session, s64 
     // but a silent drop would be a hole in the record nobody could see, so each
     // one says which title and when.
     if (!session->hasAccountLogin && session->value.accountHint.empty()) {
+        g_leftOut.ownerless++;
         // Said once per title, not once per scan. A dropped session never
         // advances the watermark, so every later scan finds it again and would
         // report it again — forever, at one line per heartbeat.
-        if (firstReportForTitle(session->value.titleId)) {
+        if (firstReport(&g_ownerlessReported, session->value.titleId)) {
             writeToLog("[Journal] Dropping %016llX: the journal names no account for this launch, "
                        "and no defaultUid is set.",
                        (unsigned long long)session->value.titleId);
@@ -507,14 +584,14 @@ static void finishSession(const IngestConfig& cfg, PendingSession* session, s64 
 // other slice. The cut falls where it does on every scan — the same events, the
 // same limit — so a part already sent is recognised by the watermark and
 // skipped, and its rows keep their keys.
-static void splitSession(const IngestConfig& cfg, PendingSession* session, s64 watermark, u64 steadyNow,
+static void splitSession(const IngestConfig& cfg, PendingSession* session, s64 after, s64 steadyNow,
                          std::vector<PlayJournalSession>* out, bool* batchFull) {
     const u64 titleId = session->value.titleId;
 
     // A whole budget of events without one focus loss is not something a real
     // journal holds; there is nowhere to cut, so the launch is dropped, aloud.
     if (session->lastBoundaryEnd == 0) {
-        if (firstReportForTitle(titleId)) {
+        if (firstReport(&g_ownerlessReported, titleId)) {
             writeToLog("[Journal] Dropping %016llX: %d events without a focus loss to cut at.",
                        (unsigned long long)titleId, MAX_EVENTS_PER_SESSION);
         }
@@ -533,8 +610,8 @@ static void splitSession(const IngestConfig& cfg, PendingSession* session, s64 w
     for (const PlayJournalEvent& event : session->value.events) {
         if (event.type != PlayJournalEventType::AccountLogin || event.account.empty()) continue;
         bool carried = false;
-        for (const std::string& account : rest.carriedAccounts) carried = carried || account == event.account;
-        if (!carried) rest.carriedAccounts.push_back(event.account);
+        for (const PlayJournalEvent& login : rest.carriedAccounts) carried = carried || login.account == event.account;
+        if (!carried) rest.carriedAccounts.push_back(event);
     }
 
     std::vector<PlayJournalEvent>& events = session->value.events;
@@ -543,7 +620,7 @@ static void splitSession(const IngestConfig& cfg, PendingSession* session, s64 w
     events.resize(session->lastBoundaryEnd);
 
     const size_t sentBefore = out->size();
-    finishSession(cfg, session, watermark, steadyNow, out, batchFull);
+    finishSession(cfg, session, after, steadyNow, out, batchFull);
     if (out->size() > sentBefore) {
         writeToLog("[Journal] %016llX ran past %d events; sending it in parts.", (unsigned long long)titleId,
                    MAX_EVENTS_PER_SESSION);
@@ -566,14 +643,14 @@ void playJournalProgress(s32* position, s32* total) {
     *total = g_scanTotal;
 }
 
-bool collectPendingPlaySessions(const IngestConfig& cfg, const std::string& watermark, size_t maxSessions,
-                                std::vector<PlayJournalSession>* out) {
-    if (out == NULL || maxSessions == 0) return false;
+JournalScan collectPendingPlaySessions(const IngestConfig& cfg, s64 after, size_t maxSessions,
+                                       std::vector<PlayJournalSession>* out) {
     out->clear();
+    g_leftOut = JournalLeftOut{};
 
     if (!openUserServices()) {
         writeToLog("[Journal] Could not open acc/pdm services.");
-        return false;
+        return JournalScan::Unreadable;
     }
 
     s32 total = 0;
@@ -582,51 +659,26 @@ bool collectPendingPlaySessions(const IngestConfig& cfg, const std::string& wate
     Result rc = pdmqryGetAvailablePlayEventRange(&total, &start, &end);
     if (R_FAILED(rc) || total <= 0) {
         closeUserServices();
-        return R_SUCCEEDED(rc);
+        if (R_SUCCEEDED(rc)) return JournalScan::Read;
+        writeToLog("[Journal] pdmqryGetAvailablePlayEventRange failed (0x%08X).", rc);
+        return JournalScan::Unreadable;
     }
 
-    const s64 watermarkEpoch = parseServerWatermark(watermark);
-    const u64 steadyNow = getSteadyNowSec();
+    const s64 steadyNow = getSteadyNowSec();
     bool batchFull = false;
     PendingSession current;
     PdmPlayEvent events[PDM_READ_WINDOW] = {};
-    // QueryPlayEvent uses a zero-based offset into the available event stream.
-    // The range's start/end values are not valid offsets on all firmwares.
-    bool placeable = g_steadyRunStart >= 0;
-    int64_t skewBefore = 0;
-    if (placeable) {
-        const bool measuredBefore = journalSteadySkew(&skewBefore);
-        placeable = measureNewestEntry(total, events);
-        // Another gap: the steady clock may have restarted before the module
-        // started, with no entry to show it until now.
-        int64_t skew = 0;
-        journalSteadySkew(&skew);
-        if (measuredBefore && skew != skewBefore) g_steadyRunStart = -1;
-    }
-    if (g_steadyRunStart < 0) {
-        g_steadyRunStart = findSteadyRunStart(total, events);
-        if (g_steadyRunStart > 0) {
-            writeToLog("[Journal] The steady clock last restarted at entry %d of %d; older entries are placed "
-                       "by their network time.", g_steadyRunStart, total);
-        } else if (g_steadyRunStart < 0) {
-            writeToLog("[Journal] Could not find where the steady clock last restarted; the scan waits.");
-            closeUserServices();
-            return false;
-        }
-        placeable = measureNewestEntry(total, events);
-    }
-    if (!placeable) {
-        static bool waitAnnounced = false;
-        if (!waitAnnounced) {
-            waitAnnounced = true;
-            writeToLog("[Journal] The newest entries do not show how the clocks relate; the scan waits for a new one.");
-        }
+    s32 searched = 0;
+    const JournalScan clocks = prepareClocks(total, events, &searched);
+    if (clocks != JournalScan::Read) {
         closeUserServices();
-        return false;
+        return clocks;
     }
 
+    // QueryPlayEvent uses a zero-based offset into the available event stream.
+    // The range's start/end values are not valid offsets on all firmwares.
     writeTrace("      pdm: findScanStart (bisection)");
-    s32 offset = findScanStart(total, watermarkEpoch, steadyNow);
+    s32 offset = findScanStart(total, after, steadyNow);
     if (offset > 0) offset = backUpToOpenLaunch(offset, events);
     g_scanPosition = offset;
     g_scanTotal = total;
@@ -639,16 +691,48 @@ bool collectPendingPlaySessions(const IngestConfig& cfg, const std::string& wate
         writeToLog("[Journal] The play journal holds %d entries; this scan starts at %d.", total, offset);
     }
 
-    bool stopped = false;
-    while (out->size() < maxSessions && !batchFull && offset < total) {
-        if (g_wholeJournal != NULL && !g_wholeJournal->reached(offset - g_scanPosition, total - g_scanPosition)) {
-            stopped = true;
+    // The search above is part of the same wait, for whoever watches it.
+    const s32 work = searched + total - g_scanPosition;
+    JournalScan scan = JournalScan::Read;
+    // Where the entries that cannot be read begin, while the scan is in them.
+    // They are passed over and the launches in them left out, which must not
+    // cost the person everything played since.
+    s32 unreadFrom = -1;
+    bool cutShort = false;  // `out` ends with the launch they cut, up to its last focus loss
+    while ((unreadFrom >= 0 || (out->size() < maxSessions && !batchFull)) && offset < total) {
+        if (g_wholeJournal != NULL && !g_wholeJournal->reached(searched + offset - g_scanPosition, work)) {
+            scan = JournalScan::Stopped;
             break;
         }
+        // The same windows wherever a scan starts: what cannot be read cuts a
+        // launch at the same place every time, so its rows keep their keys.
+        const s32 wanted = PDM_READ_WINDOW - offset % PDM_READ_WINDOW;
         s32 count = 0;
-        memset(events, 0, sizeof(events));
-        rc = pdmqryQueryPlayEvent(offset, events, PDM_READ_WINDOW, &count);
-        if (R_FAILED(rc) || count <= 0) break;
+        if (!readEntries(offset, events, wanted, unreadFrom >= 0, &count)) {
+            if (unreadFrom < 0) {
+                unreadFrom = offset;
+                const size_t before = out->size();
+                finishSession(cfg, &current, after, steadyNow, out, &batchFull);
+                cutShort = out->size() > before;
+            }
+            offset += wanted;
+            continue;
+        }
+        if (unreadFrom >= 0) {
+            // Read by now, they are no damage: pdm was busy. The next scan reads
+            // on from there.
+            if (readEntries(unreadFrom, events, PDM_READ_WINDOW - unreadFrom % PDM_READ_WINDOW, true, &count)) break;
+            g_leftOut.unread += offset - unreadFrom;
+            static s32 said = -1;
+            if (said != unreadFrom) {
+                said = unreadFrom;
+                writeToLog("[Journal] Left out what was played in entries %d to %d: they cannot be read.", unreadFrom,
+                           offset - 1);
+            }
+            unreadFrom = -1;
+            continue;
+        }
+        if (count <= 0) break;
 
         for (s32 i = 0; i < count && out->size() < maxSessions && !batchFull; i++) {
             const s32 entryIndex = offset + i;
@@ -662,7 +746,7 @@ bool collectPendingPlaySessions(const IngestConfig& cfg, const std::string& wate
                 if (type == PlayJournalEventType::Launch) {
                     // A new launch closes a crash-truncated predecessor at its
                     // last focus loss, exactly as NX Activity Log does.
-                    finishSession(cfg, &current, watermarkEpoch, steadyNow, out, &batchFull);
+                    finishSession(cfg, &current, after, steadyNow, out, &batchFull);
                     if (out->size() >= maxSessions || batchFull) break;
                     startSession(&current, titleId, entryIndex, raw);
                     continue;
@@ -673,10 +757,10 @@ bool collectPendingPlaySessions(const IngestConfig& cfg, const std::string& wate
                             raw.timestamp_network, entryIndex);
 
                 if (type == PlayJournalEventType::Exit) {
-                    finishSession(cfg, &current, watermarkEpoch, steadyNow, out, &batchFull);
+                    finishSession(cfg, &current, after, steadyNow, out, &batchFull);
                     if (batchFull) break;
                 } else if (current.value.events.size() >= MAX_EVENTS_PER_SESSION) {
-                    splitSession(cfg, &current, watermarkEpoch, steadyNow, out, &batchFull);
+                    splitSession(cfg, &current, after, steadyNow, out, &batchFull);
                 }
             } else if (raw.play_event_type == PdmPlayEventType_Account && current.active &&
                        (raw.event_data.account.type == 0 || raw.event_data.account.type == 1)) {
@@ -694,49 +778,46 @@ bool collectPendingPlaySessions(const IngestConfig& cfg, const std::string& wate
                 appendEvent(&current, {type, raw.timestamp_user, raw.timestamp_steady, account, profileId},
                             raw.timestamp_network, entryIndex);
                 if (current.value.events.size() >= MAX_EVENTS_PER_SESSION) {
-                    splitSession(cfg, &current, watermarkEpoch, steadyNow, out, &batchFull);
+                    splitSession(cfg, &current, after, steadyNow, out, &batchFull);
                 }
             }
         }
 
         offset += count;
-        if (count < PDM_READ_WINDOW) break;
+    }
+    if (unreadFrom >= 0 && scan == JournalScan::Read) {
+        scan = JournalScan::Unreadable;
+        // The rest of that launch may read the next time: it goes up whole then.
+        if (cutShort) out->pop_back();
     }
 
     closeUserServices();
 
-    if (stopped) {
-        out->clear();
-        return false;
-    }
-    if (R_FAILED(rc)) {
-        writeToLog("[Journal] pdmqryQueryPlayEvent failed at %d (0x%08X).", offset, rc);
-        out->clear();
-        return false;
-    }
-
     // Named only now, with acc and pdm:qry closed, and only the sessions that
-    // go: the scan itself meets every launch since the watermark.
+    // go: the scan itself meets every launch since `after`.
     for (PlayJournalSession& session : *out) {
-        if (g_wholeJournal != NULL && !g_wholeJournal->reached(total - g_scanPosition, total - g_scanPosition)) {
-            out->clear();
-            return false;
-        }
+        if (g_wholeJournal != NULL && !g_wholeJournal->reached(work, work)) scan = JournalScan::Stopped;
+        if (scan == JournalScan::Stopped) break;
         char name[513] = {};
         if (getTitleName(session.titleId, name, sizeof(name))) session.consoleTitle = name;
     }
+    if (scan == JournalScan::Stopped) {
+        out->clear();
+        return scan;
+    }
 
     if (!out->empty()) {
-        writeToLog("[Journal] Prepared %u closed session(s) newer than %s.", (unsigned)out->size(),
-                   watermark.empty() ? "the beginning" : watermark.c_str());
+        char since[32] = "the beginning";
+        if (after != 0) formatIso8601((u64)after, since, sizeof(since));
+        writeToLog("[Journal] Prepared %u closed session(s) newer than %s.", (unsigned)out->size(), since);
     }
-    return true;
+    return scan;
 }
 
-bool collectWholeJournal(const IngestConfig& cfg, const std::string& watermark, JournalReader* reader,
-                         std::vector<PlayJournalSession>* out) {
+JournalScan collectWholeJournal(const IngestConfig& cfg, s64 after, JournalReader* reader,
+                                std::vector<PlayJournalSession>* out) {
     g_wholeJournal = reader;
-    const bool read = collectPendingPlaySessions(cfg, watermark, SIZE_MAX, out);
+    const JournalScan scan = collectPendingPlaySessions(cfg, after, SIZE_MAX, out);
     g_wholeJournal = NULL;
-    return read;
+    return scan;
 }
