@@ -24,6 +24,7 @@ const ReportFile kFiles[] = {
     {"log.prev.txt", LOG_PREVIOUS_FILE},
     {"installer-log.txt", INSTALLER_LOG_FILE},
     {"history.json", HISTORY_FILE},
+    {"history-owed.txt", HISTORY_OWED_FILE},
     {"profile.json", PROFILE_FILE},
     {"recent.json", RECENT_FILE},
     {"link.json", LINK_FILE},

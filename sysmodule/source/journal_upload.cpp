@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "backfill.hpp"
+#include "history_owed.hpp"
 #include "logging.hpp"
 #include "play_journal.hpp"
 #include "recent_sessions.hpp"
@@ -53,6 +54,7 @@ static u64 nowMs() { return armTicksToNs(armGetSystemTick()) / 1000000ULL; }
 
 // Positions are moments, unix seconds: the next offer is of what ended after.
 static Backfill g_backfill(LARGEST_BATCH, CALM_BATCHES);
+static HistoryOwed g_owed(HISTORY_OWED_FILE);
 static s64 g_mark = -1;  // the server's watermark as last read; -1 before the first
 static u64 g_pausedUntilMs = 0;
 static unsigned g_unread = 0;
@@ -171,6 +173,12 @@ static void tell(bool behind, const std::string& watermark) {
 
 static void pauseFor(unsigned seconds) { g_pausedUntilMs = nowMs() + seconds * 1000ULL; }
 
+// The pause after Backfill::Next::Wait; with the link alone at fault the next
+// heartbeat is soon enough.
+static void pauseForOffer() {
+    if (g_backfill.waits() > 0) pauseFor(OFFER_PAUSE_SEC << (g_backfill.waits() - 1));
+}
+
 static void beginAnew() {
     g_mark = -1;
     g_pausedUntilMs = 0;
@@ -215,7 +223,7 @@ static bool noteFailure(const HttpResult& sent, size_t count, u64 titleId, s64 e
     } else if (g_backfill.leftOut() > leftOut) {
         writeToLog("[Journal] Left out %016llX, ended %s: the server takes others and not this one (%s).",
                    (unsigned long long)titleId, when, sent.code);
-    } else if (next != Backfill::Next::Stuck && g_backfill.position() != position) {
+    } else if (next != Backfill::Next::Stuck && !g_backfill.probing() && g_backfill.position() != position) {
         writeToLog("[Journal] %016llX, ended %s, did not go (%s); going on with what came after it.",
                    (unsigned long long)titleId, when, sent.code);
     }
@@ -225,8 +233,8 @@ static bool noteFailure(const HttpResult& sent, size_t count, u64 titleId, s64 e
         writeToLog("[Journal] Nothing goes (%s); pausing the upload for %d minutes. Heartbeats continue.", sent.code,
                    STUCK_PAUSE_SEC / 60);
         pauseFor(STUCK_PAUSE_SEC);
-    } else if (g_backfill.waits() > 0) {
-        pauseFor(OFFER_PAUSE_SEC << (g_backfill.waits() - 1));
+    } else {
+        pauseForOffer();
     }
     return false;
 }
@@ -260,7 +268,7 @@ JournalPass passJournalUpload(const IngestConfig& cfg, std::string* watermark, b
         if (mark < g_mark) ingestSetJournal(-1, "");
         g_mark = mark;
         g_pausedUntilMs = 0;
-        g_backfill.restart(mark);
+        g_backfill.restart(g_owed.beginning(mark));
     }
     if (nowMs() < g_pausedUntilMs) {
         writeTrace("journal: upload paused");
@@ -278,6 +286,7 @@ JournalPass passJournalUpload(const IngestConfig& cfg, std::string* watermark, b
             break;
         }
 
+        g_owed.update(g_backfill.firstAside(), g_backfill.position(), g_mark);
         std::vector<PlayJournalSession> batch;
         writeTrace("journal: collectPendingPlaySessions (full pdm scan)");
         const JournalScan scan = collectPendingPlaySessions(cfg, g_backfill.position(), g_backfill.size(), &batch);
@@ -290,8 +299,13 @@ JournalPass passJournalUpload(const IngestConfig& cfg, std::string* watermark, b
             const Backfill::Next next = g_backfill.ended();
             if (next == Backfill::Next::Offer) continue;
             if (next == Backfill::Next::Done) {
+                // Even if the last of it, sent before by the installer, ends a
+                // second short of the server's mark.
+                g_owed.update(-1, g_mark, g_mark);
                 setError("");
                 tell(false, *watermark);
+            } else if (next == Backfill::Next::Wait) {
+                pauseForOffer();
             } else {
                 // The newest sessions do not go, and nothing after them shows
                 // whether that is theirs or the server's trouble.
@@ -323,18 +337,18 @@ JournalPass passJournalUpload(const IngestConfig& cfg, std::string* watermark, b
         }
 
         addResult(&pass.stored, result);
-        countHistory(titles, result);
+        if (!g_backfill.probing()) countHistory(titles, result);
         writeRecentSessions(result.latest);
         setError("");
         const s64 before = g_mark;
         g_mark = (s64)parseIso8601(watermark->c_str());
         if (g_mark < before) {
             writeToLog("[Journal] The server reads the journal anew.");
-            g_backfill.restart(g_mark);
+            g_backfill.restart(g_owed.beginning(g_mark));
         } else {
-            // What the server has now; or, when it took the batch and still owes
-            // the same, past it: the next start offers it again.
-            g_backfill.went(g_mark > g_backfill.position() ? g_mark : ended);
+            // As far as the server has settled the batch; or, when it took it
+            // and still owes the same, past it: the next start offers it again.
+            g_backfill.went(count, g_mark > g_backfill.position() ? std::min(g_mark, ended) : ended);
         }
         // The last of it says nothing until the next scan finds no more: a
         // game just played is no history on its way.

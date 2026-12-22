@@ -12,7 +12,9 @@
 #include <string>
 #include <vector>
 
+#include "history_owed.hpp"
 #include "play_journal.hpp"
+#include "shared_files.hpp"
 
 namespace app {
 
@@ -62,10 +64,13 @@ private:
     bool run();
     bool waitForModule();
     bool sync(std::string* watermark);
-    Sent send(const std::vector<PlayJournalSession>& sessions, std::string* watermark, bool mayBeginAnew);
+    /// `complete`: `sessions` are all that is owed, not what could be read of it.
+    Sent send(const std::vector<PlayJournalSession>& sessions, std::string* watermark, bool complete,
+              bool mayBeginAnew);
     bool waitForMinute();
     bool sleep(int seconds);
     bool pause(int seconds);
+    bool pauseForOffer(unsigned waits);
     bool fail(const char* code);
     void setFraction(float fraction);
     void report(int seconds);
@@ -85,6 +90,7 @@ private:
     Progress progress_;
 
     // The thread's own.
+    HistoryOwed owed_{HISTORY_OWED_FILE};
     Facts facts_;
     u64 movedMs_ = 0;  ///< when something last went through
     u64 minuteMs_ = 0;

@@ -18,6 +18,12 @@
 /// never sees the old one's progress.
 #define HISTORY_FILE "sdmc:/config/gowithme.club/history.json"
 
+/// Written by whichever of the two sends the history, read by the one that sends
+/// next: the moment, unix seconds, the history is owed from when the server has
+/// newer sessions than one it did not take (history_owed.hpp). There only while
+/// something is. A new link leaves it: the server may know the console.
+#define HISTORY_OWED_FILE "sdmc:/config/gowithme.club/history-owed"
+
 /// Written by the module from its heartbeat's answer, read by the installer to
 /// name the owner, show their page as a QR code and say what this console has
 /// recorded: {"url": "<profileUrl>", "seconds": of play, "games": told apart}.

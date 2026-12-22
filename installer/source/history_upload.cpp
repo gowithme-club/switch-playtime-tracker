@@ -144,6 +144,11 @@ bool HistoryUpload::sleep(int seconds) {
 // Waits before the next request; false once it is time to give up.
 bool HistoryUpload::pause(int seconds) { return nowMs() - movedMs_ < kPatienceMs && sleep(seconds); }
 
+// The same after Backfill::Next::Wait.
+bool HistoryUpload::pauseForOffer(unsigned waits) {
+    return pause(waits == 0 ? kLinkPause : kOfferPause << (waits - 1));
+}
+
 // Keeps `code` for the report, "" for nothing wrong; false, for the caller to return.
 bool HistoryUpload::fail(const char* code) {
     snprintf(facts_.error, sizeof(facts_.error), "%s", code);
@@ -190,7 +195,8 @@ bool HistoryUpload::run() {
 
         const u64 startMs = nowMs();
         std::vector<PlayJournalSession> sessions;
-        const JournalScan scan = collectWholeJournal(config_, (s64)parseIso8601(watermark.c_str()), this, &sessions);
+        const s64 from = owed_.beginning((s64)parseIso8601(watermark.c_str()));
+        const JournalScan scan = collectWholeJournal(config_, from, this, &sessions);
         movedMs_ = nowMs();
         if (scan == JournalScan::Stopped) return false;
         s32 position = 0;
@@ -200,7 +206,7 @@ bool HistoryUpload::run() {
         facts_.readingSec = (int)((movedMs_ - startMs) / 1000);
         writeToLog("[Upload] Read %d session(s) in %d s.", facts_.sessions, facts_.readingSec);
 
-        const Sent sent = send(sessions, &watermark, reading < kReadings);
+        const Sent sent = send(sessions, &watermark, scan == JournalScan::Read, reading < kReadings);
         if (sent == Sent::Stuck) return false;
         if (sent == Sent::Anew) continue;
         if (scan != JournalScan::Read) return fail(scan == JournalScan::Unclear ? "clocks" : "journal");
@@ -221,10 +227,10 @@ bool HistoryUpload::waitForMinute() {
 }
 
 // Oldest first, each batch only after the one before it: the module carries on
-// from the end of the newest session the server has, so one left behind would
-// be lost.
+// from the end of the newest session the server has, or from the moment kept on
+// the card for one left behind (owed_).
 HistoryUpload::Sent HistoryUpload::send(const std::vector<PlayJournalSession>& sessions, std::string* watermark,
-                                        bool mayBeginAnew) {
+                                        bool complete, bool mayBeginAnew) {
     Backfill backfill(kBatchSlices, kCalmBatches);
     s64 mark = (s64)parseIso8601(watermark->c_str());
     std::vector<u64> games;
@@ -234,10 +240,19 @@ HistoryUpload::Sent HistoryUpload::send(const std::vector<PlayJournalSession>& s
     facts_.sent = 0;
     for (;;) {
         const size_t at = (size_t)backfill.position();
+        // An index stands for the moment just before that session ended. What
+        // was not read may hold more of what the card says is owed.
+        const s64 aside = backfill.firstAside();
+        const s64 position = at < sessions.size() ? sessions[at].endedAt - 1 : complete ? mark : -1;
+        owed_.update(aside < 0 ? -1 : sessions[aside].endedAt - 1, position, mark);
         std::vector<PlayJournalSession> batch = batchFrom(sessions, at, backfill.size());
         if (batch.empty()) {
             const Backfill::Next next = backfill.ended();
             if (next == Backfill::Next::Offer) continue;
+            if (next == Backfill::Next::Wait) {
+                if (!pauseForOffer(backfill.waits())) return Sent::Stuck;
+                continue;
+            }
             if (next == Backfill::Next::Done) fail("");
             // Only the newest did not go: the module has time to offer them.
             return next == Backfill::Next::Done || settled > 0 ? Sent::All : Sent::Stuck;
@@ -258,34 +273,33 @@ HistoryUpload::Sent HistoryUpload::send(const std::vector<PlayJournalSession>& s
             }
             facts_.skipped = (int)backfill.leftOut();
             if (next == Backfill::Next::Stuck) return Sent::Stuck;
-            const int wait = next == Backfill::Next::Offer ? 0
-                             : backfill.waits() == 0       ? kLinkPause
-                                                           : kOfferPause << (backfill.waits() - 1);
-            if (!pause(wait)) return Sent::Stuck;
+            if (!(next == Backfill::Next::Wait ? pauseForOffer(backfill.waits()) : pause(0))) return Sent::Stuck;
             continue;
         }
 
         movedMs_ = nowMs();
-        backfill.went((s64)(at + count));
-        settled = std::max(settled, at + count);
-        facts_.sent += (int)count;
-        // Only while all of it is new: a history sent again would show the time
-        // of the few sessions the server missed.
-        repeated = repeated || result.duplicates > 0;
-        seconds = repeated ? 0 : seconds + result.totalSeconds;
-        for (size_t i = at; i < at + count; i++) {
-            if (std::find(games.begin(), games.end(), sessions[i].titleId) == games.end()) {
-                games.push_back(sessions[i].titleId);
+        if (!backfill.probing()) {
+            settled = std::max(settled, at + count);
+            facts_.sent += (int)count;
+            // Only while all of it is new: a history sent again would show the
+            // time of the few sessions the server missed.
+            repeated = repeated || result.duplicates > 0;
+            seconds = repeated ? 0 : seconds + result.totalSeconds;
+            for (size_t i = at; i < at + count; i++) {
+                if (std::find(games.begin(), games.end(), sessions[i].titleId) == games.end()) {
+                    games.push_back(sessions[i].titleId);
+                }
             }
+            writeRecentSessions(result.latest);
+            mutexLock(&lock_);
+            progress_.fraction = kReadingShare + (1 - kReadingShare) * (float)settled / (float)sessions.size();
+            progress_.through = *watermark;
+            progress_.sessions = facts_.sent;
+            progress_.games = (int)games.size();
+            progress_.seconds = seconds;
+            mutexUnlock(&lock_);
         }
-        writeRecentSessions(result.latest);
-        mutexLock(&lock_);
-        progress_.fraction = kReadingShare + (1 - kReadingShare) * (float)settled / (float)sessions.size();
-        progress_.through = *watermark;
-        progress_.sessions = facts_.sent;
-        progress_.games = (int)games.size();
-        progress_.seconds = seconds;
-        mutexUnlock(&lock_);
+        backfill.went(count, (s64)(at + count));
 
         const s64 before = mark;
         mark = (s64)parseIso8601(watermark->c_str());
