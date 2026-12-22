@@ -186,12 +186,13 @@ static void beginAnew() {
     setError("");
 }
 
-void journalUploadLinkedAs(const IngestConfig& cfg) {
-    if (cfg.baseUrl == g_url && cfg.token == g_token) return;
+bool journalUploadLinkedAs(const IngestConfig& cfg) {
+    if (cfg.baseUrl == g_url && cfg.token == g_token) return false;
     g_url = cfg.baseUrl;
     g_token = cfg.token;
     beginAnew();
     ingestSetJournal(-1, "");
+    return true;
 }
 
 // The journal gave nothing to go by. A new console, or one whose services are

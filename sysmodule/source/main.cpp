@@ -47,6 +47,13 @@ enum class Link { Up, Down, Refused };
 static unsigned g_failedHeartbeats = 0;
 static Link g_linkShown = Link::Up;
 
+// Another link: what was said of the one before is not about it.
+static void forgetLink() {
+    remove(LINK_FILE);
+    g_failedHeartbeats = 0;
+    g_linkShown = Link::Up;
+}
+
 static void noteHeartbeat(const HttpResult& sent) {
     if (sent) {
         g_failedHeartbeats = 0;
@@ -501,7 +508,7 @@ int main(int argc, char* argv[]) {
         writeTrace("loop: loadConfigIfChanged");
         if (loadConfigIfChanged(&cfg)) {
             forceHeartbeat = cfg.valid;
-            journalUploadLinkedAs(cfg);
+            if (journalUploadLinkedAs(cfg)) forgetLink();
         }
 
         // The installer took the history over, or is done with it: either way

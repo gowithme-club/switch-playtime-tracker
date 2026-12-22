@@ -15,8 +15,9 @@
 bool installerIsOpen();
 bool installerSendsHistory();
 
-/// Call whenever the config was read: another link is another upload.
-void journalUploadLinkedAs(const IngestConfig& cfg);
+/// Call whenever the config was read: another link is another upload. Whether
+/// it is another.
+bool journalUploadLinkedAs(const IngestConfig& cfg);
 
 struct JournalPass {
     bool handedOver = false;   ///< the installer sends the history: nothing was done here
