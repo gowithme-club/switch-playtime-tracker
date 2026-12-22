@@ -119,6 +119,9 @@ void HistoryUpload::threadMain(void* self) {
     upload->finished_ = upload->run();
     const int seconds = (int)((nowMs() - startMs) / 1000);
     if (upload->finished_) {
+        // Left by a pass of the module's while this app was put aside; at the
+        // journal's end it writes it anew.
+        remove(HISTORY_FILE);
         writeToLog("[Upload] Done in %d s.", seconds);
     } else {
         writeToLog("[Upload] Stopped after %d s (%s); the module carries on.", seconds,
