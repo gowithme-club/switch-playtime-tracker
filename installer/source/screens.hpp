@@ -119,6 +119,7 @@ struct ScreenState {
     /// The installer itself sends the history: faster than the module by far,
     /// so the screen asks to wait for it (waitsForHistory).
     bool historyUploading = false;
+    bool historyStopped = false;  ///< it stopped short, and the module has not gone on with it yet
     float historyShown = 0;       ///< historyFraction as the bar draws it, on its way there
     /// A steady clock in milliseconds, for the light that runs along the
     /// progress bar while the upload goes on.
@@ -140,16 +141,22 @@ struct ScreenState {
 /// the overlay's config knows.
 std::string overlayComboGlyphs(const std::string& combo);
 
+/// Whether the console is without a network or the module without the server.
+inline bool cutOff(const ScreenState& state) {
+    return state.offline || state.network == Network::WifiOff || state.network == Network::NoInternet;
+}
+
 /// Whether the linked screen is the one that asks to keep the app open while
 /// the history goes up. A tracker that is down or a lost connection comes first.
 inline bool waitsForHistory(const ScreenState& state) {
-    return state.historyUploading && state.moduleRunning && !state.offline && state.network != Network::WifiOff &&
-           state.network != Network::NoInternet;
+    return state.historyUploading && state.moduleRunning && !cutOff(state);
 }
 
 /// Whether the settings screen also offers to link again and to remove the
 /// module: not while the history uploads, which either would cut off.
-inline bool settingsManage(const ScreenState& state) { return !state.historyBehind; }
+inline bool settingsManage(const ScreenState& state) {
+    return !state.historyBehind || state.historyStopped || cutOff(state);
+}
 
 /// The rows of the settings screen, top to bottom.
 enum class Setting { Toasts, LinkAgain, Remove };

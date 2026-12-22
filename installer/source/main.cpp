@@ -501,7 +501,7 @@ private:
         std::string through;
         float fraction = 0;
         int sessions = 0, games = 0, seconds = 0;
-        bool uploading = false;
+        bool uploading = false, stopped = false;
         json_object* root = upload_.running() ? NULL : json_object_from_file(HISTORY_FILE);
         if (root != NULL) {
             uploadShown_ = false;
@@ -546,6 +546,7 @@ private:
             // All of it is up even if the module does not get to say so.
             behind = finishedAt_ == 0 || now < finishedAt_ + 30;
             uploading = behind && (upload_.running() || upload_.finished());
+            stopped = !upload_.running() && !upload_.finished();
             through = own.through;
             fraction = own.fraction;
             sessions = own.sessions;
@@ -554,7 +555,8 @@ private:
         }
         if (known == state_.historyKnown && behind == state_.historyBehind && through == state_.historyThrough &&
             (int)(fraction * 200) == (int)(state_.historyFraction * 200) && sessions == state_.historySessions &&
-            games == state_.historyGames && seconds == state_.historySeconds && uploading == state_.historyUploading) {
+            games == state_.historyGames && seconds == state_.historySeconds && uploading == state_.historyUploading &&
+            stopped == state_.historyStopped) {
             return changed;
         }
         state_.historyKnown = known;
@@ -562,6 +564,7 @@ private:
         state_.historyThrough = through;
         state_.historyFraction = fraction;
         state_.historyUploading = uploading;
+        state_.historyStopped = stopped;
         state_.historySessions = sessions;
         state_.historyGames = games;
         state_.historySeconds = seconds;
@@ -579,10 +582,9 @@ private:
     // runs. The marker says so at once: the module starts on the journal
     // within the pass that finds the token.
     void startUpload(u64 now) {
-        const bool cut =
-            state_.offline || state_.network == Network::WifiOff || state_.network == Network::NoInternet;
-        if (uploadsLeft_ == 0 || now < nextUploadAt_ || cut || upload_.finished() || settings_.token.empty() ||
-            !state_.moduleRunning || compareVersions(state_.moduleVersion, INSTALLER_VERSION) < 0)
+        if (uploadsLeft_ == 0 || now < nextUploadAt_ || cutOff(state_) || upload_.finished() ||
+            settings_.token.empty() || !state_.moduleRunning ||
+            compareVersions(state_.moduleVersion, INSTALLER_VERSION) < 0)
             return;
         uploadsLeft_--;
         if (upload_.start(settings_.ingestUrl, settings_.token, kUploads - uploadsLeft_, uploadsLeft_ == 0)) {
@@ -611,6 +613,7 @@ private:
         state_.historyThrough.clear();
         state_.historyFraction = 0;
         state_.historyUploading = false;
+        state_.historyStopped = false;
         state_.historySessions = 0;
         state_.historyGames = 0;
         state_.historySeconds = 0;
@@ -880,7 +883,9 @@ private:
                 const std::vector<Setting> rows = settingsRows(state_);
                 const int last = (int)rows.size() - 1;
                 if (state_.settingsRow > last) state_.settingsRow = last < 0 ? 0 : last;
-                if (down & HidNpadButton_B) {
+                // The last rows go when a connection comes back and the history
+                // goes on.
+                if ((down & HidNpadButton_B) || last < 0) {
                     state_.screen = Screen::Linked;
                     dirty = true;
                 } else if ((down & HidNpadButton_AnyDown) && state_.settingsRow < last) {
@@ -889,7 +894,7 @@ private:
                 } else if ((down & HidNpadButton_AnyUp) && state_.settingsRow > 0) {
                     state_.settingsRow--;
                     dirty = true;
-                } else if ((down & HidNpadButton_A) && last >= 0) {
+                } else if (down & HidNpadButton_A) {
                     switch (rows[state_.settingsRow]) {
                         case Setting::Toasts:
                             // The module reads the change on its next pass.

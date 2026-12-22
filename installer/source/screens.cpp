@@ -581,7 +581,7 @@ float layOutLinked(Canvas& canvas, const Assets& assets, const ScreenState& stat
     // The console's own network service names the cause, and does so at once;
     // the module's missed heartbeats cover the server itself being out of reach.
     const bool wifiOff = state.network == Network::WifiOff, noInternet = state.network == Network::NoInternet;
-    const bool cut = wifiOff || noInternet || state.offline;
+    const bool cut = cutOff(state);
     if (cut) {
         const Text status = wifiOff ? T_WIFI_OFF : noInternet ? T_NO_INTERNET : T_NO_CONNECTION;
         const std::string lead = wifiOff      ? joined(state, say(state, T_WIFI_TURN_ON), say(state, T_NO_CONNECTION_KEPT))
@@ -644,7 +644,7 @@ void drawLinked(Canvas& canvas, const Assets& assets, const ScreenState& state) 
     calm.offline = false;
     calm.network = Network::Ok;
     float origin = kMiddleTop + (band - layOutLinked(none, assets, calm, nick, width, 0, band)) / 2;
-    if (state.offline || state.network == Network::WifiOff || state.network == Network::NoInternet) {
+    if (cutOff(state)) {
         const float over = layOutLinked(none, assets, state, nick, width, origin, kMiddleBottom) - kMiddleBottom;
         if (over > 0) origin -= over;
     }
