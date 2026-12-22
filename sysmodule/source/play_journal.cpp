@@ -637,16 +637,20 @@ static void splitSession(const IngestConfig& cfg, PendingSession* session, s64 a
 // come (playJournalProgress).
 static s32 g_scanPosition = 0;
 static s32 g_scanTotal = 0;
+static bool g_scanToEnd = false;
 
 void playJournalProgress(s32* position, s32* total) {
     *position = g_scanPosition;
     *total = g_scanTotal;
 }
 
+bool playJournalReadToEnd() { return g_scanToEnd; }
+
 JournalScan collectPendingPlaySessions(const IngestConfig& cfg, s64 after, size_t maxSessions,
                                        std::vector<PlayJournalSession>* out) {
     out->clear();
     g_leftOut = JournalLeftOut{};
+    g_scanToEnd = false;
 
     if (!openUserServices()) {
         writeToLog("[Journal] Could not open acc/pdm services.");
@@ -785,6 +789,7 @@ JournalScan collectPendingPlaySessions(const IngestConfig& cfg, s64 after, size_
 
         offset += count;
     }
+    g_scanToEnd = offset >= total && unreadFrom < 0 && out->size() < maxSessions && !batchFull;
     if (unreadFrom >= 0 && scan == JournalScan::Read) {
         scan = JournalScan::Unreadable;
         // The rest of that launch may read the next time: it goes up whole then.

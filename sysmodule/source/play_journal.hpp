@@ -87,4 +87,8 @@ const JournalLeftOut& playJournalLeftOut();
 /// many. Both 0 before the first scan.
 void playJournalProgress(s32* position, s32* total);
 
+/// Whether the last scan came to the journal's end, so that what it found is all
+/// there is.
+bool playJournalReadToEnd();
+
 const char* playJournalEventTypeName(PlayJournalEventType type);

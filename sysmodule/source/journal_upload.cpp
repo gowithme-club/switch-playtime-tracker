@@ -334,7 +334,9 @@ JournalPass passJournalUpload(const IngestConfig& cfg, std::string* watermark, b
             // the same, past it: the next start offers it again.
             g_backfill.went(g_mark > g_backfill.position() ? g_mark : ended);
         }
-        tell(true, *watermark);
+        // The last of it says nothing until the next scan finds no more: a
+        // game just played is no history on its way.
+        if (!playJournalReadToEnd()) tell(true, *watermark);
     }
     return pass;
 }
