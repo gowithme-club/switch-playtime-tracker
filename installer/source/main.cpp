@@ -492,6 +492,8 @@ private:
         }
         const bool offline = readLink();
         if (offline != state_.offline) {
+            // The server answers again: an upload it cut off need not wait.
+            if (!offline) nextUploadAt_ = 0;
             state_.offline = offline;
             changed = true;
         }
