@@ -56,21 +56,22 @@
 // restart of the steady clock; within one run it never goes down at all.
 #define STEADY_RESTART_SLACK_SEC 60
 
-// Titles whose launches the journal cannot attribute, or cannot date, already
-// written to the log once, so the same line is not put on the SD card on every
-// heartbeat for the rest of the console's uptime.
+// Titles whose launches the journal cannot attribute, or cannot date, and the
+// entries it cannot read, already written to the log once, so the same line is
+// not put on the SD card on every heartbeat for the rest of the console's uptime.
 static std::vector<u64> g_ownerlessReported;
 static std::vector<u64> g_undatedReported;
-static const size_t TITLES_REPORT_LIMIT = 32;
+static std::vector<u64> g_unreadReported;
+static const size_t REPORT_LIMIT = 32;
 
-// True the first time it is asked about a title. Past the limit it stops
-// remembering and starts saying true again — a full list means something is
-// very wrong, and the log is how it would be found.
-static bool firstReport(std::vector<u64>* reported, u64 titleId) {
+// True the first time it is asked about a title or an entry. Past the limit it
+// stops remembering and starts saying true again — a full list means something
+// is very wrong, and the log is how it would be found.
+static bool firstReport(std::vector<u64>* reported, u64 what) {
     for (u64 known : *reported) {
-        if (known == titleId) return false;
+        if (known == what) return false;
     }
-    if (reported->size() < TITLES_REPORT_LIMIT) reported->push_back(titleId);
+    if (reported->size() < REPORT_LIMIT) reported->push_back(what);
     return true;
 }
 
@@ -137,9 +138,7 @@ static bool readEntries(s32 from, PdmPlayEvent* buffer, s32 wanted, bool besideU
         if (R_SUCCEEDED(rc)) return true;
     }
     *count = 0;
-    static s32 said = -1;
-    if (!besideUnread && said != from) {
-        said = from;
+    if (!besideUnread && firstReport(&g_unreadReported, (u64)from)) {
         writeToLog("[Journal] Could not read %d entries from %d on (0x%08X).", wanted, from, rc);
     }
     return false;
@@ -168,10 +167,11 @@ static s32 backUpToOpenLaunch(s32 start, PdmPlayEvent* buffer) {
             return start;
         }
 
-        const s32 from = position > PDM_READ_WINDOW ? position - PDM_READ_WINDOW : 0;
+        // The scan's own windows: entries it can read are not given up for
+        // those beside them. What it cannot read ends the launch there, too.
+        const s32 from = (position - 1) / PDM_READ_WINDOW * PDM_READ_WINDOW;
         s32 count = 0;
-        memset(buffer, 0, sizeof(PdmPlayEvent) * PDM_READ_WINDOW);
-        if (R_FAILED(pdmqryQueryPlayEvent(from, buffer, position - from, &count)) || count <= 0) return start;
+        if (!readEntries(from, buffer, position - from, false, &count) || count <= 0) return start;
 
         for (s32 i = count - 1; i >= 0; i--) {
             PlayJournalEventType type;
@@ -296,6 +296,31 @@ static JournalScan prepareClocks(s32 total, PdmPlayEvent* buffer, s32* searched)
     return measured;
 }
 
+// When the entry at `at` was written, by it or the first after it that can be
+// read and placed in time, up to `end`; 0 when none can. `at` moves to that
+// entry. Each try looks twice as far on: damage runs on for hundreds of entries.
+static s64 timeFrom(s32* at, s32 end, s64 steadyNow) {
+    s32 step = PDM_PROBE_WINDOW;
+    for (s32 from = *at; from < end; from += step, step *= 2) {
+        PdmPlayEvent probe[PDM_PROBE_WINDOW] = {};
+        s32 count = 0;
+        if (R_FAILED(pdmqryQueryPlayEvent(from, probe, PDM_PROBE_WINDOW, &count))) continue;
+
+        // Real time, not the user clock: a clock moved since makes the user
+        // timestamps jump, and a bisection over them lands anywhere.
+        for (s32 i = 0; i < count && from + i < end; i++) {
+            if (probe[i].timestamp_user == 0) continue;
+            const s64 timestamp =
+                journalRealTime(probe[i].timestamp_user, probe[i].timestamp_network, (s64)probe[i].timestamp_steady,
+                                steadyNow, inCurrentSteadyRun(from + i));
+            if (timestamp == 0) continue;
+            *at = from + i;
+            return timestamp;
+        }
+    }
+    return 0;
+}
+
 // Where to begin reading, given what the server already has.
 //
 // The journal holds every launch the console has ever seen and only grows, and
@@ -307,7 +332,8 @@ static JournalScan prepareClocks(s32 total, PdmPlayEvent* buffer, s32* searched)
 // The journal is chronological and QueryPlayEvent takes an arbitrary offset, so
 // the tail can be found by bisection instead: about a dozen probes rather than
 // hundreds of sequential reads. Too early a start is always safe, only slower,
-// so a probe that cannot answer counts as newer than the watermark.
+// so a stretch that cannot answer counts as newer than the watermark, unless
+// what comes after it is not.
 static s32 findScanStart(s32 total, s64 after, s64 steadyNow) {
     // Nothing on the server yet: the oldest sessions are the ones owed, and the
     // scan stops on its own after maxSessions of them. Starting at zero is both
@@ -321,29 +347,12 @@ static s32 findScanStart(s32 total, s64 after, s64 steadyNow) {
 
     while (low < high) {
         const s32 middle = low + (high - low) / 2;
-
-        PdmPlayEvent probe[PDM_PROBE_WINDOW] = {};
-        s32 count = 0;
-        if (R_FAILED(pdmqryQueryPlayEvent(middle, probe, PDM_PROBE_WINDOW, &count))) count = 0;
-
-        // Not every entry can be placed in time. Take the first that can:
-        // timestamps do not decrease, so an answer read slightly past `middle`
-        // can only move the result earlier, which is the safe direction. So
-        // does taking a stretch of entries without one for newer.
-        //
-        // Real time, not the user clock: a clock moved since makes the user
-        // timestamps jump, and a bisection over them lands anywhere.
-        s64 timestamp = 0;
-        for (s32 i = 0; i < count && timestamp == 0; i++) {
-            if (probe[i].timestamp_user == 0) continue;
-            timestamp = journalRealTime(probe[i].timestamp_user, probe[i].timestamp_network,
-                                        (s64)probe[i].timestamp_steady, steadyNow, inCurrentSteadyRun(middle + i));
-        }
-
+        s32 at = middle;
+        const s64 timestamp = timeFrom(&at, high, steadyNow);
         if (timestamp == 0 || timestamp > target) {
             high = middle;
         } else {
-            low = middle + 1;
+            low = at + 1;
         }
     }
 
