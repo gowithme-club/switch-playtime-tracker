@@ -555,20 +555,14 @@ std::string joined(const ScreenState& state, const std::string& first, const std
 }
 
 // A tracker that is not running: whose console this is, what is wrong and
-// what to do, beside the gamepad.
+// what to do.
 void drawDown(Canvas& canvas, const Assets& assets, const ScreenState& state, const std::string& nick) {
-    int right = kRight;
-    if (assets.emblem.rgba != nullptr) {
-        drawImage(canvas, assets.emblem, kRight - assets.emblem.width, kBodyTop);
-        right = kRight - assets.emblem.width - kS5;
-    }
-    const int width = right - kLeft;
+    const int width = kRight - kLeft;
     float top = drawTitle(canvas, assets, nick.empty() ? say(state, T_LINKED_TITLE) : nick, width) + kS1;
     top = drawStatus(canvas, assets, say(state, T_TRACKER_DOWN), top, kDanger, width) + kS1;
-    const int column = width < kLeadWidth ? width : kLeadWidth;
-    top = drawLines(canvas, assets, joined(state, say(state, T_STARTS), say(state, T_NOT_COUNTED)), kLeft, top, column,
-                    kBody, kMuted);
-    drawOverlayHint(canvas, assets, state, top + kS2, column);
+    top = drawLines(canvas, assets, joined(state, say(state, T_STARTS), say(state, T_NOT_COUNTED)), kLeft, top,
+                    kLeadWidth, kBody, kMuted);
+    drawOverlayHint(canvas, assets, state, top + kS2, kLeadWidth);
     std::vector<Action> actions = {{kButtonMinus, say(state, T_HELP)}};
     if (!settingsRows(state).empty()) actions.push_back({kButtonY, say(state, T_SETTINGS)});
     actions.push_back({kButtonA, say(state, T_DONE), true});
@@ -792,13 +786,11 @@ void drawReport(Canvas& canvas, const Assets& assets, const ScreenState& state) 
 // and the value on the right, the row under the cursor raised inside a green
 // frame. First whether the module shows a notification after a game, with a
 // line under it saying what that is, or that the overlay's own switch is off;
-// then, apart, linking again and removing the tracker. The gamepad stands on
-// the right, as on the first screen.
+// then, apart, linking again and removing the tracker.
 constexpr int kSettingsRow = 68;
 
 void drawSettings(Canvas& canvas, const Assets& assets, const ScreenState& state) {
     float top = drawTitle(canvas, assets, say(state, T_SETTINGS)) + kS3;
-    const float listTop = top;
     const int width = kSettingsWidth, pad = kS2;
     const std::vector<Setting> rows = settingsRows(state);
     const auto rule = [&](float y) { blendRect(canvas, kLeft, (int)lroundf(y), width, 1, kLine, kLineAlpha); };
@@ -839,9 +831,6 @@ void drawSettings(Canvas& canvas, const Assets& assets, const ScreenState& state
             }
             top += kS4;
         }
-    }
-    if (assets.emblem.rgba != nullptr) {
-        drawImage(canvas, assets.emblem, kRight - assets.emblem.width, (int)lroundf(listTop));
     }
     drawFooter(canvas, assets, {{kButtonB, say(state, T_BACK)}, {kButtonA, say(state, T_SELECT), true}});
 }

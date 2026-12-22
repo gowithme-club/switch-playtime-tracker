@@ -74,15 +74,13 @@ int main(int argc, char** argv) {
     std::vector<unsigned char> wordmark = readFile((dir + "/wordmark.rgba").c_str()),
                                telegram = readFile((dir + "/telegram.rgba").c_str()),
                                discord = readFile((dir + "/discord.rgba").c_str()),
-                               github = readFile((dir + "/github.rgba").c_str()),
-                               emblem = readFile((dir + "/emblem.rgba").c_str());
+                               github = readFile((dir + "/github.rgba").c_str());
     Assets assets;
     if (text.empty()) return fprintf(stderr, "no font %s\n", argv[1]), 1;
     assets.wordmark = imageFrom(wordmark);
     assets.telegram = imageFrom(telegram);
     assets.discord = imageFrom(discord);
     assets.github = imageFrom(github);
-    assets.emblem = imageFrom(emblem);
 
     // What the update screen lists: the newest release in CHANGELOG.md, shown
     // as the next one, so the screen carries the file's real wording.

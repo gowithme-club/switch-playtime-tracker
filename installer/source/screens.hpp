@@ -187,8 +187,6 @@ struct Assets {
     Image telegram;
     Image discord;
     Image github;
-    /// The gamepad drawn beside a module that is not running.
-    Image emblem;
 };
 
 /// Whether `fonts` draw every string the screens show in `lang`: a console

@@ -159,12 +159,10 @@ public:
         images_[1] = readFile("romfs:/telegram.rgba");
         images_[2] = readFile("romfs:/discord.rgba");
         images_[3] = readFile("romfs:/github.rgba");
-        images_[4] = readFile("romfs:/emblem.rgba");
         assets_.wordmark = imageFrom(images_[0]);
         assets_.telegram = imageFrom(images_[1]);
         assets_.discord = imageFrom(images_[2]);
         assets_.github = imageFrom(images_[3]);
-        assets_.emblem = imageFrom(images_[4]);
 
         state_.version = INSTALLER_VERSION;
         state_.overlayCombo = readOverlayCombo();
@@ -266,7 +264,7 @@ public:
 private:
     Framebuffer framebuffer_ = {};
     Assets assets_;
-    std::vector<uint8_t> images_[5];  ///< what the Images in assets_ point into
+    std::vector<uint8_t> images_[4];  ///< what the Images in assets_ point into
     ScreenState state_;
     bool nifmReady_ = false;
     Settings settings_;
