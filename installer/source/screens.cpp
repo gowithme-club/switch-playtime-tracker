@@ -398,8 +398,9 @@ int drawBar(Canvas& canvas, int y, int width, float fraction) {
 }
 
 // The journal upload the module is doing in the background, in place of the
-// numbers while it goes on; returns where it ends.
-float drawHistory(Canvas& canvas, const Assets& assets, const ScreenState& state, float top, int width) {
+// numbers while it goes on; returns where it ends. `cut`: it stands still, with
+// no connection.
+float drawHistory(Canvas& canvas, const Assets& assets, const ScreenState& state, float top, int width, bool cut) {
     const int loading = drawLine(canvas, assets, say(state, T_HISTORY_LOADING), kLeft, top, kBody, kText, width);
     const std::string date = formatDate(state, state.historyThrough);
     if (!date.empty()) {
@@ -414,7 +415,7 @@ float drawHistory(Canvas& canvas, const Assets& assets, const ScreenState& state
     top += kBody.lineHeight + kS1;
     const int barY = (int)lroundf(top);
     const int filled = drawBar(canvas, barY, width, state.historyFraction);
-    if (filled >= 8) drawShimmer(canvas, kLeft, barY, filled, 8, state.clockMs);
+    if (filled >= 8 && !cut) drawShimmer(canvas, kLeft, barY, filled, 8, state.clockMs);
     top += 8 + kS1;
     if (state.historySessions > 0) top = drawLines(canvas, assets, historyCounts(state), kLeft, top, width, kCaption, kMuted);
     return top;
@@ -586,7 +587,8 @@ float layOutLinked(Canvas& canvas, const Assets& assets, const ScreenState& stat
     // The console's own network service names the cause, and does so at once;
     // the module's missed heartbeats cover the server itself being out of reach.
     const bool wifiOff = state.network == Network::WifiOff, noInternet = state.network == Network::NoInternet;
-    if (wifiOff || noInternet || state.offline) {
+    const bool cut = wifiOff || noInternet || state.offline;
+    if (cut) {
         const Text status = wifiOff ? T_WIFI_OFF : noInternet ? T_NO_INTERNET : T_NO_CONNECTION;
         const std::string lead = wifiOff      ? joined(state, say(state, T_WIFI_TURN_ON), say(state, T_NO_CONNECTION_KEPT))
                                  : noInternet ? joined(state, say(state, T_CHECK_NETWORK), say(state, T_NO_CONNECTION_KEPT))
@@ -597,8 +599,8 @@ float layOutLinked(Canvas& canvas, const Assets& assets, const ScreenState& stat
         top = drawStatus(canvas, assets, say(state, T_RUNS_BACKGROUND), top + kS1, kBrand, width);
     }
     if (state.historyBehind) {
-        top = drawHistory(canvas, assets, state, top + kS3, width);
-    } else if (state.justPaired && !state.historyKnown) {
+        top = drawHistory(canvas, assets, state, top + kS3, width, cut);
+    } else if (state.justPaired && !state.historyKnown && !cut) {
         top = drawLines(canvas, assets, say(state, T_HISTORY_SOON), kLeft, top + kS3, width, kCaption, kMuted);
     } else if (state.statsKnown) {
         top = drawStats(canvas, assets, state, top + kS3, width);
