@@ -10,7 +10,9 @@
 /// it stands goes to the server (ingestSetJournal) and to the installer
 /// (HISTORY_FILE).
 
-/// Whether the installer is sending the history itself (INSTALLER_UPLOADING).
+/// Whether the installer is open (INSTALLER_OPEN_FILE), and whether it is sending
+/// the history itself (INSTALLER_UPLOADING).
+bool installerIsOpen();
 bool installerSendsHistory();
 
 /// Call whenever the config was read: another link is another upload.

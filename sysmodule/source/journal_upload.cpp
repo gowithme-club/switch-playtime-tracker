@@ -140,6 +140,8 @@ static InstallerState installerState() {
     return state;
 }
 
+bool installerIsOpen() { return installerState().open; }
+
 bool installerSendsHistory() { return installerState().uploading; }
 
 // Tells the installer the history is its to send (HISTORY_HANDOFF_FILE): the

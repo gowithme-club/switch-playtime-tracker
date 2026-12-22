@@ -716,9 +716,11 @@ int main(int argc, char* argv[]) {
         }
 
         // Sleep ~10s, or wake early when psc pokes us. Less while the installer
-        // sends the history: its screen waits for this module when it is done.
+        // is open: a person waits there for a new key to be read, and for the
+        // history to change hands.
         writeTrace("loop: idle");
-        waitSingle(waiterForUEvent(&g_pscWakeMain), (installerHadHistory ? 2ULL : 10ULL) * 1000 * 1000 * 1000);
+        const bool watched = installerHadHistory || installerIsOpen();
+        waitSingle(waiterForUEvent(&g_pscWakeMain), (watched ? 2ULL : 10ULL) * 1000 * 1000 * 1000);
 
         // About to sleep with wifi still up: this is the only moment we can tell
         // the server the console is going away. Otherwise live status would sit
