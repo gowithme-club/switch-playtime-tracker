@@ -61,8 +61,8 @@ mediante un código QR.
 
 - Registra cada sesión de juego: inicio, fin y duración.
 - Sube el historial anterior a la instalación.
-- Sigue cada perfil de usuario por separado.
-- Muestra tu tiempo de juego después de cada partida.
+- Añade solo los juegos del usuario que elijas.
+- Muestra tu tiempo de juego después de cada partida, con el overlay Ultrahand.
 - Recupera los días jugados sin conexión.
 - Disponible en 13 idiomas.
 
@@ -102,8 +102,9 @@ mediante un código QR.
 
 Sin archivos de configuración que escribir. Para actualizar, abre el instalador:
 si hay una versión más reciente, la descarga él mismo de GitHub y sustituye el
-módulo directamente. El módulo guarda su log en `config/gowithme.club/log.txt`,
-en la tarjeta SD.
+módulo directamente. Las versiones anteriores a la 1.5.0 se actualizan a mano:
+pon el nuevo `gowithme.club_v<version>.nro` en la carpeta `switch` y ábrelo. El
+módulo guarda su log en `config/gowithme.club/log.txt`, en la tarjeta SD.
 
 ## Preguntas frecuentes
 
@@ -125,8 +126,9 @@ lee el mismo registro y lo envía a tu perfil de gowithme.club, donde ves las
 horas en la web junto a tus otras consolas y cuentas.
 
 **Varias personas comparten una misma Switch. ¿Es un problema?**
-No. Cada perfil de la consola se vincula por separado y tiene sus propias
-estadísticas.
+Una Switch se vincula a un solo perfil de gowithme.club. Al vincularla, eliges
+tu usuario y solo se añaden los juegos de ese usuario. Los demás usuarios se
+pueden añadir al mismo perfil en los ajustes de tu cuenta.
 
 **¿Funciona sin conexión?**
 Sí. Los días sin internet se envían desde el registro en cuanto la consola
@@ -145,6 +147,7 @@ tiempo de juego y el apodo del perfil de la consola.
 
 **¿Cómo lo desinstalo?**
 Abre el instalador, pulsa Y para ir a Ajustes y luego elige **Eliminar el tracker**.
+Para desvincular la consola, desconéctala en tus ajustes de gowithme.club.
 
 **Tengo una Switch sin modificar.**
 Una Switch sin modificar se vincula en gowithme.club con el código de amigo,

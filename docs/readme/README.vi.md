@@ -60,8 +60,8 @@ thiết lập mọi thứ và liên kết máy bằng mã QR.
 
 - Ghi lại mọi phiên chơi: bắt đầu, kết thúc và thời lượng.
 - Tải lên lịch sử từ trước khi cài đặt.
-- Theo dõi riêng từng hồ sơ người dùng.
-- Hiện thời gian chơi sau mỗi trò chơi.
+- Chỉ thêm trò chơi của người dùng mà bạn chọn.
+- Hiện thời gian chơi sau mỗi trò chơi, với overlay Ultrahand.
 - Bổ sung những ngày chơi ngoại tuyến.
 - Hỗ trợ 13 ngôn ngữ.
 
@@ -100,7 +100,9 @@ thiết lập mọi thứ và liên kết máy bằng mã QR.
 
 Không cần viết tệp cấu hình. Để cập nhật, hãy mở trình cài đặt; nếu có bản phát
 hành mới hơn, trình cài đặt sẽ tự tải về từ GitHub và thay thế module ngay tại
-chỗ. Module ghi log vào `config/gowithme.club/log.txt` trên thẻ SD.
+chỗ. Phiên bản trước 1.5.0 cần cập nhật thủ công: chép
+`gowithme.club_v<version>.nro` mới vào thư mục `switch` rồi mở nó. Module ghi
+log vào `config/gowithme.club/log.txt` trên thẻ SD.
 
 ## Câu hỏi thường gặp
 
@@ -122,7 +124,9 @@ NX Activity Log hiển thị nhật ký chơi của máy ngay trên máy. Trình
 hiện trên web cùng với các máy và tài khoản khác của bạn.
 
 **Nhiều người dùng chung một máy Switch. Có sao không?**
-Không. Mỗi hồ sơ trên máy được liên kết riêng và có thống kê riêng.
+Mỗi máy Switch chỉ liên kết với một hồ sơ gowithme.club. Khi liên kết, bạn chọn
+người dùng của mình và chỉ trò chơi của người dùng đó được thêm vào. Có thể thêm
+những người dùng khác vào cùng hồ sơ trong phần cài đặt tài khoản.
 
 **Có hoạt động khi không có mạng không?**
 Có. Những ngày không có Internet sẽ được gửi từ nhật ký khi máy có mạng trở
@@ -140,7 +144,8 @@ Title ID và tên game, thời điểm bắt đầu và kết thúc phiên chơi
 và biệt danh của hồ sơ trên máy.
 
 **Gỡ bỏ thế nào?**
-Mở trình cài đặt, nhấn Y để vào Settings, rồi chọn **Remove the tracker**.
+Mở trình cài đặt, nhấn Y để vào Settings, rồi chọn **Remove the tracker**. Để
+hủy liên kết máy, hãy ngắt kết nối máy trong phần cài đặt gowithme.club của bạn.
 
 **Tôi dùng Switch chưa mod.**
 Switch chưa mod có thể kết nối trên gowithme.club bằng mã bạn bè (Friend Code),

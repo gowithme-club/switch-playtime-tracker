@@ -60,8 +60,8 @@ instalacyjna wszystko konfiguruje i łączy konsolę przez kod QR.
 
 - Zapisuje każdą sesję gry: początek, koniec i długość.
 - Wysyła historię sprzed instalacji.
-- Śledzi każdy profil użytkownika osobno.
-- Pokazuje czas gry po każdej grze.
+- Dodaje tylko gry wybranego użytkownika.
+- Z nakładką Ultrahand pokazuje czas gry po każdej grze.
 - Uzupełnia dni rozegrane offline.
 - Obsługuje 13 języków.
 
@@ -100,6 +100,8 @@ instalacyjna wszystko konfiguruje i łączy konsolę przez kod QR.
 
 Bez pisania pliku konfiguracyjnego. Aby zaktualizować, otwórz instalator: gdy
 wyjdzie nowsza wersja, sam pobierze ją z GitHuba i zastąpi moduł na miejscu.
+Wersje starsze niż 1.5.0 aktualizuje się ręcznie: umieść nowy
+`gowithme.club_v<version>.nro` w folderze `switch` i otwórz go.
 Moduł zapisuje log w `config/gowithme.club/log.txt` na karcie SD.
 
 ## Najczęstsze pytania
@@ -122,7 +124,9 @@ odczytuje ten sam dziennik i wysyła go do profilu na gowithme.club, gdzie
 godziny są w internecie obok innych konsol i kont.
 
 **Kilka osób korzysta z jednego Switcha. Czy to problem?**
-Nie. Każdy profil konsoli łączy się osobno i ma własne statystyki.
+Switch łączy się z jednym profilem na gowithme.club. Podczas łączenia wybierasz
+swojego użytkownika i do profilu trafiają tylko jego gry. Pozostałych
+użytkowników możesz dodać do tego samego profilu w ustawieniach konta.
 
 **Czy działa offline?**
 Tak. Dni bez internetu są wysyłane z dziennika, gdy konsola znów połączy się
@@ -141,6 +145,7 @@ profilu konsoli.
 
 **Jak go usunąć?**
 Otwórz instalator, naciśnij Y, aby otworzyć Settings, a potem wybierz **Remove the tracker**.
+Konsolę odłączysz w ustawieniach konta na gowithme.club.
 
 **Mam Switcha bez przeróbek.**
 Switcha bez przeróbek można połączyć na gowithme.club przez kod znajomego

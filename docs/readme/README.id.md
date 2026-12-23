@@ -60,8 +60,8 @@ Satu aplikasi installer memasang semuanya dan menautkan konsol lewat kode QR.
 
 - Mencatat setiap sesi bermain: mulai, selesai, dan durasi.
 - Mengunggah riwayat sebelum pemasangan.
-- Melacak setiap profil pengguna secara terpisah.
-- Menampilkan waktu bermain setelah setiap game.
+- Hanya menambahkan game dari pengguna yang Anda pilih.
+- Menampilkan waktu bermain setelah setiap game, dengan overlay Ultrahand.
 - Menyusulkan hari-hari bermain saat offline.
 - Mendukung 13 bahasa.
 
@@ -101,8 +101,9 @@ Satu aplikasi installer memasang semuanya dan menautkan konsol lewat kode QR.
 
 Tidak perlu menulis file konfigurasi. Untuk memperbarui, buka installer: jika
 ada rilis yang lebih baru, installer akan mengunduhnya sendiri dari GitHub dan
-langsung mengganti modul lama. Modul menulis log ke
-`config/gowithme.club/log.txt` di kartu SD.
+langsung mengganti modul lama. Versi sebelum 1.5.0 diperbarui secara manual:
+salin `gowithme.club_v<version>.nro` yang baru ke folder `switch`, lalu buka.
+Modul menulis log ke `config/gowithme.club/log.txt` di kartu SD.
 
 ## Pertanyaan umum
 
@@ -125,8 +126,9 @@ gowithme.club, tempat jam bermain bisa dilihat di web bersama konsol dan akun
 Anda yang lain.
 
 **Beberapa orang memakai satu Switch. Apakah itu masalah?**
-Tidak. Setiap profil konsol tertaut secara terpisah dan mendapatkan
-statistiknya sendiri.
+Satu Switch tertaut ke satu profil gowithme.club. Saat menautkannya, Anda
+memilih pengguna Anda, dan hanya game pengguna itu yang ditambahkan. Pengguna
+lain bisa ditambahkan ke profil yang sama di pengaturan akun Anda.
 
 **Apakah bisa bekerja offline?**
 Bisa. Hari-hari tanpa internet dikirim dari jurnal setelah konsol kembali
@@ -146,6 +148,8 @@ panggilan profil konsol.
 
 **Bagaimana cara menghapusnya?**
 Buka installer, tekan Y untuk Settings, lalu pilih **Remove the tracker**.
+Untuk menghapus tautan konsol, putuskan koneksinya di pengaturan akun Anda di
+gowithme.club.
 
 **Switch saya tidak dimodifikasi.**
 Switch tanpa modifikasi bisa ditautkan di gowithme.club lewat kode teman

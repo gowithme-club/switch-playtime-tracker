@@ -61,8 +61,8 @@ konsollen med en QR-kode.
 
 - Registrerer hver spilsession: start, slut og længde.
 - Uploader historikken fra før installationen.
-- Følger hver brugerprofil for sig.
-- Viser din spilletid efter hvert spil.
+- Tilføjer kun spillene fra den bruger, du vælger.
+- Viser din spilletid efter hvert spil, med Ultrahand-overlayet.
 - Indhenter dage spillet offline.
 - Understøtter 13 sprog.
 
@@ -102,8 +102,9 @@ konsollen med en QR-kode.
 
 Ingen konfigurationsfil at skrive. Du opdaterer ved at åbne
 installationsprogrammet: når der er en nyere udgivelse, henter det den selv fra
-GitHub og erstatter modulet på stedet. Modulet skriver sin log til
-`config/gowithme.club/log.txt` på SD-kortet.
+GitHub og erstatter modulet på stedet. En version fra før 1.5.0 opdateres
+manuelt: læg den nye `gowithme.club_v<version>.nro` i mappen `switch`, og åbn
+den. Modulet skriver sin log til `config/gowithme.club/log.txt` på SD-kortet.
 
 ## Ofte stillede spørgsmål
 
@@ -125,7 +126,9 @@ læser den samme log og sender den til din profil på gowithme.club, hvor timern
 ligger på nettet ved siden af dine andre konsoller og konti.
 
 **Flere deler én Switch. Er det et problem?**
-Nej. Hver profil på konsollen tilknyttes for sig og får sin egen statistik.
+En Switch tilknyttes én profil på gowithme.club. Når du tilknytter den, vælger
+du din bruger, og kun den brugers spil tilføjes. De andre brugere kan tilføjes
+til samme profil i dine kontoindstillinger.
 
 **Virker den offline?**
 Ja. Dage uden internet sendes fra loggen, når konsollen er online igen.
@@ -143,6 +146,8 @@ og konsolprofilens kaldenavn.
 
 **Hvordan fjerner jeg den?**
 Åbn installationsprogrammet, tryk på Y for Settings, og vælg derefter **Remove the tracker**.
+Hvis du vil fjerne konsollens tilknytning, skal du afbryde forbindelsen til den
+i dine indstillinger på gowithme.club.
 
 **Jeg har en umoddet Switch.**
 En umoddet Switch kan tilknyttes på gowithme.club med en vennekode

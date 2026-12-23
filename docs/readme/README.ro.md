@@ -61,8 +61,8 @@ cod QR.
 
 - Înregistrează fiecare sesiune de joc: început, sfârșit și durată.
 - Încarcă istoricul dinaintea instalării.
-- Urmărește separat fiecare profil de utilizator.
-- Arată timpul de joc după fiecare joc.
+- Adaugă doar jocurile utilizatorului pe care îl alegi.
+- Arată timpul de joc după fiecare joc, cu overlay-ul Ultrahand.
 - Recuperează zilele jucate offline.
 - Disponibil în 13 limbi.
 
@@ -101,8 +101,10 @@ cod QR.
 
 Nu ai nevoie de fișier de configurare. Pentru actualizare, deschide programul de
 instalare: dacă a apărut o versiune mai nouă, o descarcă singur de pe GitHub și
-înlocuiește modulul pe loc. Modulul își scrie logul în
-`config/gowithme.club/log.txt` de pe cardul SD.
+înlocuiește modulul pe loc. O versiune mai veche de 1.5.0 se actualizează
+manual: pune noul `gowithme.club_v<version>.nro` în folderul `switch` și
+deschide-l. Modulul își scrie logul în `config/gowithme.club/log.txt` de pe
+cardul SD.
 
 ## Întrebări frecvente
 
@@ -124,7 +126,9 @@ citește același jurnal și îl trimite în profilul tău de pe gowithme.club, 
 orele apar pe web alături de celelalte console și conturi ale tale.
 
 **Mai multe persoane folosesc același Switch. E o problemă?**
-Nu. Fiecare profil de pe consolă se leagă separat și are propriile statistici.
+Un Switch se leagă la un singur profil gowithme.club. La legare îți alegi
+utilizatorul și se adaugă doar jocurile acelui utilizator. Ceilalți utilizatori
+pot fi adăugați la același profil din setările contului tău.
 
 **Funcționează offline?**
 Da. Zilele fără internet se trimit din jurnal când consola e din nou online.
@@ -143,6 +147,8 @@ timpul de joc și pseudonimul profilului de pe consolă.
 
 **Cum îl dezinstalez?**
 Deschide programul de instalare, apasă Y pentru Settings, apoi alege **Remove the tracker**.
+Ca să anulezi legarea consolei, deconecteaz-o din setările tale de pe
+gowithme.club.
 
 **Am un Switch nemodat.**
 Un Switch nemodat se conectează pe gowithme.club prin codul de prieten (Friend

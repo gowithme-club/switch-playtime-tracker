@@ -60,8 +60,8 @@ tarvita. Yksi asennussovellus asentaa kaiken ja yhdistää konsolin QR-koodilla.
 
 - Tallentaa jokaisen pelikerran: alun, lopun ja keston.
 - Lähettää asennusta edeltävän historian.
-- Seuraa jokaista käyttäjäprofiilia erikseen.
-- Näyttää peliaikasi jokaisen pelin jälkeen.
+- Lisää vain valitsemasi käyttäjän pelit.
+- Näyttää peliaikasi jokaisen pelin jälkeen, kun käytössä on Ultrahand-overlay.
 - Täydentää offline-tilassa pelatut päivät.
 - Tukee 13 kieltä.
 
@@ -102,8 +102,9 @@ tarvita. Yksi asennussovellus asentaa kaiken ja yhdistää konsolin QR-koodilla.
 
 Asetustiedostoa ei tarvitse kirjoittaa. Päivitä avaamalla asennusohjelma: kun
 uudempi versio on julkaistu, se lataa sen itse GitHubista ja korvaa moduulin
-paikallaan. Moduuli kirjoittaa lokinsa SD-kortin tiedostoon
-`config/gowithme.club/log.txt`.
+paikallaan. Versiota 1.5.0 vanhempi versio päivitetään käsin: kopioi uusi
+`gowithme.club_v<version>.nro` kansioon `switch` ja avaa se. Moduuli kirjoittaa
+lokinsa SD-kortin tiedostoon `config/gowithme.club/log.txt`.
 
 ## Usein kysyttyä
 
@@ -126,7 +127,9 @@ gowithme.club, jossa tunnit näkyvät verkossa muiden konsoliesi ja tiliesi
 rinnalla.
 
 **Samaa Switch-konsolia käyttää useampi ihminen. Haittaako se?**
-Ei. Jokainen konsoliprofiili yhdistetään erikseen ja saa omat tilastonsa.
+Switch yhdistetään yhteen profiiliin palvelussa gowithme.club. Kun yhdistät sen,
+valitset oman käyttäjäsi, ja vain sen käyttäjän pelit lisätään. Muut voit lisätä
+samaan profiiliin tilisi asetuksissa.
 
 **Toimiiko se ilman verkkoyhteyttä?**
 Toimii. Päivät ilman internetyhteyttä lähetetään lokista, kun konsoli on taas
@@ -146,6 +149,7 @@ konsoliprofiilin nimimerkin.
 
 **Miten poistan sen?**
 Avaa asennusohjelma, avaa Settings painamalla Y ja valitse sitten **Remove the tracker**.
+Konsolin yhdistämisen voit poistaa asetuksistasi palvelussa gowithme.club.
 
 **Minulla on modaamaton Switch.**
 Modaamattoman Switchin voi yhdistää palvelussa gowithme.club kaverikoodilla

@@ -61,8 +61,8 @@ um código QR.
 
 - Regista cada sessão de jogo: início, fim e duração.
 - Envia o histórico anterior à instalação.
-- Acompanha cada perfil de utilizador em separado.
-- Mostra o seu tempo de jogo depois de cada jogo.
+- Adiciona só os jogos do utilizador escolhido.
+- Mostra o teu tempo de jogo depois de cada jogo, com o overlay Ultrahand.
 - Recupera os dias jogados offline.
 - Disponível em 13 idiomas.
 
@@ -70,7 +70,7 @@ um código QR.
   <img src="../../.github/assets/notification.png" alt="A notificação na consola depois de jogar: o nome do jogo, a duração da sessão e o tempo total" width="100%">
 </p>
 
-**No seu perfil do gowithme.club**
+**No teu perfil do gowithme.club**
 
 - Horas por jogo e todas as sessões por dia.
 - Estado «a jogar agora» em direto.
@@ -101,8 +101,9 @@ um código QR.
 
 Sem ficheiro de configuração para escrever. Para atualizar, abre o instalador:
 quando sai uma versão mais recente, ele próprio a transfere do GitHub e
-substitui o módulo no mesmo sítio. O módulo guarda o log em
-`config/gowithme.club/log.txt` no cartão SD.
+substitui o módulo no mesmo sítio. Uma versão anterior à 1.5.0 atualiza-se
+manualmente: coloca o novo `gowithme.club_v<version>.nro` na pasta `switch` e
+abre-o. O módulo guarda o log em `config/gowithme.club/log.txt` no cartão SD.
 
 ## Perguntas frequentes
 
@@ -124,8 +125,9 @@ rastreador lê o mesmo registo e envia-o para o teu perfil no gowithme.club, ond
 as horas ficam na web ao lado das tuas outras consolas e contas.
 
 **Várias pessoas partilham a mesma Switch. Há algum problema?**
-Não. Cada perfil da consola é vinculado em separado e tem as suas próprias
-estatísticas.
+Uma Switch vincula-se a um só perfil do gowithme.club. Ao vinculá-la, escolhes o
+teu utilizador, e só são adicionados os jogos desse utilizador. Os outros
+utilizadores podem ser adicionados ao mesmo perfil nas definições da tua conta.
 
 **Funciona sem internet?**
 Sim. Os dias sem internet são enviados a partir do registo quando a consola
@@ -144,6 +146,8 @@ jogo e a alcunha do perfil da consola.
 
 **Como o removo?**
 Abre o instalador, prime Y (Definições) e depois escolhe **Remover o rastreador**.
+Para desvincular a consola, termina a ligação nas tuas definições do
+gowithme.club.
 
 **A minha Switch não está modificada.**
 Uma Switch não modificada é vinculada no gowithme.club pelo código de amigo,

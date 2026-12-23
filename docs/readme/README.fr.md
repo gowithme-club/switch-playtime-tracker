@@ -61,8 +61,8 @@ console par code QR.
 
 - Enregistre chaque session de jeu : début, fin et durée.
 - Envoie l'historique d'avant l'installation.
-- Suit chaque profil utilisateur séparément.
-- Affiche votre temps de jeu après chaque partie.
+- Ajoute uniquement les jeux de l’utilisateur que vous choisissez.
+- Affiche votre temps de jeu après chaque partie, avec l’overlay Ultrahand.
 - Rattrape les jours joués hors ligne.
 - Disponible en 13 langues.
 
@@ -101,8 +101,10 @@ console par code QR.
 
 Aucun fichier de configuration à écrire. Pour mettre à jour, ouvrez
 l’installateur : si une version plus récente est sortie, il la télécharge
-lui-même depuis GitHub et remplace le module sur place. Les logs du module sont
-dans `config/gowithme.club/log.txt` sur la carte SD.
+lui-même depuis GitHub et remplace le module sur place. Une version antérieure à
+la 1.5.0 se met à jour manuellement : placez le nouveau
+`gowithme.club_v<version>.nro` dans le dossier `switch` et ouvrez-le. Les logs
+du module sont dans `config/gowithme.club/log.txt` sur la carte SD.
 
 ## Questions fréquentes
 
@@ -125,8 +127,10 @@ gowithme.club, où les heures sont visibles sur le Web, à côté de vos autres
 consoles et comptes.
 
 **Plusieurs personnes partagent une Switch. Est-ce un problème ?**
-Non. Chaque profil de la console est associé séparément et a ses propres
-statistiques.
+Une Switch s’associe à un seul profil gowithme.club. Lors de l’association, vous
+choisissez votre utilisateur, et seuls ses jeux sont ajoutés. Les autres
+utilisateurs peuvent être ajoutés au même profil dans les paramètres de votre
+compte.
 
 **Fonctionne-t-il hors ligne ?**
 Oui. Les jours sans Internet sont envoyés depuis le journal dès que la console
@@ -146,6 +150,7 @@ temps de jeu et le pseudo du profil de la console.
 
 **Comment le désinstaller ?**
 Ouvrez l’installateur, appuyez sur Y pour ouvrir Paramètres, puis choisissez **Supprimer le suivi**.
+Pour dissocier la console, déconnectez-la dans vos paramètres sur gowithme.club.
 
 **J’ai une Switch non modifiée.**
 Une Switch non modifiée s’associe sur gowithme.club avec son code ami, sans

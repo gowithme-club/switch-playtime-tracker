@@ -60,8 +60,8 @@ Um único app instalador configura tudo e vincula o console por um código QR.
 
 - Registra cada sessão de jogo: início, fim e duração.
 - Envia o histórico anterior à instalação.
-- Acompanha cada perfil de usuário separadamente.
-- Mostra seu tempo de jogo depois de cada jogo.
+- Adiciona só os jogos do usuário que você escolher.
+- Mostra seu tempo de jogo depois de cada jogo, com o overlay Ultrahand.
 - Recupera os dias jogados offline.
 - Disponível em 13 idiomas.
 
@@ -101,8 +101,9 @@ Um único app instalador configura tudo e vincula o console por um código QR.
 
 Sem arquivo de configuração para escrever. Para atualizar, abra o instalador:
 quando sai uma versão mais recente, ele mesmo a baixa do GitHub e substitui o
-módulo instalado. O módulo grava o log em `config/gowithme.club/log.txt` no
-cartão SD.
+módulo instalado. Uma versão anterior à 1.5.0 é atualizada manualmente: coloque
+o novo `gowithme.club_v<version>.nro` na pasta `switch` e abra-o. O módulo grava
+o log em `config/gowithme.club/log.txt` no cartão SD.
 
 ## Perguntas frequentes
 
@@ -124,8 +125,9 @@ rastreador lê o mesmo registro e o envia para o seu perfil no gowithme.club, on
 as horas ficam na web ao lado dos seus outros consoles e contas.
 
 **Várias pessoas usam o mesmo Switch. Tem problema?**
-Não. Cada perfil do console se conecta separadamente e tem as próprias
-estatísticas.
+Um Switch é vinculado a um só perfil do gowithme.club. Ao vinculá-lo, você
+escolhe seu usuário, e só os jogos desse usuário são adicionados. Os outros
+usuários podem ser adicionados ao mesmo perfil nas configurações da sua conta.
 
 **Funciona offline?**
 Sim. Os dias sem internet são enviados a partir do registro quando o console
@@ -144,6 +146,8 @@ jogo e o apelido do perfil do console.
 
 **Como removo?**
 Abra o instalador, pressione Y (Configurações) e depois escolha **Remover o rastreador**.
+Para desvincular o console, desconecte-o nas suas configurações do
+gowithme.club.
 
 **Tenho um Switch sem modificações.**
 Um Switch sem modificações se conecta ao gowithme.club pelo código de amigo, sem

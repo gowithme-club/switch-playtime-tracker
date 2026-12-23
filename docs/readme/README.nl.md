@@ -60,8 +60,8 @@ de console via een QR-code.
 
 - Legt elke speelsessie vast: begin, einde en duur.
 - Uploadt de geschiedenis van vóór de installatie.
-- Houdt elk gebruikersprofiel apart bij.
-- Toont je speeltijd na elke game.
+- Voegt alleen de games toe van de gebruiker die je kiest.
+- Toont je speeltijd na elke game, met de Ultrahand-overlay.
 - Vult offline gespeelde dagen aan.
 - Ondersteunt 13 talen.
 
@@ -101,7 +101,9 @@ de console via een QR-code.
 
 Geen configuratiebestand om te schrijven. Om bij te werken, open je het
 installatieprogramma: als er een nieuwere versie is, downloadt het die zelf van
-GitHub en vervangt het de module ter plekke. De module schrijft zijn log naar
+GitHub en vervangt het de module ter plekke. Een versie van vóór 1.5.0 werk je
+handmatig bij: zet het nieuwe bestand `gowithme.club_v<version>.nro` in de map
+`switch` en open het. De module schrijft zijn log naar
 `config/gowithme.club/log.txt` op de SD-kaart.
 
 ## Veelgestelde vragen
@@ -124,7 +126,10 @@ tracker leest hetzelfde logboek en stuurt het naar je profiel op gowithme.club,
 waar je uren op het web staan naast je andere consoles en accounts.
 
 **Meerdere mensen delen één Switch. Is dat een probleem?**
-Nee. Elk consoleprofiel wordt apart gekoppeld en krijgt zijn eigen statistieken.
+Een Switch wordt aan één profiel op gowithme.club gekoppeld. Bij het koppelen
+kies je je gebruiker, en alleen de games van die gebruiker worden toegevoegd. De
+andere gebruikers kun je in je accountinstellingen aan hetzelfde profiel
+toevoegen.
 
 **Werkt het offline?**
 Ja. Dagen zonder internet worden vanuit het logboek verstuurd zodra de console
@@ -143,6 +148,7 @@ en de bijnaam van het consoleprofiel.
 
 **Hoe verwijder ik hem?**
 Open het installatieprogramma, druk op Y voor Instellingen en kies daarna **Tracker verwijderen**.
+De console ontkoppel je in je instellingen op gowithme.club.
 
 **Ik heb een Switch zonder mods.**
 Een Switch zonder mods koppel je op gowithme.club met je vriendcode, zonder

@@ -61,8 +61,8 @@ csatolja a konzolt.
 
 - Rögzít minden játékmenetet: kezdet, vég és hossz.
 - Feltölti a telepítés előtti előzményeket.
-- Minden felhasználói profilt külön követ.
-- Minden játék után megmutatja a játékidőt.
+- Csak az általad kiválasztott felhasználó játékait adja hozzá.
+- Minden játék után megmutatja a játékidőt az Ultrahand overlay segítségével.
 - Pótolja az offline játszott napokat.
 - 13 nyelvet támogat.
 
@@ -103,6 +103,8 @@ csatolja a konzolt.
 
 Konfigurációs fájlt nem kell írni. Frissítéshez nyisd meg a telepítőt: ha újabb
 kiadás jelent meg, magától letölti a GitHubról, és a helyén lecseréli a modult.
+Az 1.5.0 előtti verziókat kézzel kell frissíteni: tedd az új
+`gowithme.club_v<version>.nro` fájlt a `switch` mappába, és nyisd meg.
 A modul az SD-kártyán lévő `config/gowithme.club/log.txt` fájlba naplóz.
 
 ## GYIK
@@ -125,7 +127,9 @@ követő ugyanazt a naplót olvassa, és elküldi a gowithme.club profilodba, ah
 az órák a weben, a többi konzolod és fiókod mellett látszanak.
 
 **Többen használnak egy Switch konzolt. Gond ez?**
-Nem. Minden konzolprofil külön kapcsolódik, és saját statisztikát kap.
+A Switch egyetlen gowithme.club-profilhoz csatolódik. Csatoláskor kiválasztod a
+felhasználódat, és csak az ő játékai kerülnek a profilba. A többieket a
+fiókbeállításaidban adhatod hozzá ugyanehhez a profilhoz.
 
 **Működik offline?**
 Igen. Az internet nélküli napokat a naplóból küldi el, amint a konzol újra
@@ -145,6 +149,7 @@ a konzolprofil becenevét.
 
 **Hogyan távolíthatom el?**
 Nyisd meg a telepítőt, nyomd meg az Y gombot a Settings megnyitásához, majd válaszd a **Remove the tracker** lehetőséget.
+A konzolt a gowithme.club oldalon, a beállításaidban tudod leválasztani.
 
 **Nem moddolt Switch konzolom van.**
 Nem moddolt Switch konzolt homebrew nélkül, barátkóddal (Friend Code) lehet

@@ -60,8 +60,8 @@ enda installationsapp sätter upp allt och länkar konsolen med en QR-kod.
 
 - Registrerar varje spelsession: start, slut och längd.
 - Laddar upp historiken från före installationen.
-- Följer varje användarprofil för sig.
-- Visar din speltid efter varje spel.
+- Lägger bara till spelen från den användare du väljer.
+- Visar din speltid efter varje spel, med Ultrahand-overlayen.
 - Fyller i dagar som spelats offline.
 - Stöder 13 språk.
 
@@ -100,8 +100,10 @@ enda installationsapp sätter upp allt och länkar konsolen med en QR-kod.
 
 Ingen konfigurationsfil att skriva. Uppdatera genom att öppna
 installationsappen: finns det en nyare version laddar appen själv ner den från
-GitHub och ersätter modulen på plats. Modulen loggar till
-`config/gowithme.club/log.txt` på SD-kortet.
+GitHub och ersätter modulen på plats. En version som är äldre än 1.5.0
+uppdateras manuellt: lägg den nya `gowithme.club_v<version>.nro` i mappen
+`switch` och öppna den. Modulen loggar till `config/gowithme.club/log.txt` på
+SD-kortet.
 
 ## Vanliga frågor
 
@@ -122,7 +124,9 @@ programmet läser samma logg och skickar den till din profil på gowithme.club,
 där timmarna finns på webben bredvid dina andra konsoler och konton.
 
 **Flera personer delar på en Switch. Är det ett problem?**
-Nej. Varje konsolprofil länkas separat och får sin egen statistik.
+En Switch länkas till en enda profil på gowithme.club. När du länkar den väljer
+du din användare, och bara den användarens spel läggs till. De andra användarna
+kan läggas till i samma profil i dina kontoinställningar.
 
 **Fungerar den offline?**
 Ja. Dagar utan internet skickas från loggen när konsolen är online igen.
@@ -141,6 +145,8 @@ konsolprofilens smeknamn.
 
 **Hur tar jag bort den?**
 Öppna installationsappen, tryck på Y för Settings och välj sedan **Remove the tracker**.
+Om du vill ta bort länkningen kopplar du från konsolen i dina inställningar på
+gowithme.club.
 
 **Jag har en omoddad Switch.**
 En omoddad Switch länkas på gowithme.club med vänkod (Friend Code), utan

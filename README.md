@@ -60,8 +60,8 @@ console by a QR code.
 
 - Records every play session: start, end and length.
 - Uploads the history from before you installed it.
-- Tracks each user profile separately.
-- Shows your playtime after each game.
+- Adds only the games of the user you choose.
+- Shows your playtime after each game, with the Ultrahand overlay.
 - Backfills days played offline.
 - Supports 13 languages.
 
@@ -99,8 +99,10 @@ console by a QR code.
 </p>
 
 No config file to write. To update, open the installer: when a newer release is
-out, it downloads it from GitHub itself and replaces the module in place. The
-module logs to `config/gowithme.club/log.txt` on the SD card.
+out, it downloads it from GitHub itself and replaces the module in place. A
+version before 1.5.0 is updated by hand: put the new
+`gowithme.club_v<version>.nro` in the `switch` folder and open it. The module
+logs to `config/gowithme.club/log.txt` on the SD card.
 
 ## FAQ
 
@@ -122,7 +124,9 @@ tracker reads the same journal and sends it to your gowithme.club profile, where
 the hours are on the web next to your other consoles and accounts.
 
 **Several people share one Switch. Is that a problem?**
-No. Each console profile connects separately and gets its own stats.
+A Switch links to one gowithme.club profile. When you link it, you choose your
+user, and only that user's games are added. The others can be added to the same
+profile in your account settings.
 
 **Does it work offline?**
 Yes. Days without internet are sent from the journal once the console is
@@ -140,7 +144,8 @@ The game's title ID and name, session start and end times, playtime and the
 console profile nickname.
 
 **How do I remove it?**
-Open the installer, press Y for Settings, then choose **Remove the tracker**.
+Open the installer, press Y for Settings, then choose **Remove the tracker**. To
+unlink the console, disconnect it in your gowithme.club settings.
 
 **I have a stock Switch.**
 A stock Switch connects on gowithme.club by Friend Code, with no homebrew.

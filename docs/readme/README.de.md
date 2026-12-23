@@ -61,8 +61,8 @@ per QR-Code.
 
 - Zeichnet jede Spielsitzung auf: Beginn, Ende und Dauer.
 - Lädt den Verlauf aus der Zeit vor der Installation hoch.
-- Erfasst jedes Benutzerprofil getrennt.
-- Zeigt nach jedem Spiel deine Spielzeit.
+- Fügt nur die Spiele des ausgewählten Nutzers hinzu.
+- Zeigt nach jedem Spiel Ihre Spielzeit, mit dem Ultrahand-Overlay.
 - Trägt offline gespielte Tage nach.
 - Unterstützt 13 Sprachen.
 
@@ -70,7 +70,7 @@ per QR-Code.
   <img src="../../.github/assets/notification.png" alt="Die Benachrichtigung auf der Konsole nach einem Spiel: Name des Spiels, Länge der Sitzung und Gesamtzeit" width="100%">
 </p>
 
-**In deinem gowithme.club-Profil**
+**In Ihrem gowithme.club-Profil**
 
 - Stunden pro Spiel und alle Sitzungen nach Tagen.
 - Live-Status „spielt gerade“.
@@ -103,8 +103,10 @@ per QR-Code.
 
 Keine Konfigurationsdatei nötig. Zum Aktualisieren öffnen Sie den Installer: Ist
 eine neuere Version erschienen, lädt er sie selbst von GitHub und ersetzt das
-Modul direkt. Das Modul schreibt sein Log nach `config/gowithme.club/log.txt`
-auf der SD-Karte.
+Modul direkt. Eine Version vor 1.5.0 aktualisieren Sie manuell: Legen Sie die
+neue Datei `gowithme.club_v<version>.nro` in den Ordner `switch` und öffnen Sie
+sie. Das Modul schreibt sein Log nach `config/gowithme.club/log.txt` auf der
+SD-Karte.
 
 ## Häufige Fragen
 
@@ -127,7 +129,9 @@ gowithme.club, wo die Stunden im Web neben Ihren anderen Konsolen und Konten
 stehen.
 
 **Mehrere Personen teilen sich eine Switch. Ist das ein Problem?**
-Nein. Jedes Konsolenprofil wird separat verknüpft und bekommt eigene Statistiken.
+Eine Switch wird mit einem Profil auf gowithme.club verknüpft. Beim Verknüpfen
+wählen Sie Ihren Nutzer, und nur dessen Spiele werden hinzugefügt. Die anderen
+Nutzer können Sie in Ihren Kontoeinstellungen demselben Profil hinzufügen.
 
 **Funktioniert der Tracker offline?**
 Ja. Tage ohne Internet werden aus dem Protokoll gesendet, sobald die Konsole
@@ -147,6 +151,8 @@ Spielzeit und der Nickname des Konsolenprofils.
 
 **Wie entferne ich den Tracker?**
 Öffnen Sie den Installer, drücken Sie Y für Einstellungen und wählen Sie dann **Tracker entfernen**.
+Um die Verknüpfung der Konsole aufzuheben, trennen Sie sie in Ihren
+Einstellungen auf gowithme.club.
 
 **Ich habe eine Switch ohne Mods.**
 Eine Switch ohne Mods verknüpfen Sie auf gowithme.club per Freundescode, ganz

@@ -60,8 +60,8 @@ a propojí konzoli přes QR kód.
 
 - Zaznamená každou herní relaci: začátek, konec a délku.
 - Nahraje historii z doby před instalací.
-- Sleduje každý uživatelský profil zvlášť.
-- Po každé hře ukáže, jak dlouho jste hráli.
+- Přidává jen hry vybraného uživatele.
+- S overlayem Ultrahand po každé hře ukáže odehraný čas.
 - Doplní dny odehrané offline.
 - Podporuje 13 jazyků.
 
@@ -69,7 +69,7 @@ a propojí konzoli přes QR kód.
   <img src="../../.github/assets/notification.png" alt="Oznámení na konzoli po hře: název hry, délka relace a celkový čas" width="100%">
 </p>
 
-**Ve vašem profilu na gowithme.club**
+**Ve tvém profilu na gowithme.club**
 
 - Hodiny u každé hry a všechny relace po dnech.
 - Živý stav „právě hraje“.
@@ -100,6 +100,8 @@ a propojí konzoli přes QR kód.
 
 Žádný konfigurační soubor není potřeba psát. Pro aktualizaci otevři instalátor:
 když vyjde novější verze, sám ji stáhne z GitHubu a modul nahradí na místě.
+Verze starší než 1.5.0 se aktualizují ručně: nahraj nový
+`gowithme.club_v<version>.nro` do složky `switch` a otevři ho.
 Modul zapisuje log do `config/gowithme.club/log.txt` na SD kartě.
 
 ## Časté dotazy
@@ -121,7 +123,9 @@ stejný deník a posílá ho do tvého profilu na gowithme.club, kde máš hodin
 na webu vedle ostatních konzolí a účtů.
 
 **Jeden Switch používá víc lidí. Vadí to?**
-Ne. Každý profil na konzoli se propojuje zvlášť a má vlastní statistiky.
+Switch se propojuje s jedním profilem na gowithme.club. Při propojení vybereš
+svého uživatele a přidají se jen jeho hry. Ostatní uživatele můžeš přidat do
+stejného profilu v nastavení svého účtu.
 
 **Funguje offline?**
 Ano. Dny bez internetu se odešlou z deníku, jakmile bude konzole znovu online.
@@ -139,6 +143,7 @@ na konzoli.
 
 **Jak ho odstranit?**
 Otevři instalátor, tlačítkem Y přejdi do Settings a pak zvol **Remove the tracker**.
+Konzoli odpojíš v nastavení svého účtu na gowithme.club.
 
 **Mám neupravený Switch.**
 Neupravený Switch se na gowithme.club propojí přes kód přítele (Friend Code),

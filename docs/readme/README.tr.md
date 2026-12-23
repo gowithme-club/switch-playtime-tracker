@@ -60,8 +60,8 @@ kurar ve konsolu QR koduyla ilişkilendirir.
 
 - Her oyun oturumunu kaydeder: başlangıç, bitiş ve süre.
 - Kurulumdan önceki geçmişi yükler.
-- Her kullanıcı profilini ayrı izler.
-- Her oyundan sonra oynama sürenizi gösterir.
+- Yalnızca seçtiğiniz kullanıcının oyunlarını ekler.
+- Ultrahand overlay'iyle her oyundan sonra oynama sürenizi gösterir.
 - Çevrimdışı oynanan günleri sonradan ekler.
 - 13 dili destekler.
 
@@ -101,8 +101,9 @@ kurar ve konsolu QR koduyla ilişkilendirir.
 
 Yapılandırma dosyası yazmanız gerekmez. Güncellemek için yükleyiciyi açın; daha
 yeni bir sürüm çıktıysa onu GitHub'dan kendisi indirir ve modülü yerinde
-değiştirir. Modül, kayıtlarını SD karttaki `config/gowithme.club/log.txt`
-dosyasına yazar.
+değiştirir. 1.5.0'dan önceki sürümler elle güncellenir: yeni
+`gowithme.club_v<version>.nro` dosyasını `switch` klasörüne koyup açın. Modül,
+kayıtlarını SD karttaki `config/gowithme.club/log.txt` dosyasına yazar.
 
 ## Sık sorulan sorular
 
@@ -124,8 +125,9 @@ aracı aynı günlüğü okur ve gowithme.club profilinize gönderir; orada
 saatleriniz diğer konsollarınız ve hesaplarınızla yan yana internette görünür.
 
 **Bir Switch'i birkaç kişi kullanıyor. Sorun olur mu?**
-Hayır. Her konsol profili ayrı ayrı ilişkilendirilir ve kendi istatistiklerini
-alır.
+Bir Switch tek bir gowithme.club profiliyle ilişkilendirilir. İlişkilendirirken
+kendi kullanıcınızı seçersiniz ve yalnızca o kullanıcının oyunları eklenir.
+Diğer kullanıcılar hesap ayarlarınızdan aynı profile eklenebilir.
 
 **Çevrimdışı çalışır mı?**
 Evet. İnternetsiz geçen günler, konsol yeniden çevrimiçi olunca günlükten
@@ -146,6 +148,7 @@ süresi ve konsol profilinin takma adı.
 
 **Nasıl kaldırılır?**
 Yükleyiciyi açın, Settings için Y tuşuna basın, ardından **Remove the tracker** seçeneğini seçin.
+Konsolun ilişkisini kesmek için gowithme.club ayarlarınızda bağlantısını kesin.
 
 **Modsuz bir Switch'im var.**
 Modsuz bir Switch, homebrew olmadan Arkadaş Kodu (Friend Code) ile

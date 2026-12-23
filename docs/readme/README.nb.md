@@ -60,8 +60,8 @@ installasjonsapp setter alt opp og kobler til konsollen med en QR-kode.
 
 - Registrerer hver spilløkt: start, slutt og lengde.
 - Laster opp historikken fra før installasjonen.
-- Følger hver brukerprofil for seg.
-- Viser spilletiden din etter hvert spill.
+- Legger bare til spillene til brukeren du velger.
+- Viser spilletiden din etter hvert spill, med Ultrahand-overlayet.
 - Henter inn dager spilt offline.
 - Støtter 13 språk.
 
@@ -100,8 +100,10 @@ installasjonsapp setter alt opp og kobler til konsollen med en QR-kode.
 
 Ingen konfigurasjonsfil å skrive. For å oppdatere åpner du
 installasjonsprogrammet: når en nyere versjon er ute, laster det den ned fra
-GitHub selv og erstatter modulen der den ligger. Modulen logger til
-`config/gowithme.club/log.txt` på SD-kortet.
+GitHub selv og erstatter modulen der den ligger. En versjon fra før 1.5.0
+oppdateres manuelt: legg den nye `gowithme.club_v<version>.nro` i mappen
+`switch` og åpne den. Modulen logger til `config/gowithme.club/log.txt` på
+SD-kortet.
 
 ## Ofte stilte spørsmål
 
@@ -123,8 +125,9 @@ samme loggen og sender den til profilen din på gowithme.club, der timene ligger
 på nettet ved siden av de andre konsollene og kontoene dine.
 
 **Flere deler én Switch. Er det et problem?**
-Nei. Hver profil på konsollen kobles til hver for seg og får sin egen
-statistikk.
+En Switch kobles til én profil på gowithme.club. Når du kobler den til, velger
+du brukeren din, og bare spillene til den brukeren legges til. De andre brukerne
+kan legges til i samme profil i kontoinnstillingene dine.
 
 **Fungerer den uten nett?**
 Ja. Dager uten internett sendes fra loggen når konsollen er på nett igjen.
@@ -142,6 +145,7 @@ kallenavnet til profilen på konsollen.
 
 **Hvordan fjerner jeg den?**
 Åpne installasjonsprogrammet, trykk Y for Settings og velg deretter **Remove the tracker**.
+Konsollen kobler du fra i innstillingene dine på gowithme.club.
 
 **Jeg har en Switch uten modding.**
 En Switch uten modding kobles til på gowithme.club med vennekode (Friend Code),
